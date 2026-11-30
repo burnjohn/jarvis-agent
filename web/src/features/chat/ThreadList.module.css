@@ -1,43 +1,88 @@
+/* The sidebar thread list (GR-4..6): fixed controls on top, one scrolling list below. */
 .list {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-4);
-  overflow-y: auto;
-  background: var(--color-surface);
-  background-image: var(--glass-highlight);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: var(--glass-blur);
 }
 
 .top {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--space-2);
+  padding-inline: var(--space-3);
 }
 
-.newThread {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.toolbar {
+  display: flex;
   gap: var(--space-2);
-  min-height: 2.25rem;
-  padding: var(--space-2) var(--space-3);
-  color: var(--color-accent-contrast);
-  font-weight: var(--font-weight-semibold);
-  text-align: center;
-  text-decoration: none;
-  background: var(--color-accent);
-  border-radius: var(--radius-sm);
-  transition: background-color var(--duration-base) var(--ease-out);
 }
 
-.newThread:hover {
-  color: var(--color-accent-contrast);
-  background: var(--color-accent-hover);
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.searchIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 2rem;
+  padding: 0 var(--space-2) 0 2rem;
+  color: var(--color-text-1);
+  font-size: var(--font-size-sm);
+  background: var(--surface-input);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-muted);
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.filterButton {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-text-2);
+  background: transparent;
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
+}
+
+.filterButton:hover,
+.filterButton[aria-expanded='true'] {
+  color: var(--color-text-strong);
+  background: var(--surface-hover);
+}
+
+/* A filter is on: a bar under the icon, plus the "Filter: …" line below. */
+.filterButton[data-active]::after {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline: 8px;
+  height: 2px;
+  background: var(--color-bar);
+  border-radius: 1px;
+  content: '';
 }
 
 .filters {
@@ -48,110 +93,272 @@
 
 .filter {
   padding: 0.125rem var(--space-2);
+  color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  cursor: pointer;
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line-2);
   border-radius: var(--radius-pill);
 }
 
 .filter[aria-pressed='true'] {
-  font-weight: 600;
-  color: var(--color-text);
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent);
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+  background: var(--surface-selected);
+  box-shadow: var(--shadow-selected);
+}
+
+.activeFilter {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.clear {
+  padding: 0;
+  color: var(--color-text-2);
+  font-size: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+}
+
+.newThread {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  background: var(--surface-primary);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-button);
+}
+
+.newThread:hover {
+  color: var(--color-on-primary);
+}
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-1) var(--space-2) var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .empty {
   margin: 0;
-  font-size: var(--font-size-sm);
+  padding-inline: var(--space-2);
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.groupHead {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
+}
+
+.groupLabel,
+.groupToggle {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-2);
+  font: inherit;
+  text-align: start;
+}
+
+.groupToggle {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+}
+
+.groupToggle:hover {
+  background: var(--surface-hover);
+}
+
+.count {
+  margin-inline-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   padding: 0;
   margin: 0;
   list-style: none;
-}
-
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  color: var(--color-text);
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.row:hover {
-  color: var(--color-text);
-  background: var(--color-surface-hover);
-}
-
-.row[aria-current='page'] {
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent);
-}
-
-.title {
-  font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.waiting {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-warning);
 }
 
 .item {
   position: relative;
 }
 
-/* Sits over the row's right edge; shown on hover and keyboard focus so the list stays calm. */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2);
+  color: var(--color-text-1);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+
+.row:hover {
+  color: var(--color-text-1);
+  background: var(--surface-hover);
+}
+
+.row[aria-current='page'] {
+  background: var(--surface-selected);
+  box-shadow: var(--shadow-selected);
+}
+
+.line1,
+.line3 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.625rem;
+  font-weight: var(--font-weight-semibold);
+  border-radius: 4px;
+}
+
+.repo,
+.noRepo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--color-text-2);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.waiting {
+  color: var(--color-wait);
+  font-weight: var(--font-weight-semibold);
+}
+
+.waiting .dot {
+  background: var(--color-wait);
+}
+
+.working .dot {
+  background: var(--color-live);
+  box-shadow: var(--glow-live);
+}
+
+.settled .dot {
+  background: var(--color-ok);
+}
+
+.more {
+  margin: var(--space-1) var(--space-2);
+  padding: 0;
+  color: var(--color-text-2);
+  font-size: var(--font-size-xs);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+}
+
+/* Sits over the row's top-right corner; shown on hover and keyboard focus so the list stays calm. */
 .archive {
   position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-1);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  color: var(--color-text-2);
+  background: var(--color-window);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .item:hover .archive,
+.item:focus-within .archive,
 .archive:focus-visible {
   opacity: 1;
 }
 
 .archive:hover {
-  color: var(--color-text);
+  color: var(--color-text-strong);
 }
 
 .archive:disabled {

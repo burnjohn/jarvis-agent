@@ -75,108 +75,6 @@ const postCount = (spy: ReturnType<typeof stubFetch>, path: string): number =>
 const openThread = (messages: MessageDto[], patch: Partial<ThreadDetailDto> = {}) =>
   renderChat('/chat/th-1', { 'GET /api/threads/th-1': detail(messages, patch) });
 
-describe('thread list', () => {
-  const threads = [
-    thread({ id: 'a', title: 'Older active', lastActivityAt: '2026-10-26T08:00:00.000Z' }),
-    thread({ id: 'b', title: 'Newest active', lastActivityAt: '2026-10-26T11:00:00.000Z' }),
-    thread({
-      id: 'c',
-      title: 'Needs me',
-      waitingForOwner: true,
-      stage: 'Spec Review',
-      taskId: 'T-1',
-      lastActivityAt: '2026-10-26T07:00:00.000Z',
-    }),
-    thread({ id: 'd', title: 'Finished', stage: 'Done', taskId: 'T-2' }),
-  ];
-
-  const titles = () =>
-    within(screen.getByRole('region', { name: 'Threads' }))
-      .getAllByRole('link')
-      .map((link) => link.textContent ?? '')
-      .filter((text) => !text.startsWith('New thread'));
-
-  it('sorts waiting threads first, then by recent activity, and marks waiting ones', async () => {
-    renderChat('/chat', { 'GET /api/threads': threads });
-    await screen.findByText('Needs me');
-    const order = titles();
-    expect(order[0]).toContain('Needs me');
-    expect(order[0]).toContain('Waiting for you');
-    expect(order[1]).toContain('Newest active');
-    expect(order[2]).toContain('Finished');
-    expect(order[3]).toContain('Older active');
-  });
-
-  it('filters by Waiting for me, Active and Done', async () => {
-    const user = userEvent.setup();
-    renderChat('/chat', { 'GET /api/threads': threads });
-    await screen.findByText('Needs me');
-
-    await user.click(screen.getByRole('button', { name: 'Waiting for me' }));
-    expect(titles()).toHaveLength(1);
-
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-    expect(titles()).toHaveLength(1);
-    expect(titles()[0]).toContain('Finished');
-
-    await user.click(screen.getByRole('button', { name: 'Active' }));
-    expect(titles()).toHaveLength(3);
-  });
-
-  it('keeps archived threads under Archived only, and archives a thread from its row', async () => {
-    const user = userEvent.setup();
-    const spy = renderChat('/chat', {
-      'GET /api/threads': [...threads, thread({ id: 'e', title: 'Put away', archived: true })],
-      'POST /api/threads/a/archive': { status: 204, body: null },
-    }).spy;
-    await screen.findByText('Needs me');
-    expect(titles()).toHaveLength(4);
-
-    await user.click(screen.getByRole('button', { name: 'Archive Older active' }));
-    expect(postCount(spy, '/api/threads/a/archive')).toBe(1);
-
-    await user.click(screen.getByRole('button', { name: 'Archived' }));
-    expect(titles()).toHaveLength(1);
-    expect(titles()[0]).toContain('Put away');
-    expect(screen.getByRole('button', { name: 'Unarchive Put away' })).toBeInTheDocument();
-  });
-
-  it('shows an empty state', async () => {
-    renderChat('/chat', { 'GET /api/threads': [] });
-    expect(await screen.findByText(/No threads yet/)).toBeInTheDocument();
-  });
-
-  it('resizes from its handle and remembers the width across a reload', async () => {
-    const user = userEvent.setup();
-    const first = renderChat('/chat', {});
-    const handle = await screen.findByRole('separator', { name: 'Resize thread list' });
-    expect(handle).toHaveAttribute('aria-valuenow', '304');
-    expect(handle).toHaveAttribute('aria-controls', 'thread-list');
-    expect(screen.getByRole('region', { name: 'Threads' })).toHaveAttribute('id', 'thread-list');
-
-    handle.focus();
-    await user.keyboard('{ArrowRight}{ArrowRight}');
-    expect(handle).toHaveAttribute('aria-valuenow', '336');
-    expect(window.localStorage.getItem('jarvis.chat.threadListWidth')).toBe('336');
-    first.unmount();
-
-    renderChat('/chat', {});
-    expect(await screen.findByRole('separator', { name: 'Resize thread list' })).toHaveAttribute(
-      'aria-valuenow',
-      '336',
-    );
-  });
-
-  it('falls back to the default width when the stored one is invalid', async () => {
-    window.localStorage.setItem('jarvis.chat.threadListWidth', '"wide"');
-    renderChat('/chat', {});
-    expect(await screen.findByRole('separator', { name: 'Resize thread list' })).toHaveAttribute(
-      'aria-valuenow',
-      '304',
-    );
-  });
-});
-
 describe('new thread', () => {
   it('creates a thread from the first message and opens it', async () => {
     const user = userEvent.setup();
@@ -213,25 +111,6 @@ describe('new thread', () => {
 });
 
 describe('composer', () => {
-  it('keeps the field, the hint and Send in one frame with Send last', async () => {
-    openThread([]);
-    const box = await screen.findByRole('textbox', { name: 'Message' });
-    const frame = box.parentElement as HTMLElement;
-    const hint = within(frame).getByText('Enter — send, Shift+Enter — new line');
-    const send = within(frame).getByRole('button', { name: 'Send' });
-    expect(hint.parentElement).toBe(send.parentElement);
-    expect(send.parentElement?.lastElementChild).toBe(send);
-    expect(box.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('puts the caret in the field when the hint area of the frame is clicked', async () => {
-    const user = userEvent.setup();
-    openThread([]);
-    const box = await screen.findByRole('textbox', { name: 'Message' });
-    await user.click(screen.getByText('Enter — send, Shift+Enter — new line'));
-    expect(box).toHaveFocus();
-  });
-
   it('sends on Enter and inserts a newline on Shift+Enter', async () => {
     const user = userEvent.setup();
     const { spy } = openThread([]);

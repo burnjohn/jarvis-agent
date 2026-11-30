@@ -149,7 +149,7 @@ function ValidConfigView({ data }: { data: ValidConfig }) {
   return (
     <>
       <Section id="cfg-usage" title="Usage">
-        <UsageMeter usage={usage} variant="full" />
+        <UsageMeter usage={usage} />
         <h3 className={styles.sectionTitle}>By role</h3>
         <ul className={styles.list}>
           {Object.entries(usage.byRole).map(([role, cost]) => (

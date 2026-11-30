@@ -1,11 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { useCanMutate } from '../api/queries';
 import { stubFetch } from '../test/fakeFetch';
 import { FakeEventSource } from '../test/FakeEventSource';
 import { overview, thread, usage } from '../test/fixtures';
 import { renderApp, renderWithProviders } from '../test/renderWithProviders';
+import { SIDEBAR_COLLAPSED_KEY } from './Sidebar';
 
 const connections = { billingEnvDetected: false, claudeSubscription: true, connections: [] };
 
@@ -19,7 +20,9 @@ function routes(patch: Record<string, unknown> = {}) {
 }
 
 describe('Shell', () => {
-  it('redirects / to /chat and shows the product, local marker and navigation', async () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('redirects / to /chat and shows the product, local marker and sidebar navigation', async () => {
     routes();
     renderApp();
     expect(
@@ -28,25 +31,24 @@ describe('Shell', () => {
     expect(screen.getByText('Jarvis')).toBeInTheDocument();
     expect(screen.getByText('LOCAL · NO AUTH')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    for (const name of [
-      'Chat',
-      'Overview',
-      'Tasks',
-      'Capabilities',
-      'Usage',
-      'Config',
-      'Connections',
-    ]) {
+    for (const name of ['Overview', 'Tasks', 'Usage', 'Connections', 'Capabilities', 'Config']) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
     }
   });
 
-  it('gives every navigation item an icon next to its name and marks the current one', async () => {
+  it('keeps the sidebar on every route, with the thread list', async () => {
+    routes({ 'GET /api/threads': [thread({ id: 'x', title: 'Visible everywhere' })] });
+    renderApp({ route: '/config' });
+    expect(await screen.findByText('Visible everywhere')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New thread' })).toBeInTheDocument();
+  });
+
+  it('names every navigation icon and marks the current one', async () => {
     routes();
     renderApp({ route: '/tasks' });
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     const links = within(nav).getAllByRole('link');
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(6);
     for (const link of links) {
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     }
@@ -106,14 +108,18 @@ describe('Shell', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('shows the compact usage meter linking to /config', async () => {
+  it("shows today's usage with a bar, linking to /usage", async () => {
     routes();
     renderApp({ route: '/tasks' });
-    const meter = await screen.findByRole('link', { name: /3\.2M \/ 20M tokens today/ });
-    expect(meter).toHaveAttribute('href', '/config');
+    const usage = await screen.findByRole('link', { name: /3\.2M \/ 20M tokens today/ });
+    expect(usage).toHaveAttribute('href', '/usage');
+    expect(within(usage).getByRole('progressbar', { name: 'Daily budget used' })).toHaveAttribute(
+      'aria-valuenow',
+      '16',
+    );
   });
 
-  it('counts threads waiting for the owner and links to the oldest', async () => {
+  it('shows the waiting count in the Waiting for you group', async () => {
     routes({
       'GET /api/threads': [
         thread({ id: 'new', waitingForOwner: true, lastActivityAt: '2026-10-26T12:00:00.000Z' }),
@@ -122,8 +128,97 @@ describe('Shell', () => {
       ],
     });
     renderApp({ route: '/tasks' });
-    const counter = await screen.findByRole('link', { name: 'Waiting for you: 2' });
-    expect(counter).toHaveAttribute('href', '/chat/old');
+    const group = await screen.findByRole('region', { name: 'Waiting for you' });
+    expect(group).toHaveTextContent('2');
+  });
+
+  it('marks the open thread with aria-current', async () => {
+    routes({
+      'GET /api/threads': [
+        thread({ id: 'th-1', title: 'Open one' }),
+        thread({ id: 'th-2', title: 'Other' }),
+      ],
+    });
+    renderApp({ route: '/chat/th-1' });
+    expect(await screen.findByRole('link', { name: /Open one/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: /Other/ })).not.toHaveAttribute('aria-current');
+  });
+
+  it('toggles the theme without a reload and stores the choice (GR-15)', async () => {
+    window.localStorage.removeItem('jarvis.theme');
+    routes();
+    renderApp({ route: '/tasks' });
+    const toggle = await screen.findByRole('button', { name: 'Dark theme' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await userEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(window.localStorage.getItem('jarvis.theme')).toBe('light');
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('collapses the sidebar to a rail and remembers it', async () => {
+    window.localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
+    routes({ 'GET /api/threads': [thread({ id: 'x', title: 'Hidden when collapsed' })] });
+    renderApp({ route: '/tasks' });
+    expect(await screen.findByText('Hidden when collapsed')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(screen.getByText('Hidden when collapsed')).not.toBeVisible();
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe('1');
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(screen.getByText('Hidden when collapsed')).toBeVisible();
+  });
+
+  it('shows the near-limit text with the bar value when usage is at 80% or more', async () => {
+    routes({ 'GET /api/overview': overview({ usage: usage({ todayTokens: 17_000_000 }) }) });
+    renderApp({ route: '/tasks' });
+    const link = await screen.findByRole('link', { name: /17M \/ 20M tokens today/ });
+    expect(link).toHaveTextContent('Near limit (85%)');
+    expect(within(link).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '85');
+  });
+
+  it('shows Offline in the footer when the engine is unreachable, with Reconnecting in between', async () => {
+    routes();
+    renderApp({ route: '/tasks' });
+    await screen.findByRole('heading', { name: 'Tasks' });
+    FakeEventSource.current.open();
+    FakeEventSource.current.fail();
+    expect(await screen.findByRole('status', { name: 'Engine connection' })).toHaveTextContent(
+      'Reconnecting',
+    );
+    FakeEventSource.current.fail(true);
+    expect(screen.getByRole('status', { name: 'Engine connection' })).toHaveTextContent('Offline');
+  });
+
+  it('keeps the connection state readable in the collapsed rail', async () => {
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '1');
+    routes();
+    renderApp({ route: '/tasks' });
+    FakeEventSource.current.open();
+    expect(await screen.findByRole('status', { name: 'Engine connection' })).toHaveTextContent(
+      'Live',
+    );
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
+  it('has a task panel slot in the window', async () => {
+    routes();
+    renderApp({ route: '/tasks' });
+    await screen.findByRole('heading', { name: 'Tasks' });
+    expect(screen.getByRole('complementary', { name: 'Task panel' })).toHaveAttribute(
+      'id',
+      'task-panel-slot',
+    );
   });
 
   it('shows the budget banner when paused', async () => {
