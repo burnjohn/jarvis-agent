@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <link
       rel="preload"
       href="/fonts/inter-latin-wght-normal.woff2"
@@ -11,6 +11,19 @@
       type="font/woff2"
       crossorigin
     />
+    <script>
+      // Apply the theme before first paint (GR-15): the owner's choice, else the OS preference.
+      (function () {
+        var t = null;
+        try {
+          t = localStorage.getItem('jarvis.theme');
+        } catch (e) {}
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <title>Jarvis</title>
   </head>
   <body>
