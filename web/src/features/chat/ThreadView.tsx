@@ -15,6 +15,7 @@ import { groupRuns } from './messages/groupRuns';
 import { MessageItem, OwnerBubble } from './messages/MessageItem';
 import { WorkedFold } from './messages/WorkedFold';
 import { ModelSelect } from './TaskControls';
+import { TaskPanel } from './TaskPanel';
 import { ThreadHeader } from './ThreadHeader';
 import { isTerminalStage } from './threadFilters';
 import styles from './ThreadView.module.css';
@@ -108,6 +109,7 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
   return (
     <section className={styles.view} aria-label={thread.title}>
       <ThreadHeader thread={thread} onStatus={showStatus} />
+      <TaskPanel thread={thread} />
       <div className={styles.feed} ref={feed} role="log" aria-label="Messages">
         <div className={styles.column}>
           {feedItems.map((item) =>
