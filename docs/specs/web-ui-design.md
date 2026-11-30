@@ -311,8 +311,8 @@ A row per connection: name, status (`Connected`, `Not configured`, `Error`), det
 
 ## Visual language
 
-> Superseded by [`web-ui-graphite.md`](web-ui-graphite.md) (GR-15…19) once Graphite lands; the text below
-> describes the T-3 look that ships today.
+> Superseded by [`web-ui-graphite.md`](web-ui-graphite.md) (GR-15…23) on branch `feat/graphite-ui`; the text
+> below describes the T-3 look and stays only as history. Values live in `web/src/styles/tokens.css`.
 
 Decided in T-3 with the owner (2026-11-10, revised 2026-11-11 towards a calmer "liquid glass"
 interface); the design system was picked with the ui-ux-pro-max skill (dark mode, glassmorphism with

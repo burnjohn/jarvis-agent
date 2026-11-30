@@ -20,6 +20,16 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
+- **Graphite UI redesign** (2026-12-01, branch `feat/graphite-ui`, merged to `main`, not deployed; replaces the T-4 nav rail and thread list column below): spec
+  `docs/specs/web-ui-graphite.md` (GR-1…23), plan `docs/plans/graphite-redesign.md`. One framed window
+  with a resizable sidebar that is the navigation (threads grouped Waiting / Working / Settled), a calm
+  thread view with a status block, segment bar and `Worked for` folds, a task panel (facts, stages or
+  artifacts, runs, limits), dark and light themes from one token set, dot grid and aurora. `ThreadDto`
+  gains `repo` and `branch`. Built slice by slice with implementer, test-writer and verifier agents;
+  web unit tests 638 green, typecheck, build and lint clean. **Not yet run:** the Playwright e2e
+  (`web/e2e/06-graphite.spec.ts`: axe in both themes, breakpoints, reduced motion) needs Postgres and
+  runs first in CI. Deferred: attach in the composer, `Implementing 3/5`, exact `Worked for` folding
+  (needs a run id on messages), a `Permission` row label (needs the pending kind on `ThreadDto`).
 - **claude.ai connectors for runs** (2026-11-11, branch `feat/claude-ai-connectors`, ADR-0027, not yet
   deployed): `connectors.claudeAi` lists which of the owner's account connectors (`notion`, `slack`,
   `google_docs`, `google_drive`) dispatcher and worker runs may read. Such a run drops
