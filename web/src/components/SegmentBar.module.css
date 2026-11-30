@@ -3,6 +3,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
+  container-type: inline-size;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -31,16 +32,34 @@
 }
 
 .label {
-  overflow: hidden;
-  font-size: 0.625rem;
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  min-width: 0;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
-  text-overflow: clip;
   white-space: nowrap;
 }
 
 .glyph {
-  display: block;
+  flex: none;
   line-height: 1.2;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A narrow bar keeps the glyphs and the words for screen readers; the names would collide. */
+@container (max-width: 32rem) {
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 
 .current .label {

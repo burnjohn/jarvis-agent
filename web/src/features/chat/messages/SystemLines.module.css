@@ -1,17 +1,18 @@
-/* GR-22: automatic lines are quiet: muted text, no label, no rule. */
+/* GR-22: automatic lines are quiet: faint, small, no label, no rule. */
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
   font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
 }
 
 .earlier {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  padding-inline-start: var(--space-4);
 }
 
 .earlier[hidden] {
@@ -53,11 +54,12 @@
   align-self: flex-start;
   padding: 0;
   font: inherit;
-  color: var(--color-text-muted);
+  color: inherit;
   cursor: pointer;
   background: none;
   border: 0;
   border-radius: var(--radius-control);
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .toggle:hover {
@@ -69,7 +71,7 @@
   outline-offset: 2px;
 }
 
-.toggle svg {
+.toggle svg:last-child {
   transition: transform var(--duration-fast) var(--ease-out);
 }
 

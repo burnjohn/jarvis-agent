@@ -70,9 +70,11 @@ function Kpis({ data }: { data: OverviewDto }) {
 function DispatcherCard({
   dispatcher,
   now,
+  idle,
 }: {
   dispatcher: OverviewDto['dispatcher'];
   now: number;
+  idle: boolean;
 }) {
   return (
     <section className={styles.section} aria-labelledby="ov-dispatcher">
@@ -88,7 +90,13 @@ function DispatcherCard({
             </span>
           ) : null}
         </div>
-        <p className={styles.muted}>{dispatcher.action ?? 'No current action'}</p>
+        {idle ? (
+          <p role="status" className={styles.muted}>
+            Jarvis is idle
+          </p>
+        ) : (
+          <p className={styles.muted}>{dispatcher.action ?? 'No current action'}</p>
+        )}
         {dispatcher.sessionId ? (
           <Link to={`/sessions/${encodeURIComponent(dispatcher.sessionId)}`}>Console →</Link>
         ) : null}
@@ -152,7 +160,7 @@ function QueueTable({ queue }: { queue: OverviewDto['queue'] }) {
         Queue
       </h2>
       {queue.length === 0 ? (
-        <p className={styles.muted}>Nothing is waiting for a free worker.</p>
+        <p className={styles.empty}>Nothing is waiting for a free worker.</p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -194,7 +202,7 @@ function WatchingTable({ watching, now }: { watching: OverviewDto['watching']; n
         Watching
       </h2>
       {watching.length === 0 ? (
-        <p className={styles.muted}>No open PRs are being watched.</p>
+        <p className={styles.empty}>No open PRs are being watched.</p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -274,8 +282,8 @@ function EventLog({ events }: { events: OverviewEvent[] }) {
         Event log
       </h2>
       <div className={styles.filters}>
-        <label>
-          Task{' '}
+        <label className={styles.filter}>
+          <span className={styles.filterLabel}>Task</span>
           <select value={taskFilter} onChange={(e) => setTaskFilter(e.target.value)}>
             <option value="">All tasks</option>
             {taskIds.map((id) => (
@@ -285,8 +293,8 @@ function EventLog({ events }: { events: OverviewEvent[] }) {
             ))}
           </select>
         </label>
-        <label>
-          Type{' '}
+        <label className={styles.filter}>
+          <span className={styles.filterLabel}>Type</span>
           <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="">All types</option>
             {EVENT_TYPES.map((type) => (
@@ -306,15 +314,15 @@ function EventLog({ events }: { events: OverviewEvent[] }) {
         ) : null}
       </div>
       {shown.length === 0 ? (
-        <p className={styles.muted}>No events match.</p>
+        <p className={styles.empty}>No events match.</p>
       ) : (
         <ul className={styles.log}>
           {shown.map((event) => (
             <li key={event.id}>
               <RelativeTime at={event.at} />
               <span className={styles.mono}>{event.type}</span>
-              {event.taskId ? <span className={styles.mono}>{event.taskId}</span> : null}
-              <span>{event.text}</span>
+              <span className={styles.mono}>{event.taskId}</span>
+              <span className={styles.eventText}>{event.text}</span>
             </li>
           ))}
         </ul>
@@ -357,16 +365,17 @@ export function OverviewPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Overview</h1>
-      <Kpis data={data} />
-      {budgetPaused ? (
-        <p role="status" className={styles.marker}>
-          Paused — daily budget reached. Queue does not move until{' '}
-          <RelativeTime at={data.usage.resetsAt} />.
-        </p>
-      ) : null}
-      {idle ? <p role="status">Jarvis is idle</p> : null}
-      <DispatcherCard dispatcher={data.dispatcher} now={now} />
+      <header className={styles.head}>
+        <h1 className={styles.title}>Overview</h1>
+        <Kpis data={data} />
+        {budgetPaused ? (
+          <p role="status" className={styles.marker}>
+            Paused — daily budget reached. Queue does not move until{' '}
+            <RelativeTime at={data.usage.resetsAt} />.
+          </p>
+        ) : null}
+      </header>
+      <DispatcherCard dispatcher={data.dispatcher} now={now} idle={idle} />
       <section className={styles.section} aria-labelledby="ov-workers">
         <h2 id="ov-workers" className={styles.sectionTitle}>
           Workers

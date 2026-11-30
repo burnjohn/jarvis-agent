@@ -29,7 +29,7 @@ describe('Shell', () => {
       await screen.findByRole('heading', { name: 'Опишіть задачу або поставте питання' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Jarvis')).toBeInTheDocument();
-    expect(screen.getByText('LOCAL · NO AUTH')).toBeInTheDocument();
+    expect(screen.getByTitle(/loopback only/)).toHaveTextContent('LOCAL · NO AUTH');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     for (const name of ['Overview', 'Tasks', 'Usage', 'Connections', 'Capabilities', 'Config']) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument();

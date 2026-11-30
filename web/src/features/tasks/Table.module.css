@@ -1,13 +1,6 @@
 .wrap {
+  composes: card from '../../components/Page.module.css';
   overflow-x: auto;
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-}
-
-.table tr:last-child td {
-  border-bottom: 0;
 }
 
 .table {
@@ -18,26 +11,42 @@
 
 .table th,
 .table td {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border-bottom: 1px solid var(--color-line);
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
-.table th {
+.table tr:last-child td,
+.table tr:last-child th[scope='row'] {
+  border-bottom: 0;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-inline-start: var(--space-4);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: var(--space-4);
+}
+
+/* Column heads: small, muted, sentence case. */
+.table thead th.numeric {
+  font-family: inherit;
+}
+
+.table thead th {
+  padding-block: var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
 .clickable {
   cursor: pointer;
-}
-
-.clickable {
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
@@ -45,9 +54,18 @@
   background: var(--surface-hover);
 }
 
-.numeric {
+.table .numeric {
   font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Cells that read as one line of data: mono, never larger than the sans beside it. */
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -56,7 +74,16 @@
   color: var(--color-text-muted);
 }
 
-.mono {
-  font-family: var(--font-mono);
+.nowrap {
   white-space: nowrap;
+}
+
+/* A title that may take two lines; the full text is in `title`. */
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 10rem;
+  max-width: 24rem;
 }

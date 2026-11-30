@@ -49,6 +49,8 @@ export function Composer({
     submit();
   };
 
+  const hint = queueHint ?? 'Enter — send, Shift+Enter — new line';
+
   return (
     <div className={`${styles.composer} ${large ? styles.large : ''}`}>
       {thinking ? (
@@ -80,7 +82,9 @@ export function Composer({
           onKeyDown={onKeyDown}
         />
         <div className={styles.bar}>
-          <p className={styles.hint}>{queueHint ?? 'Enter — send, Shift+Enter — new line'}</p>
+          <p className={styles.hint} title={hint}>
+            {hint}
+          </p>
           {tools}
           <button
             type="button"

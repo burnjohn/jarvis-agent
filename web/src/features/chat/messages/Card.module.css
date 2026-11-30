@@ -2,9 +2,10 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  max-width: 100%;
-  padding: 14px var(--space-4);
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
   background: var(--surface-card);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
@@ -67,9 +68,38 @@
   align-items: center;
 }
 
+/* Question options: a vertical list of full-width, left-aligned rows. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.option {
+  width: 100%;
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+}
+
+/* The free-text answer and its button share one row and one height. */
+.answerRow {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.answerRow .field {
+  flex: 1 1 0;
+  min-height: 2rem;
+}
+
 .button {
+  box-sizing: border-box;
   min-height: 2rem;
   padding: var(--space-1) var(--space-3);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
@@ -151,9 +181,11 @@
 
 .field {
   flex: 1 1 12rem;
+  box-sizing: border-box;
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   font: inherit;
+  font-size: var(--font-size-sm);
   color: var(--color-text);
   background: var(--surface-input);
   border: 1px solid var(--color-line-2);
@@ -180,11 +212,11 @@
   flex-direction: column;
   gap: var(--space-1);
   max-width: 80%;
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   color: var(--color-text-1);
   background: var(--surface-bubble);
   border: 1px solid var(--color-line);
-  border-radius: 14px;
+  border-radius: var(--radius-window);
   box-shadow: var(--shadow-selected);
 }
 
@@ -222,7 +254,7 @@
 }
 
 .entry {
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .entryOwn {
@@ -237,7 +269,7 @@
   position: absolute;
   inset-block-start: 100%;
   margin-block-start: 1px;
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);

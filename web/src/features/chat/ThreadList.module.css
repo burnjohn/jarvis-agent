@@ -3,7 +3,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: 0;
 }
 
@@ -12,12 +12,12 @@
   flex: none;
   flex-direction: column;
   gap: var(--space-2);
-  padding-inline: var(--space-3);
+  padding: var(--space-3) var(--space-3) 0;
 }
 
 .toolbar {
   display: flex;
-  gap: 2px;
+  gap: var(--space-1);
   align-items: center;
 }
 
@@ -42,9 +42,14 @@
   padding: 0 var(--space-2) 0 2rem;
   color: var(--color-text-1);
   font-size: var(--font-size-sm);
-  background: transparent;
+  background: var(--surface-hover);
   border: 0;
   border-radius: var(--radius-control);
+  transition: background-color var(--duration-base) var(--ease-out);
+}
+
+.searchInput:hover {
+  background: var(--surface-chip);
 }
 
 .searchInput::placeholder {
@@ -69,6 +74,9 @@
   background: transparent;
   border: 0;
   border-radius: var(--radius-control);
+  transition:
+    color var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
 }
 
 .filterButton:focus-visible,
@@ -87,8 +95,8 @@
 /* A filter is on: a bar under the icon, plus the "Filter: …" line below. */
 .filterButton[data-active]::after {
   position: absolute;
-  inset-block-end: 3px;
-  inset-inline: 8px;
+  inset-block-end: var(--space-1);
+  inset-inline: var(--space-2);
   height: 2px;
   background: var(--color-bar);
   border-radius: 1px;
@@ -102,7 +110,7 @@
 }
 
 .filter {
-  padding: 0.125rem var(--space-2);
+  padding: var(--space-1) var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -140,16 +148,16 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-height: 0;
-  padding: var(--space-1) 6px var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-4);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .empty {
   margin: 0;
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
@@ -170,39 +178,45 @@
 .groupLabel,
 .groupToggle {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   align-items: center;
   width: 100%;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   color: var(--color-text-muted);
   font: inherit;
   text-align: start;
 }
 
-section[aria-label='Waiting for you'] .groupLabel {
-  color: var(--color-wait);
+/* The waiting group: a small wait-coloured dot, the label stays quiet. */
+.group[data-group='waiting'] .groupLabel::before {
+  width: 6px;
+  height: 6px;
+  background: var(--color-wait);
+  border-radius: 50%;
+  content: '';
 }
 
 .groupToggle {
   background: transparent;
   border: 0;
   border-radius: var(--radius-control);
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .groupToggle:hover {
   background: var(--surface-hover);
 }
 
+/* The count sits at the right edge, in the column of the row times. */
 .count {
-  margin-inline-start: var(--space-1);
-  color: var(--color-text-muted);
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
 
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -215,12 +229,13 @@ section[aria-label='Waiting for you'] .groupLabel {
 .row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--space-3);
   color: var(--color-text-1);
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .row:hover {
@@ -249,13 +264,13 @@ section[aria-label='Waiting for you'] .groupLabel {
   place-items: center;
   width: 1rem;
   height: 1rem;
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
+  line-height: 1;
   font-weight: var(--font-weight-semibold);
   border-radius: 4px;
 }
 
-.repo,
-.noRepo {
+.repo {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -266,6 +281,12 @@ section[aria-label='Waiting for you'] .groupLabel {
 .time {
   flex: none;
   font-variant-numeric: tabular-nums;
+}
+
+.line1 .title {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-1);
 }
 
 .title {
@@ -281,6 +302,7 @@ section[aria-label='Waiting for you'] .groupLabel {
   min-width: 0;
   overflow: hidden;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -333,8 +355,8 @@ section[aria-label='Waiting for you'] .groupLabel {
 /* Sits over the row's top-right corner; shown on hover and keyboard focus so the list stays calm. */
 .archive {
   position: absolute;
-  inset-block-start: var(--space-1);
-  inset-inline-end: var(--space-1);
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;

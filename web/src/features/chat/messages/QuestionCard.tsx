@@ -38,12 +38,12 @@ export function QuestionCard({ message, cancelled, stage }: CardProps<'question'
       {answeredText !== null ? <p className={styles.text}>{answeredText}</p> : null}
       {outcome ? <p className={styles.outcome}>{outcome}</p> : null}
       {message.body.options.length > 0 ? (
-        <div className={styles.actions} role="group" aria-label="Options">
+        <div className={styles.options} role="group" aria-label="Options">
           {message.body.options.map((option) => (
             <button
               key={option}
               type="button"
-              className={styles.button}
+              className={`${styles.button} ${styles.option}`}
               data-variant="outline"
               disabled={disabled}
               onClick={() => send(option)}
@@ -54,7 +54,7 @@ export function QuestionCard({ message, cancelled, stage }: CardProps<'question'
         </div>
       ) : null}
       {!inactive ? (
-        <div className={styles.actions}>
+        <div className={styles.answerRow}>
           <input
             className={styles.field}
             aria-label="Your answer"

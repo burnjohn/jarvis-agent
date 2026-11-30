@@ -20,12 +20,14 @@ export function Timeline({ stages, now }: { stages: StageSpan[]; now: Date }) {
         return (
           <li key={`${span.stage}-${span.enteredAt}`} className={styles.span}>
             <StageBadge stage={span.stage} />
-            {visit > 1 ? <span className={styles.repeat}>again (×{visit})</span> : null}
-            <span className={styles.times}>
-              <RelativeTime at={span.enteredAt} />
-              {' → '}
-              {span.exitedAt === null ? 'now' : <RelativeTime at={span.exitedAt} />} ·{' '}
-              {spanDuration(span, now)}
+            <span className={styles.detail}>
+              {visit > 1 ? <span className={styles.repeat}>again (×{visit})</span> : null}
+              <span className={styles.times}>
+                <RelativeTime at={span.enteredAt} />
+                {' → '}
+                {span.exitedAt === null ? 'now' : <RelativeTime at={span.exitedAt} />} ·{' '}
+                {spanDuration(span, now)}
+              </span>
             </span>
             {span.reason !== null ? (
               <span className={styles.reason}>Reason: {span.reason}</span>

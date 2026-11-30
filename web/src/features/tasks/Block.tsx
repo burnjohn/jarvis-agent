@@ -5,11 +5,13 @@ interface BlockProps {
   title: string;
   /** Extra content on the heading row (counters, links). */
   aside?: ReactNode;
+  /** The content brings its own surface (a table), so the block adds no card. */
+  bare?: boolean;
   children: ReactNode;
 }
 
 /** A titled section of the task page. Each block renders its own loading and error states inside. */
-export function Block({ title, aside, children }: BlockProps) {
+export function Block({ title, aside, bare = false, children }: BlockProps) {
   const headingId = useId();
   return (
     <section className={styles.block} aria-labelledby={headingId}>
@@ -19,7 +21,7 @@ export function Block({ title, aside, children }: BlockProps) {
         </h2>
         {aside}
       </div>
-      {children}
+      {bare ? children : <div className={styles.card}>{children}</div>}
     </section>
   );
 }

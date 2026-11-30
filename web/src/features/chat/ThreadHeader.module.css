@@ -1,16 +1,16 @@
 .header {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3);
   align-items: center;
-  min-height: 48px;
-  padding: var(--space-1) var(--space-3) var(--space-1) 20px;
+  box-sizing: border-box;
+  height: 52px;
+  padding: 0 var(--space-3) 0 var(--space-5);
   border-bottom: 1px solid var(--color-line);
 }
 
 .crumbs {
   display: flex;
-  flex: 1 1 14rem;
+  flex: 0 1 auto;
   gap: var(--space-2);
   align-items: center;
   min-width: 0;
@@ -20,11 +20,12 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 1rem;
-  height: 1rem;
-  font-size: 0.53rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  border-radius: 4px;
+  line-height: 1;
+  border-radius: var(--space-1);
 }
 
 .repo {
@@ -32,22 +33,22 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .slash {
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
 }
 
 .title {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   overflow: hidden;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -55,22 +56,29 @@
 
 .marks {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   gap: var(--space-2);
   align-items: center;
-  min-width: 0;
 }
 
 /* The task and PR chips: plain, in the mono face, never a coloured pill. */
 .chip {
-  padding: 1px 6px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.375rem;
+  padding: 0 var(--space-2);
   font-family: var(--font-mono);
-  font-size: 0.71875rem;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
   text-decoration: none;
   white-space: nowrap;
   border: 1px solid var(--color-line-2);
-  border-radius: 6px;
+  border-radius: var(--space-2);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .chip:hover {
@@ -84,6 +92,10 @@
 }
 
 .archived {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.375rem;
   padding: 0 var(--space-2);
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
@@ -133,4 +145,12 @@
 .iconButton:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+/* A narrow window gives the title the room: the repo name goes, the badge stays. */
+@media (max-width: 40rem) {
+  .repo,
+  .slash {
+    display: none;
+  }
 }

@@ -19,38 +19,39 @@ export function SystemLine({ message }: { message: MessageDto }) {
 }
 
 /**
- * GR-22: consecutive system lines as one muted block. The newest line stays visible; the earlier ones
- * open with the toggle, in feed order.
+ * GR-22: consecutive system lines as one quiet line, `N system updates ›`, that opens to the lines in
+ * feed order. A lone line is shown as it is.
  */
 export function SystemLines({ messages }: { messages: MessageDto[] }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const earlier = messages.slice(0, -1);
-  const last = messages.at(-1);
-  if (!last) return null;
+  const [only] = messages;
+  if (!only) return null;
+  if (messages.length === 1) {
+    return (
+      <div className={styles.group} role="group" aria-label="System messages">
+        <SystemLine message={only} />
+      </div>
+    );
+  }
   return (
     <div className={styles.group} role="group" aria-label="System messages">
-      {earlier.length > 0 ? (
-        <>
-          <button
-            type="button"
-            className={styles.toggle}
-            aria-expanded={open}
-            aria-controls={id}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <Icon name="chevronRight" size="sm" className={open ? styles.open : undefined} />
-            {open ? 'Hide' : 'Show'} {earlier.length} earlier system{' '}
-            {earlier.length === 1 ? 'message' : 'messages'}
-          </button>
-          <div id={id} className={styles.earlier} hidden={!open}>
-            {earlier.map((message) => (
-              <SystemLine key={message.id} message={message} />
-            ))}
-          </div>
-        </>
-      ) : null}
-      <SystemLine message={last} />
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Icon name="refresh" size="sm" />
+        {messages.length} system updates
+        <Icon name="chevronRight" size="sm" className={open ? styles.open : undefined} />
+      </button>
+      <div id={id} className={styles.earlier} hidden={!open}>
+        {messages.map((message) => (
+          <SystemLine key={message.id} message={message} />
+        ))}
+      </div>
     </div>
   );
 }

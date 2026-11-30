@@ -116,7 +116,6 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: var(--space-3);
   overflow: auto;
 }
 

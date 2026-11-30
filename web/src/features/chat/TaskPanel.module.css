@@ -8,11 +8,19 @@
   min-width: 0;
 }
 
+/* The top strip lines up with the main header: same height, same hairline. */
+.panel::before {
+  flex: none;
+  height: var(--header-height);
+  border-bottom: 1px solid var(--color-line);
+  content: '';
+}
+
 /* No title bar (GR-22): the panel is named by its landmark. The close button is only for the overlay. */
 .close {
   position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-2);
+  inset-block-start: calc((var(--header-height) - 1.75rem) / 2);
+  inset-inline-end: var(--space-3);
   z-index: 1;
   display: none;
   place-items: center;
@@ -55,7 +63,7 @@
 .card {
   flex: none;
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   background: var(--surface-card);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
@@ -63,7 +71,7 @@
 }
 
 .title {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
@@ -86,8 +94,8 @@
 
 .facts {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   font-size: var(--font-size-xs);
 }
@@ -121,7 +129,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -161,6 +169,11 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* Not started: quieter than done and current rows. */
+.pending {
+  color: var(--color-text-muted);
+}
+
 .run_running {
   color: var(--color-live);
 }
@@ -179,6 +192,7 @@
   margin-inline: calc(var(--space-2) * -1);
   text-decoration: none;
   border-radius: var(--radius-control);
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .runLink:hover {
@@ -188,8 +202,8 @@
 .total {
   display: flex;
   justify-content: space-between;
-  padding-top: var(--space-2);
-  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  margin: var(--space-3) 0 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-2);
   border-top: 1px solid var(--color-line);
@@ -199,7 +213,7 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -207,13 +221,13 @@
 
 .chip {
   display: inline-block;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   font-family: var(--font-mono);
-  font-size: 0.71875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-1);
   text-decoration: none;
   background: var(--surface-selected);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 a.chip:hover {

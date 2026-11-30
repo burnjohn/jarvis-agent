@@ -24,7 +24,7 @@ export function SegmentBar({ stage }: { stage: TaskStage }) {
                 <span aria-hidden="true" className={styles.glyph}>
                   {state === 'done' ? '✓' : state === 'current' ? '●' : '○'}
                 </span>
-                {label}
+                <span className={styles.name}>{label}</span>
                 <span className="visually-hidden"> ({STATE_TEXT[state]})</span>
               </span>
             </li>

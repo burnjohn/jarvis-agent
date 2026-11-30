@@ -1,0 +1,94 @@
+/*
+ * The one frame every non-chat page uses (Overview, Tasks, Task, Session, Usage, Config, Connections,
+ * Capabilities): the same padding, title, width, and section rhythm (32 px between sections, 12 px
+ * under a section heading). Feature modules pull these in with `composes`.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 72rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--space-6) var(--page-pad) var(--space-7);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: 1.2;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* A label over a section: small, muted, sentence case. */
+.sectionTitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Intro and description text: muted, small, a readable measure. */
+.lede {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+/* One card, the only surface a section needs. */
+.card {
+  min-width: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* Soft tinted pills: the filters, the window and the grouping switches. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pill {
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  background: var(--surface-chip);
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
+}
+
+.pill:hover:not(:disabled) {
+  color: var(--color-text);
+  background: var(--surface-selected);
+}
+
+.pill[aria-pressed='true'] {
+  color: var(--color-text-strong);
+  background: var(--surface-selected);
+  box-shadow: var(--shadow-selected);
+}
+
+.pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

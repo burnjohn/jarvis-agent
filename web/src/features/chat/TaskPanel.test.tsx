@@ -91,7 +91,7 @@ describe('TaskPanel', () => {
       expect.stringMatching(/^\/sessions\/ses-1\?run=/),
     );
     expect(panel.getByText('40/40 (latest run)')).toBeInTheDocument();
-    expect(panel.getByText(/CI fixes 1\/2/)).toBeInTheDocument();
+    expect(panel.getByText('CI fixes').nextElementSibling).toHaveTextContent('1/2');
   });
 
   it('links the PR when there is one', async () => {
@@ -411,8 +411,9 @@ describe('TaskPanel gaps', () => {
       'datetime',
       '2026-10-26T10:00:00.000Z',
     );
-    expect(panel.getByText(/checks 0\/3/)).toBeInTheDocument();
-    expect(panel.getByText(/reviews 0\/3/)).toBeInTheDocument();
+    expect(panel.getByText('Checks').nextElementSibling).toHaveTextContent('0/3');
+    expect(panel.getByText('CI fixes')).toBeInTheDocument();
+    expect(panel.getByText('Reviews').nextElementSibling).toHaveTextContent('0/3');
   });
 
   it('shows a placeholder when the thread has no repo or branch', async () => {

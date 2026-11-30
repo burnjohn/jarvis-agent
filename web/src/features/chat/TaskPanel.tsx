@@ -182,7 +182,9 @@ function Stages({ task }: { task: TaskDetailDto }) {
                 {STATE_GLYPH[state]}
               </span>
               <span className={styles.grow}>{label}</span>
-              <span className={styles.muted}>{STATE_TEXT[state]}</span>
+              <span className={state === 'pending' ? styles.srOnly : styles.muted}>
+                {state === 'pending' ? ` (${STATE_TEXT[state]})` : STATE_TEXT[state]}
+              </span>
             </li>
           );
         })}
@@ -282,9 +284,16 @@ function Limits({ task }: { task: TaskDetailDto }) {
         Limits
       </h3>
       <dl className={styles.facts}>
-        <dt>Attempts</dt>
+        <dt>Checks</dt>
         <dd className={styles.mono}>
-          checks {checks.used}/{checks.max} · CI fixes {ciFixes.used}/{ciFixes.max} · reviews{' '}
+          {checks.used}/{checks.max}
+        </dd>
+        <dt>CI fixes</dt>
+        <dd className={styles.mono}>
+          {ciFixes.used}/{ciFixes.max}
+        </dd>
+        <dt>Reviews</dt>
+        <dd className={styles.mono}>
           {reviews.used}/{reviews.max}
         </dd>
         <dt>Turns</dt>

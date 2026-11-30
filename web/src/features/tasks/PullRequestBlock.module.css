@@ -20,7 +20,9 @@
 
 .subtitle {
   margin: var(--space-3) 0 0;
-  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .checks,

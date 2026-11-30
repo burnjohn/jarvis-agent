@@ -74,16 +74,18 @@ function BudgetLine() {
   else
     body = `${formatTokenCount(data.usage.todayTokens)} / ${formatTokenCount(data.usage.budgetTokens)} tokens`;
   return (
-    <section className={styles.budget} aria-label="Daily budget">
+    <section className={styles.section} aria-label="Daily budget">
       <h2 className={styles.sectionTitle}>Daily budget</h2>
-      <div className={styles.budgetRow}>
-        <p className={styles.budgetValue}>{body}</p>
-        {data?.valid ? <ResetUsageButton /> : null}
+      <div className={styles.card}>
+        <div className={styles.budgetRow}>
+          <p className={styles.budgetValue}>{body}</p>
+          {data?.valid ? <ResetUsageButton /> : null}
+        </div>
+        <p className={styles.lede}>
+          Input, output, cache writes and cache reads together, counted from local midnight and
+          reset then. Day rows below use UTC dates, so “today” there can be a different window.
+        </p>
       </div>
-      <p className={styles.muted}>
-        Input, output, cache writes and cache reads together, counted from local midnight and reset
-        then. Day rows below use UTC dates, so “today” there can be a different window.
-      </p>
     </section>
   );
 }
@@ -145,17 +147,19 @@ function Total({ total }: { total: UsageTotal }) {
     ['Finished-run time', formatDuration(total.durationMs)],
   ] as const;
   return (
-    <section aria-label="Total" className={styles.total}>
+    <section aria-label="Total" className={styles.section}>
       <h2 className={styles.sectionTitle}>Total in the window</h2>
-      <ul className={styles.figures}>
-        {items.map(([label, value]) => (
-          <li key={label} className={styles.figure}>
-            <span className={styles.muted}>{label}</span>
-            <strong>{value}</strong>
-          </li>
-        ))}
-      </ul>
-      <StopReasons reasons={total.stopReasons} />
+      <div className={styles.card}>
+        <ul className={styles.figures}>
+          {items.map(([label, value]) => (
+            <li key={label} className={styles.figure}>
+              <span className={styles.figureLabel}>{label}</span>
+              <strong className={styles.figureValue}>{value}</strong>
+            </li>
+          ))}
+        </ul>
+        <StopReasons reasons={total.stopReasons} />
+      </div>
     </section>
   );
 }

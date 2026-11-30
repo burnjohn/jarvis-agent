@@ -224,15 +224,21 @@ function ThreadRow({ thread, open }: { thread: ThreadDto; open: boolean }) {
               <span className={styles.repo}>{thread.repo}</span>
             </>
           ) : (
-            <span className={styles.noRepo}>No repo</span>
+            <span className={styles.title} title={thread.title}>
+              {thread.title}
+            </span>
           )}
           <span className={styles.time}>
             <RelativeTime at={thread.lastActivityAt} />
           </span>
         </span>
-        <span className={styles.title} title={thread.title}>
-          {thread.title}
-        </span>
+        {thread.repo ? (
+          <span className={styles.title} title={thread.title}>
+            {thread.title}
+          </span>
+        ) : (
+          <span className="visually-hidden">No repo</span>
+        )}
         {thread.branch || state ? (
           <span className={styles.line3}>
             {thread.branch ? <span className={styles.branch}>{thread.branch}</span> : null}

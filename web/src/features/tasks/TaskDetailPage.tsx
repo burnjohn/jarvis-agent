@@ -39,7 +39,7 @@ export function TaskDetailPage() {
   const now = new Date();
   return (
     <div className={styles.page}>
-      <nav aria-label="Breadcrumb">
+      <nav aria-label="Breadcrumb" className={styles.back}>
         <Link to="/tasks">← Tasks</Link>
       </nav>
       <TaskHeader task={task} now={now} />
@@ -52,7 +52,7 @@ export function TaskDetailPage() {
       <Block title="PR · CI · Review">
         <PullRequestBlock task={task} />
       </Block>
-      <Block title="Runs">
+      <Block title="Runs" bare>
         <RunsTable runs={task.runs} now={now} />
       </Block>
       <Block title="Journal">

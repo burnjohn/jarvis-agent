@@ -411,6 +411,7 @@ describe('message kinds', () => {
   });
 
   it('renders ci and review owner messages as system cards, not owner bubbles', async () => {
+    const user = userEvent.setup();
     openThread([
       msg({
         id: 'c',
@@ -423,11 +424,12 @@ describe('message kinds', () => {
         body: { text: 'please rename', delivery: 'delivered', source: 'review' },
       }),
     ]);
-    expect(await screen.findByText('CI: check lint failed')).toBeInTheDocument();
+    // Consecutive system lines collapse into one line (GR-22) that opens to both.
+    await user.click(await screen.findByRole('button', { name: /2 system updates/ }));
+    expect(screen.getByText('CI: check lint failed')).toBeInTheDocument();
     expect(screen.getByText('Review: please rename')).toBeInTheDocument();
     expect(screen.queryByText('queued')).not.toBeInTheDocument();
-    // Consecutive system lines collapse (GR-22): the newest shows, the earlier one opens in order.
-    expect(screen.getAllByRole('article', { name: 'System' })).toHaveLength(1);
+    expect(screen.getAllByRole('article', { name: 'System' })).toHaveLength(2);
   });
 
   it('collapses consecutive system lines and expands them in feed order (GR-22)', async () => {
@@ -444,11 +446,13 @@ describe('message kinds', () => {
     // Two blocks: the three neighbours, and the single line after the answer.
     expect(groups).toHaveLength(2);
     const first = within(groups[0]!);
-    expect(first.getAllByRole('article', { name: 'System' })).toHaveLength(1);
-    expect(first.getByText('third line')).toBeInTheDocument();
-    const toggle = first.getByRole('button', { name: /2 earlier system messages/ });
+    // Collapsed: one line, no newest line beneath it.
+    expect(first.queryAllByRole('article', { name: 'System' })).toHaveLength(0);
+    const toggle = first.getByRole('button', { name: /3 system updates/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // A lone line is shown as it is.
     expect(within(groups[1]!).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(groups[1]!).getByText('lone line')).toBeInTheDocument();
 
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');

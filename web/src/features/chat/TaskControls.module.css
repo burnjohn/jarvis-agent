@@ -1,5 +1,9 @@
 /* The task is on hold: the same "waiting" signal as elsewhere, with a word and a symbol. */
 .held {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.375rem;
   padding: 0 var(--space-2);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);

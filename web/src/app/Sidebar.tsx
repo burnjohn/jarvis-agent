@@ -46,6 +46,8 @@ export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) 
   const open = useMatch('/chat/:threadId');
   const deployment = currentDeploymentLabel();
   const dark = theme === 'dark';
+  const [badgeHead = deployment.text, ...badgeTail] = deployment.text.split(' · ');
+  const badgeRest = badgeTail.join(' · ');
 
   return (
     <aside className={styles.sidebar} data-collapsed={collapsed || undefined} aria-label="Sidebar">
@@ -62,7 +64,8 @@ export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) 
         </button>
         <span className={styles.product}>Jarvis</span>
         <span className={styles.deployment} title={deployment.title}>
-          {deployment.text}
+          {badgeHead}
+          {badgeRest ? <span className="visually-hidden"> · {badgeRest}</span> : null}
         </span>
         <button
           type="button"
@@ -86,14 +89,16 @@ export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) 
       </div>
       <footer className={styles.footer}>
         {overview.data && !collapsed ? <UsageLink usage={overview.data.usage} /> : null}
-        <nav className={styles.nav} aria-label="Main">
-          {NAV.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to} className={styles.navLink} aria-label={label} title={label}>
-              <Icon name={icon} />
-            </NavLink>
-          ))}
-        </nav>
-        <ConnectionIndicator compact={collapsed} />
+        <div className={styles.footerRow}>
+          <nav className={styles.nav} aria-label="Main">
+            {NAV.map(({ to, label, icon }) => (
+              <NavLink key={to} to={to} className={styles.navLink} aria-label={label} title={label}>
+                <Icon name={icon} />
+              </NavLink>
+            ))}
+          </nav>
+          <ConnectionIndicator compact={collapsed} />
+        </div>
       </footer>
       <SidebarResizer
         width={width}

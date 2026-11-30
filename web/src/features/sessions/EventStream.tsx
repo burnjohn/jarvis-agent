@@ -99,7 +99,7 @@ function StreamBody({ events, live }: Omit<EventStreamProps, 'runId'>) {
               key={value}
               type="button"
               aria-pressed={filter === value}
-              className={`${styles.filter} ${filter === value ? styles.active : ''}`}
+              className={styles.filter}
               onClick={() => {
                 setFilter(value);
                 setCurrentKey(null);
