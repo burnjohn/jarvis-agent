@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { TASK_STAGES } from '../enums.js';
 import { ApiErrorSchema } from './errors.js';
-import { AnswerMessageBodySchema, MessageDtoSchema, PostMessageBodySchema } from './threads.js';
+import {
+  AnswerMessageBodySchema,
+  MessageDtoSchema,
+  PostMessageBodySchema,
+  ThreadDtoSchema,
+} from './threads.js';
 import { TaskDtoSchema } from './tasks.js';
 import { ConfigDtoSchema } from './config.js';
 
@@ -129,6 +134,53 @@ describe('DTOs', () => {
       updatedAt: at,
     };
     expect(TaskDtoSchema.parse(task)).toEqual(task);
+  });
+
+  it('parses a thread row with its repo and branch, both nullable', () => {
+    const row = {
+      id: 'th1',
+      title: 'Add page',
+      taskId: 'T-12',
+      stage: 'Implementing',
+      working: false,
+      held: false,
+      model: null,
+      prNumber: null,
+      prUrl: null,
+      repo: 'o/r',
+      branch: 'jarvis/T-12',
+      waitingForOwner: false,
+      archived: false,
+      lastActivityAt: at,
+    };
+    expect(ThreadDtoSchema.parse(row)).toEqual(row);
+    expect(ThreadDtoSchema.parse({ ...row, repo: null, branch: null })).toMatchObject({
+      repo: null,
+      branch: null,
+    });
+    expect(ThreadDtoSchema.safeParse({ ...row, repo: undefined }).success).toBe(false);
+  });
+
+  it('rejects a thread row with a missing branch or non-string repo and branch', () => {
+    const row = {
+      id: 'th1',
+      title: 'Add page',
+      taskId: null,
+      stage: null,
+      working: false,
+      held: false,
+      model: null,
+      prNumber: null,
+      prUrl: null,
+      repo: null,
+      branch: null,
+      waitingForOwner: false,
+      archived: false,
+      lastActivityAt: at,
+    };
+    expect(ThreadDtoSchema.safeParse({ ...row, branch: undefined }).success).toBe(false);
+    expect(ThreadDtoSchema.safeParse({ ...row, branch: 12 }).success).toBe(false);
+    expect(ThreadDtoSchema.safeParse({ ...row, repo: false }).success).toBe(false);
   });
 
   it('parses valid and invalid config responses', () => {

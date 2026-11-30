@@ -129,6 +129,10 @@ export const ThreadDtoSchema = z.object({
   model: TaskModelSchema.nullable(),
   prNumber: z.number().int().nullable(),
   prUrl: z.url().nullable(),
+  /** The task's target repo as `owner/name` (the configured default when none is set); null without a task or a known repo. */
+  repo: z.string().nullable(),
+  /** The task's branch; null when the thread has no task. */
+  branch: z.string().nullable(),
   waitingForOwner: z.boolean(),
   /** The owner archived the thread: it shows only under the `Archived` filter. */
   archived: z.boolean(),

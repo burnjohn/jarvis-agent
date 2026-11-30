@@ -29,7 +29,14 @@ describe('GetThreads / GetThread', () => {
       prNumber: null,
       prUrl: null,
     });
-    expect(threads[1]).toMatchObject({ taskId: null, stage: null, waitingForOwner: false });
+    expect(threads[0]).toMatchObject({ repo: 'acme/app', branch: expect.any(String) });
+    expect(threads[1]).toMatchObject({
+      taskId: null,
+      stage: null,
+      waitingForOwner: false,
+      repo: null,
+      branch: null,
+    });
   });
 
   it("flags a thread and its task as working while the task's worker runs", async () => {
@@ -128,5 +135,75 @@ describe('GetThreads / GetThread', () => {
   it('rejects an unknown thread', async () => {
     const app = buildTestApp();
     await expect(app.getThread.execute('nope')).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe('thread repo and branch', () => {
+  it("shows the task's own target repo instead of the configured default", async () => {
+    const app = buildTestApp();
+    const { thread, task } = await app.seed.task({ targetRepo: { owner: 'other', name: 'lib' } });
+
+    expect((await app.getThreads.execute())[0]).toMatchObject({
+      id: thread.id,
+      repo: 'other/lib',
+      branch: task.branch,
+    });
+  });
+
+  it('falls back to the configured default repo for a task without a target repo', async () => {
+    const app = buildTestApp();
+    await app.seed.task();
+
+    expect((await app.getThreads.execute())[0]?.repo).toBe('acme/app');
+  });
+
+  it('has no repo when the task has none and no default is configured', async () => {
+    const app = buildTestApp();
+    app.repos.default = null;
+    const { task } = await app.seed.task();
+
+    expect((await app.getThreads.execute())[0]).toMatchObject({ repo: null, branch: task.branch });
+  });
+
+  it('has no repo and no branch for a thread without a task, even with a default configured', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread('Chat only');
+
+    expect(await app.getThread.execute(thread.id)).toMatchObject({ repo: null, branch: null });
+  });
+
+  it('returns the same repo and branch from the detail query as from the list', async () => {
+    const app = buildTestApp();
+    const { thread } = await app.seed.task({ targetRepo: { owner: 'other', name: 'lib' } });
+
+    const [row] = await app.getThreads.execute();
+    const detail = await app.getThread.execute(thread.id);
+
+    expect(detail.repo).toBe('other/lib');
+    expect({ repo: detail.repo, branch: detail.branch }).toEqual({
+      repo: row?.repo,
+      branch: row?.branch,
+    });
+  });
+
+  it('uses the configured default in the detail query when the task has no target repo', async () => {
+    const app = buildTestApp();
+    const { thread, task } = await app.seed.task();
+
+    expect(await app.getThread.execute(thread.id)).toMatchObject({
+      repo: 'acme/app',
+      branch: task.branch,
+    });
+  });
+
+  it('shows the check branch of a ui_check task', async () => {
+    const app = buildTestApp();
+    const { task } = await app.seed.task({
+      kind: 'ui_check',
+      pr: { number: 7, url: 'https://github.com/acme/app/pull/7' },
+    });
+
+    expect((await app.getThreads.execute())[0]?.branch).toBe(task.branch);
+    expect(task.branch).toMatch(/^jarvis-check\//);
   });
 });
