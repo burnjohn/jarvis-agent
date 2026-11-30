@@ -1,0 +1,115 @@
+---
+status: draft
+date: 2026-11-30
+owner: Ivan Lapa
+plan: docs/plans/graphite-redesign.md
+---
+
+# Spec: Graphite — the web UI redesign
+
+Replaces the **Navigation and shell** layout and the **Visual language** of
+[`web-ui-design.md`](web-ui-design.md). Everything else there stays: routes, data, actions and states.
+Design reference: the canvas "Jarvis — redesign draft" (<https://claude.ai/artifact/KL8sFsBFgynFoCDaJNCfcc>),
+artboards `Main`, `Decision` and `Overview`, each dark and light. Where the canvas and this text differ,
+this text wins. How to build it: `.claude/skills/web-design-system`.
+
+## Why
+
+The owner's loop is: see what needs me, answer, watch the task move. Today that loop is spread over a
+header, a nav column, a thread column and separate pages. Graphite makes **the thread list the
+navigation**, keeps the conversation calm in the centre, and puts the task's facts beside it. The look
+becomes a dense night-navy interface with depth, a dot grid and a slow aurora, and gains a light theme.
+
+**Out of scope:** new screens, behaviour changes, a docked console, a mobile-specific layout.
+
+## Requirements
+
+### Layout
+- **GR-1** One framed window inside a page margin, with three columns: sidebar 264 px, main (fluid),
+  task panel 300 px. The old header and nav column are removed.
+- **GR-2** The sidebar is on every route. The task panel is shown only on `/chat/:threadId` when the
+  thread has a task. The owner can toggle it from the thread header, and the choice persists.
+- **GR-3** Below 1100 px the task panel opens as an overlay. Below 720 px the sidebar stacks above the
+  main column. There is no horizontal scroll at 375 px.
+
+### Sidebar
+- **GR-4** Top: collapse toggle, `Jarvis`, the deployment badge, the theme toggle. Below: search (title,
+  task ID, repo), the existing filters behind a filter button, and `New thread`.
+- **GR-5** Threads are grouped `Waiting for you` → `Working` → `Settled`, each group with its count and
+  newest first. `Settled` is collapsed by default, and the collapsed state persists. The `Archived`
+  filter shows one flat list.
+- **GR-6** A row shows the repo badge, repo and time on the first line, the title (one line, full text in
+  a tooltip) on the second, and the branch (mono) plus a state label (`Approve spec`, `Implementing 3/5`,
+  `PR #38 merged`) on the third. The open row is raised and has `aria-current="page"`. Archive stays
+  on hover and focus.
+- **GR-7** The footer shows today's notional usage with a bar (links to Usage), icon links to Overview,
+  Tasks, Usage, Connections, Capabilities and Config, and the engine state (`Live` / `Reconnecting…` /
+  `Offline`). This replaces `UsageMeter`, `WaitingCounter` and `ConnectionIndicator` in the header. The
+  budget banner stays, above the main column.
+
+### Thread
+- **GR-8** The header shows the repo badge / repo / title, the task chip, the `⋯` menu, a console button
+  (opens `/sessions/:id`) and the panel toggle. The PR link, the hold mark and the `Archived` mark stay.
+- **GR-9** Owner messages are right-aligned bubbles. Jarvis text has no bubble. A dispatcher run folds
+  into `Worked for <duration> ›`, which expands to show the run's messages.
+- **GR-10** The status block has: icon, stage, sub-line, elapsed time; a 7-segment bar
+  (`Context · Spec · Plan · Impl · Verify · Review · PR`); the `tasks.md` checklist; and a footer with the
+  running command, `Console` and `Stop`.
+- **GR-11** A card that waits for the owner (decision, question, permission) has an amber line and tint,
+  one filled primary action and one outline action. A compact stage line sits above it.
+- **GR-12** Composer: a raised box with a labelled textarea, attach, the queue hint (DSP-10), the model
+  selector (moved here from the header, behaviour unchanged) and a round send button. Content width is
+  640 px at most.
+
+### Task panel and Overview
+- **GR-13** Task panel cards:
+  - **Facts:** repo link, branch, PR link or `PR — opens after review`.
+  - **Stages** (while waiting) or **Artifacts** (otherwise).
+  - **Runs:** each run with its state symbol and duration, plus the total notional cost. A row opens the console.
+  - **Limits:** attempts, turns, start time.
+- **GR-14** Overview is restyled. It has KPI tiles (`Waiting for you` uses the waiting tint), worker cards
+  with the segment bar, `Queue & watching` and `Events`. Its content is unchanged.
+
+### Look
+- **GR-15** Dark and light themes are built from the same semantic tokens, and every token exists in both.
+  The sidebar toggle switches the theme without a reload, persists it in `localStorage`, follows
+  `prefers-color-scheme` until set, and applies before first paint.
+- **GR-16** Colour means status only: working, waiting, done, failed. The primary button is the theme
+  inverted. Depth comes from shadow tokens (window, card, input, selected) and a top highlight on dark
+  cards.
+- **GR-17** A 22 px dot grid fades from the top left, and a four-colour aurora drifts behind the
+  translucent panes. Both are CSS-only, decorative, use transform/opacity/filter only, and stop under
+  `prefers-reduced-motion` (spinners stop too).
+- **GR-18** Inter for the interface, JetBrains Mono for IDs, branches, commands and money (both self-hosted).
+  Icons are Lucide via `Icon`. Repo badges get a stable tint per repo name.
+- **GR-19** In both themes, text is ≥ 4.5:1 and indicators ≥ 3:1, over the brightest aurora point.
+  Every icon-only control is named. Focus rings are visible. Status is never shown by colour alone.
+
+## Contract change
+
+`ThreadDto` gains `repo: string | null` and `branch: string | null` (for GR-6).
+
+## Edge cases
+
+| Case | Expected |
+| --- | --- |
+| Thread without a task | No task panel; the row shows `No repo` and no branch |
+| Empty `Waiting for you` | The group is hidden |
+| Hundreds of threads | `Settled` stays collapsed; only the sidebar list scrolls |
+| Engine offline | The footer shows `Offline`; the composer is disabled as today |
+| No `backdrop-filter` | Panes fall back to the opaque window colour |
+| Theme switched mid-run | No reload; SSE keeps streaming |
+
+## Acceptance
+
+1. The axe suite passes in both themes on Chat, Overview and Task detail.
+2. Screenshots at 1440, 1024 and 375 px match the canvas layout.
+3. With reduced motion on, no animation runs.
+4. Existing web tests pass. New tests cover GR-2, GR-5, GR-6 and GR-15.
+
+## Decisions (the owner's call where marked)
+
+- Stage chips stay in the plain style, not the pink "TALK" pill (*my call; easy to revisit*).
+- The console button opens the console page. A docked console is later.
+- The diff size `+N −M` in the panel is later (it needs a contract change).
+- The default theme follows the OS.

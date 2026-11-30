@@ -56,6 +56,9 @@ it as `notional $` to avoid confusing it with an API bill.
 
 ## Navigation and shell
 
+> Superseded in layout by [`web-ui-graphite.md`](web-ui-graphite.md) (Graphite): the routes below stay; the
+> header and nav column give way to one sidebar.
+
 Left-hand navigation with five items plus two service items at the bottom:
 
 | Route | Screen | Nav item | Requirements |
@@ -307,6 +310,9 @@ A row per connection: name, status (`Connected`, `Not configured`, `Error`), det
 | The config is invalid | Config shows the error; Chat explains that tasks do not start | — |
 
 ## Visual language
+
+> Superseded by [`web-ui-graphite.md`](web-ui-graphite.md) (GR-15…19) once Graphite lands; the text below
+> describes the T-3 look that ships today.
 
 Decided in T-3 with the owner (2026-11-10, revised 2026-11-11 towards a calmer "liquid glass"
 interface); the design system was picked with the ui-ux-pro-max skill (dark mode, glassmorphism with
