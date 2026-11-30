@@ -85,6 +85,25 @@ becomes a dense night-navy interface with depth, a dot grid and a slow aurora, a
 - **GR-19** In both themes, text is ≥ 4.5:1 and indicators ≥ 3:1, over the brightest aurora point.
   Every icon-only control is named. Focus rings are visible. Status is never shown by colour alone.
 
+### Polish after the first review (2026-12-01)
+- **GR-20** The sidebar width can be changed by dragging its right edge, between 220 and 420 px (default
+  264). The handle is a `separator` with `aria-valuenow`/`min`/`max`, works with the arrow keys and Home/End,
+  resets on double-click, and the width persists.
+- **GR-21** The page around the window is not a flat black void: the dot grid and the aurora show in the
+  page margin as well as behind the panes, as on the canvas. The margin is 16 px (8 px below 720 px).
+- **GR-22** Density follows the canvas: `New thread` is an icon button beside the filter; search has no
+  box; a row shows a waiting state inferred from the stage (`Approve spec` for Spec Review,
+  `Question` for Blocked, else `Waiting`) instead of a generic `Waiting for you` (a `Permission` label needs
+  the pending kind on `ThreadDto`: later); message timestamps show on hover, while the feed has keyboard focus, and faintly on touch devices,
+  not under every message;
+  consecutive system lines collapse into one quiet line; the thread header keeps the task chip and moves
+  the stage to the status block (the PR link stays); the composer has one hint line inside the box and
+  the model selector looks like a text button; the task panel has no title bar and shows artifacts as
+  chips; Overview section labels are not upper case.
+- **GR-23** Fills match the canvas: the owner bubble, cards and the composer are visibly lighter than the
+  main pane in dark and darker in light, with the canvas gradients and top highlight; the aurora and dots
+  use the canvas alphas.
+
 ## Contract change
 
 `ThreadDto` gains `repo: string | null` and `branch: string | null` (for GR-6).

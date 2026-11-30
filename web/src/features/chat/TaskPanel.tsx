@@ -90,18 +90,16 @@ function PanelBody({
 
   return (
     <div className={styles.panel}>
-      <div className={styles.head}>
-        <h2 className={styles.heading}>Task panel</h2>
-        <button
-          type="button"
-          className={styles.close}
-          aria-label="Close task panel"
-          title="Close task panel"
-          onClick={onClose}
-        >
-          <Icon name="close" />
-        </button>
-      </div>
+      <h2 className={styles.srOnly}>Task panel</h2>
+      <button
+        type="button"
+        className={styles.close}
+        aria-label="Close task panel"
+        title="Close task panel"
+        onClick={onClose}
+      >
+        <Icon name="close" size="sm" />
+      </button>
       <div className={styles.scroll}>
         <Facts thread={thread} />
         {task.isPending ? <p className={styles.note}>Loading task…</p> : null}
@@ -204,22 +202,23 @@ function Artifacts({ task }: { task: TaskDetailDto }) {
       {task.artifacts.length === 0 ? (
         <p className={styles.note}>No artifacts yet.</p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={styles.chips}>
           {task.artifacts.map((artifact) => (
-            <li key={artifact.name} className={styles.row}>
-              <span aria-hidden="true" className={styles.glyph}>
-                {artifact.exists ? '✓' : '○'}
-              </span>
+            <li key={artifact.name}>
               {artifact.exists ? (
-                <Link className={`${styles.grow} ${styles.mono}`} to={href(artifact.name)}>
+                <Link className={styles.chip} to={href(artifact.name)}>
                   {artifact.name}
+                  <span className={styles.srOnly}> ready</span>
                 </Link>
               ) : (
-                <span className={`${styles.grow} ${styles.mono} ${styles.muted}`}>
+                <span
+                  className={`${styles.chip} ${styles.chipOff}`}
+                  title={`${artifact.name}: not yet`}
+                >
                   {artifact.name}
+                  <span className={styles.srOnly}> not yet</span>
                 </span>
               )}
-              <span className={styles.muted}>{artifact.exists ? 'ready' : 'not yet'}</span>
             </li>
           ))}
         </ul>

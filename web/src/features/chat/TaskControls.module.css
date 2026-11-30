@@ -9,17 +9,40 @@
   border-radius: var(--radius-pill);
 }
 
+.modelWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  color: var(--color-text);
+  border-radius: var(--radius-control);
+}
+
+/* Reads as the canvas text button (`Opus 5.5 ⌄`) and stays a native select (GR-22). */
 .model {
   max-width: 100%;
-  min-height: 1.75rem;
-  padding: 0 var(--space-2);
+  height: 2rem;
+  padding: 0 1.75rem 0 var(--space-2);
   font: inherit;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: inherit;
   cursor: pointer;
-  background: var(--surface-chip);
-  border: 1px solid var(--color-line-2);
+  appearance: none;
+  background: transparent;
+  border: 0;
   border-radius: var(--radius-control);
+}
+
+.model:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.modelChevron {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  color: var(--color-text-muted);
+  pointer-events: none;
 }
 
 .model:focus-visible {

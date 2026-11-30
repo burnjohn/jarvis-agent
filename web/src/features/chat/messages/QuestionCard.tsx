@@ -33,7 +33,7 @@ export function QuestionCard({ message, cancelled, stage }: CardProps<'question'
       aria-label={`Question for ${message.body.taskId}`}
     >
       {inactive ? null : <WaitingLine stage={stage} at={message.createdAt} />}
-      <h3 className={styles.heading}>Question · {message.body.taskId}</h3>
+      <h2 className={styles.heading}>Question · {message.body.taskId}</h2>
       <Markdown>{message.body.question}</Markdown>
       {answeredText !== null ? <p className={styles.text}>{answeredText}</p> : null}
       {outcome ? <p className={styles.outcome}>{outcome}</p> : null}

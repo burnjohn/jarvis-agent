@@ -12,7 +12,9 @@ import { Loading } from '../../components/Loading';
 import { ActiveRunRow } from './ActiveRunRow';
 import { Composer } from './Composer';
 import { groupRuns } from './messages/groupRuns';
+import { groupSystem } from './messages/groupSystem';
 import { MessageItem, OwnerBubble } from './messages/MessageItem';
+import { SystemLines } from './messages/SystemLines';
 import { WorkedFold } from './messages/WorkedFold';
 import { ModelSelect } from './TaskControls';
 import { TaskPanel } from './TaskPanel';
@@ -89,7 +91,7 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
 
   const cancelled = thread.stage === 'Cancelled';
   const paused = overview.data?.usage.paused ?? false;
-  const feedItems = groupRuns(thread.messages, dispatcher.data?.runs ?? []);
+  const feedItems = groupSystem(groupRuns(thread.messages, dispatcher.data?.runs ?? []));
   const renderMessage = (message: ThreadDetailDto['messages'][number]) => (
     <MessageItem
       key={message.id}
@@ -112,18 +114,33 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
       <TaskPanel thread={thread} />
       <div className={styles.feed} ref={feed} role="log" aria-label="Messages">
         <div className={styles.column}>
-          {feedItems.map((item) =>
-            item.type === 'message' ? (
-              renderMessage(item.message)
-            ) : (
+          {feedItems.map((item) => {
+            if (item.type === 'message') return renderMessage(item.message);
+            if (item.type === 'system') {
+              return (
+                <SystemLines key={`system-${item.messages[0]?.id}`} messages={item.messages} />
+              );
+            }
+            return (
               <WorkedFold
                 key={`run-${item.runId}-${item.messages[0]?.id}`}
                 durationMs={item.durationMs}
               >
-                {item.messages.map(renderMessage)}
+                {groupSystem(
+                  item.messages.map((message) => ({ type: 'message' as const, message })),
+                ).map((inner) =>
+                  inner.type === 'message' ? (
+                    renderMessage(inner.message)
+                  ) : inner.type === 'system' ? (
+                    <SystemLines
+                      key={`system-${inner.messages[0]?.id}`}
+                      messages={inner.messages}
+                    />
+                  ) : null,
+                )}
               </WorkedFold>
-            ),
-          )}
+            );
+          })}
           {failed.map((entry) => (
             <OwnerBubble
               key={`failed-${entry.id}`}

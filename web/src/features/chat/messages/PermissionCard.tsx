@@ -33,7 +33,7 @@ export function PermissionCard({ message, cancelled, stage }: CardProps<'permiss
       aria-label={`Permission request for ${toolName}`}
     >
       {inactive ? null : <WaitingLine stage={stage} at={message.createdAt} />}
-      <h3 className={styles.heading}>Permission request · {requester}</h3>
+      <h2 className={styles.heading}>Permission request · {requester}</h2>
       <p className={styles.text}>
         Tool: <strong>{toolName}</strong>
       </p>

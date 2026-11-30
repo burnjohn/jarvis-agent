@@ -1,5 +1,6 @@
 /* The task panel (GR-13): cards in the shell's 300 px column, or an overlay below 1100 px (GR-3). */
 .panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -7,38 +8,26 @@
   min-width: 0;
 }
 
-.head {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.heading {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
-}
-
-/* The toggle in the thread header closes the column; the button is for the overlay. */
+/* No title bar (GR-22): the panel is named by its landmark. The close button is only for the overlay. */
 .close {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 1;
   display: none;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  color: var(--color-text-2);
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-text-muted);
   cursor: pointer;
   background: none;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-control);
 }
 
 .close:hover {
+  color: var(--color-text);
   background: var(--surface-hover);
-  border-color: var(--color-line-2);
 }
 
 .close:focus-visible {
@@ -204,4 +193,49 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-2);
   border-top: 1px solid var(--color-line);
+}
+
+/* Artifacts as mono chips: ready ones are links, the rest are dimmed (GR-22). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-block;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  color: var(--color-text-1);
+  text-decoration: none;
+  background: var(--surface-selected);
+  border-radius: 6px;
+}
+
+a.chip:hover {
+  color: var(--color-text-strong);
+}
+
+a.chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chipOff {
+  color: var(--color-text-muted);
+  background: var(--surface-chip);
+  border: 1px dashed var(--color-line-2);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -20,9 +20,9 @@ body {
   background: var(--color-page);
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-feature-settings: 'cv11', 'ss01';
-  line-height: var(--line-height);
+  line-height: 1.45;
   letter-spacing: var(--letter-spacing-tight);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

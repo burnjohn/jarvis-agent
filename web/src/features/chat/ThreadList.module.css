@@ -17,7 +17,8 @@
 
 .toolbar {
   display: flex;
-  gap: var(--space-2);
+  gap: 2px;
+  align-items: center;
 }
 
 .search {
@@ -41,8 +42,8 @@
   padding: 0 var(--space-2) 0 2rem;
   color: var(--color-text-1);
   font-size: var(--font-size-sm);
-  background: var(--surface-input);
-  border: 1px solid var(--color-line-2);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius-control);
 }
 
@@ -52,23 +53,32 @@
 
 .searchInput:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
 
-.filterButton {
+.filterButton,
+.newThread {
   position: relative;
   display: inline-grid;
   flex: none;
   place-items: center;
   width: 2rem;
   height: 2rem;
-  color: var(--color-text-2);
+  color: var(--color-text-muted);
+  text-decoration: none;
   background: transparent;
-  border: 1px solid var(--color-line-2);
+  border: 0;
   border-radius: var(--radius-control);
 }
 
+.filterButton:focus-visible,
+.newThread:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .filterButton:hover,
+.newThread:hover,
 .filterButton[aria-expanded='true'] {
   color: var(--color-text-strong);
   background: var(--surface-hover);
@@ -126,31 +136,13 @@
   border: 0;
 }
 
-.newThread {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: center;
-  height: 2rem;
-  color: var(--color-on-primary);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
-  background: var(--surface-primary);
-  border-radius: var(--radius-control);
-  box-shadow: var(--shadow-button);
-}
-
-.newThread:hover {
-  color: var(--color-on-primary);
-}
-
 .scroll {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-1) var(--space-2) var(--space-3);
+  padding: var(--space-1) 6px var(--space-3);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -171,7 +163,7 @@
 .groupHead {
   margin: 0;
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
 }
 
@@ -182,9 +174,13 @@
   align-items: center;
   width: 100%;
   padding: var(--space-1) var(--space-2);
-  color: var(--color-text-2);
+  color: var(--color-text-muted);
   font: inherit;
   text-align: start;
+}
+
+section[aria-label='Waiting for you'] .groupLabel {
+  color: var(--color-wait);
 }
 
 .groupToggle {
@@ -221,10 +217,10 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: var(--space-2);
+  padding: 8px 10px;
   color: var(--color-text-1);
   text-decoration: none;
-  border-radius: var(--radius-control);
+  border-radius: 10px;
 }
 
 .row:hover {

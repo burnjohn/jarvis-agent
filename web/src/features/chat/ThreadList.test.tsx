@@ -44,8 +44,8 @@ const region = () => screen.getByRole('region', { name: 'Threads' });
 const titles = () =>
   within(region())
     .getAllByRole('link')
-    .map((link) => link.textContent ?? '')
-    .filter((text) => !text.startsWith('New thread'));
+    .filter((link) => link.getAttribute('aria-label') !== 'New thread')
+    .map((link) => link.textContent ?? '');
 
 beforeEach(() => window.localStorage.clear());
 
@@ -122,9 +122,17 @@ describe('thread rows (GR-6)', () => {
     expect(threadStateLabel(thread({ stage: 'Implementing' }))).toBe('Implementing');
     expect(threadStateLabel(thread({ stage: 'PR Open', prNumber: 5 }))).toBe('PR #5 open');
     expect(threadStateLabel(thread({ stage: 'Implementing', waitingForOwner: true }))).toBe(
-      'Waiting for you',
+      'Waiting',
     );
     expect(threadStateLabel(thread())).toBeNull();
+  });
+
+  it('names what a waiting thread needs (GR-22)', () => {
+    expect(threadStateLabel(thread({ stage: 'Spec Review', waitingForOwner: true }))).toBe(
+      'Approve spec',
+    );
+    expect(threadStateLabel(thread({ stage: 'Blocked', waitingForOwner: true }))).toBe('Question');
+    expect(threadStateLabel(thread({ stage: null, waitingForOwner: true }))).toBe('Waiting');
   });
 
   it('archives a thread from its row', async () => {

@@ -77,7 +77,7 @@ describe('TaskPanel', () => {
     );
     expect(panel.getByText('jarvis/T-12')).toBeInTheDocument();
     expect(panel.getByText('PR — opens after review')).toBeInTheDocument();
-    expect(panel.getByRole('link', { name: 'spec.md' })).toHaveAttribute(
+    expect(panel.getByRole('link', { name: /^spec\.md/ })).toHaveAttribute(
       'href',
       '/tasks/T-12?artifact=spec.md',
     );
@@ -326,12 +326,14 @@ describe('TaskPanel gaps', () => {
     await panel.findByRole('heading', { name: 'Artifacts' });
     expect(panel.getAllByText('ready')).toHaveLength(2);
     expect(panel.getAllByText('not yet')).toHaveLength(3);
-    expect(panel.getByRole('link', { name: 'context.md' })).toHaveAttribute(
+    expect(panel.getByRole('link', { name: /^context\.md/ })).toHaveAttribute(
       'href',
       '/tasks/T-12?artifact=context.md',
     );
-    expect(panel.getByRole('link', { name: 'spec.md' })).toBeInTheDocument();
-    expect(panel.queryByRole('link', { name: 'plan.md' })).not.toBeInTheDocument();
+    expect(panel.getByRole('link', { name: /^spec\.md/ })).toBeInTheDocument();
+    expect(panel.queryByRole('link', { name: /^plan\.md/ })).not.toBeInTheDocument();
+    // A chip that is not ready is dimmed and says so in its tooltip as well (GR-22).
+    expect(panel.getByTitle('plan.md: not yet')).toBeInTheDocument();
     expect(panel.getByText('plan.md')).toBeInTheDocument();
     expect(panel.getByText('tasks.md')).toBeInTheDocument();
     expect(panel.getByText('result.md')).toBeInTheDocument();

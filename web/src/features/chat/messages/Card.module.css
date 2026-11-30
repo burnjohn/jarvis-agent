@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: var(--space-2);
   max-width: 100%;
-  padding: var(--space-3) var(--space-4);
+  padding: 14px var(--space-4);
   background: var(--surface-card);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
@@ -22,11 +22,10 @@
   box-shadow: none;
 }
 
-/* A card that waits for the owner (GR-11): an amber line and tint; the stage line says why in words. */
+/* A card that waits for the owner (GR-11): an amber border and tint; the stage line says why in words. */
 .waiting {
   background: var(--surface-card-warn);
   border-color: var(--color-line-warn);
-  border-inline-start: 3px solid var(--color-wait);
 }
 
 .stageLine {
@@ -181,11 +180,12 @@
   flex-direction: column;
   gap: var(--space-1);
   max-width: 80%;
-  padding: var(--space-2) var(--space-3);
+  padding: 10px 14px;
   color: var(--color-text-1);
   background: var(--surface-bubble);
   border: 1px solid var(--color-line);
-  border-radius: 14px 14px 4px;
+  border-radius: 14px;
+  box-shadow: var(--shadow-selected);
 }
 
 .failed {
@@ -209,21 +209,24 @@
   color: var(--color-text-1);
 }
 
-/* A message and the time it was posted under it; the owner's own messages sit on the right. */
-.entry {
+/*
+ * A message and the time it was posted (GR-22). The time sits under the message, out of the flow, and
+ * shows on hover and focus. It stays in the accessible tree and in a tooltip.
+ */
+.entry,
+.entryOwn {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  align-items: flex-start;
   min-width: 0;
 }
 
+.entry {
+  align-items: flex-start;
+}
+
 .entryOwn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
   align-items: flex-end;
-  min-width: 0;
 }
 
 .entryOwn > .bubbleRow {
@@ -231,22 +234,42 @@
 }
 
 .time {
-  font-size: var(--font-size-xs);
+  position: absolute;
+  inset-block-start: 100%;
+  margin-block-start: 1px;
+  font-size: 0.6875rem;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-/* Automatic lines from CI, review and the engine. */
-.system {
-  padding-inline-start: var(--space-3);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-2);
-  border-inline-start: 2px solid var(--color-line-3);
+.entry > .time {
+  inset-inline-start: 0;
 }
 
-.systemLabel {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
+.entryOwn > .time {
+  inset-inline-end: 0;
+}
+
+/*
+ * Without a pointer: while the page's main region has keyboard focus every time shows, and on touch
+ * devices they always show, faintly.
+ */
+:global(main:focus-visible) .entry > .time,
+:global(main:focus-visible) .entryOwn > .time,
+.entry:hover > .time,
+.entry:focus-within > .time,
+.entryOwn:hover > .time,
+.entryOwn:focus-within > .time {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .time {
+    opacity: 0.7;
+  }
 }

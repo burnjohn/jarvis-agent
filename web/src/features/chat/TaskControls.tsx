@@ -1,5 +1,6 @@
 import { TASK_MODELS, type TaskModel, type ThreadDetailDto } from '@jarvis/shared';
 import { useCanMutate, useConfig, useSetTaskModel } from '../../api/queries';
+import { Icon } from '../../components/Icon';
 import { isTerminalStage } from './threadFilters';
 import styles from './TaskControls.module.css';
 
@@ -30,26 +31,31 @@ export function ModelSelect({ thread }: { thread: ThreadDetailDto }) {
   const fallback = config.data?.valid ? config.data.config.models.worker : null;
 
   return (
-    <select
-      className={styles.model}
-      aria-label="Model"
-      title={
-        over
-          ? "The model the task's worker ran on"
-          : "The model the task's worker runs on, from its next run"
-      }
-      value={thread.model ?? ''}
-      disabled={over || !canMutate || setModel.isPending}
-      onChange={(event) => setModel.mutate({ taskId, model: event.target.value as TaskModel })}
-    >
-      {thread.model === null ? (
-        <option value="">{fallback ? `${capitalize(fallback)} (default)` : 'Default model'}</option>
-      ) : null}
-      {TASK_MODELS.map((model) => (
-        <option key={model} value={model}>
-          {capitalize(model)}
-        </option>
-      ))}
-    </select>
+    <span className={styles.modelWrap}>
+      <select
+        className={styles.model}
+        aria-label="Model"
+        title={
+          over
+            ? "The model the task's worker ran on"
+            : "The model the task's worker runs on, from its next run"
+        }
+        value={thread.model ?? ''}
+        disabled={over || !canMutate || setModel.isPending}
+        onChange={(event) => setModel.mutate({ taskId, model: event.target.value as TaskModel })}
+      >
+        {thread.model === null ? (
+          <option value="">
+            {fallback ? `${capitalize(fallback)} (default)` : 'Default model'}
+          </option>
+        ) : null}
+        {TASK_MODELS.map((model) => (
+          <option key={model} value={model}>
+            {capitalize(model)}
+          </option>
+        ))}
+      </select>
+      <Icon name="chevronDown" size="sm" className={styles.modelChevron} />
+    </span>
   );
 }

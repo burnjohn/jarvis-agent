@@ -321,7 +321,9 @@ describe('thread header and menu', () => {
       'href',
       'https://x.test/pr/34',
     );
-    expect(screen.getAllByText('Spec Review').length).toBeGreaterThan(0);
+    // GR-22: the status block shows the stage; the header keeps the chips and no stage badge.
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
+    expect(within(header).queryByText('Spec Review')).not.toBeInTheDocument();
   });
 
   it('cancels the task only after confirmation', async () => {
@@ -424,7 +426,49 @@ describe('message kinds', () => {
     expect(await screen.findByText('CI: check lint failed')).toBeInTheDocument();
     expect(screen.getByText('Review: please rename')).toBeInTheDocument();
     expect(screen.queryByText('queued')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('article', { name: 'System' })).toHaveLength(2);
+    // Consecutive system lines collapse (GR-22): the newest shows, the earlier one opens in order.
+    expect(screen.getAllByRole('article', { name: 'System' })).toHaveLength(1);
+  });
+
+  it('collapses consecutive system lines and expands them in feed order (GR-22)', async () => {
+    const user = userEvent.setup();
+    openThread([
+      msg({ id: 'j1', kind: 'jarvis', body: { text: 'Before' } }),
+      msg({ id: 's1', kind: 'system', body: { text: 'first line' } }),
+      msg({ id: 's2', kind: 'system', body: { text: 'second line' } }),
+      msg({ id: 's3', kind: 'system', body: { text: 'third line' } }),
+      msg({ id: 'j2', kind: 'jarvis', body: { text: 'After' } }),
+      msg({ id: 's4', kind: 'system', body: { text: 'lone line' } }),
+    ]);
+    const groups = await screen.findAllByRole('group', { name: 'System messages' });
+    // Two blocks: the three neighbours, and the single line after the answer.
+    expect(groups).toHaveLength(2);
+    const first = within(groups[0]!);
+    expect(first.getAllByRole('article', { name: 'System' })).toHaveLength(1);
+    expect(first.getByText('third line')).toBeInTheDocument();
+    const toggle = first.getByRole('button', { name: /2 earlier system messages/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(groups[1]!).queryByRole('button')).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const lines = first.getAllByRole('article', { name: 'System' });
+    expect(lines.map((line) => line.textContent)).toEqual([
+      expect.stringContaining('first line'),
+      expect.stringContaining('second line'),
+      expect.stringContaining('third line'),
+    ]);
+  });
+
+  it('keeps the time of a message out of sight but reachable (GR-22)', async () => {
+    const { container } = openThread([
+      msg({ id: 'j', kind: 'jarvis', body: { text: 'Hello there' } }),
+    ]);
+    await screen.findByText('Hello there');
+    const time = container.querySelector('time');
+    expect(time).not.toBeNull();
+    expect(time).toHaveAttribute('title');
+    expect(time).toHaveAttribute('datetime');
   });
 
   it('renders a status card with steps and counters', async () => {
@@ -732,6 +776,8 @@ describe('Graphite thread view', () => {
   it('hints that a message queues while the task worker is not running', async () => {
     openThread([]);
     expect(await screen.findByText(/worker is not running/)).toBeInTheDocument();
+    // One hint inside the box (GR-22): the queue hint replaces the key hint.
+    expect(screen.queryByText(/Shift\+Enter/)).not.toBeInTheDocument();
   });
 
   it('puts an amber waiting line above an unanswered card and none above an answered one', async () => {

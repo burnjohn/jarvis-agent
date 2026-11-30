@@ -5,7 +5,7 @@
   gap: var(--space-2);
   width: 100%;
   max-width: 640px;
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-5);
   margin-inline: auto;
 }
 
@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: 12px 12px 10px 14px;
   background: var(--surface-input);
   border: 1px solid var(--color-line-2);
   border-radius: var(--radius-window);
@@ -33,8 +33,9 @@
 
 .input {
   width: 100%;
-  padding: var(--space-1);
+  padding: 0;
   font: inherit;
+  font-size: 13.5px;
   color: var(--color-text);
   resize: none;
   background: none;
@@ -58,7 +59,7 @@
   align-items: center;
 }
 
-/* The key hint takes the free space and wraps rather than pushing the send button out. */
+/* The hint takes the free space and wraps rather than pushing the send button out. */
 .bar .hint {
   flex: 1 1 8rem;
   min-width: 0;
@@ -89,8 +90,7 @@
 }
 
 .hint,
-.thinking,
-.queue {
+.thinking {
   margin: 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

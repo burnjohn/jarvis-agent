@@ -17,7 +17,7 @@ interface ComposerProps {
   placeholder?: string;
   /** Controls beside the send button, e.g. the task's model selector (GR-12). */
   tools?: ReactNode;
-  /** DSP-10: why a message may wait; shown under the box. */
+  /** DSP-10: why a message may wait; replaces the key hint inside the box (GR-22). */
   queueHint?: string | null;
 }
 
@@ -80,7 +80,7 @@ export function Composer({
           onKeyDown={onKeyDown}
         />
         <div className={styles.bar}>
-          <p className={styles.hint}>Enter — send, Shift+Enter — new line</p>
+          <p className={styles.hint}>{queueHint ?? 'Enter — send, Shift+Enter — new line'}</p>
           {tools}
           <button
             type="button"
@@ -94,7 +94,6 @@ export function Composer({
           </button>
         </div>
       </div>
-      {queueHint ? <p className={styles.queue}>{queueHint}</p> : null}
     </div>
   );
 }

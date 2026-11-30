@@ -80,6 +80,9 @@ export function ThreadList({ threads, loading, error, onRetry, selectedId, id }:
           >
             <Icon name="filter" size="sm" />
           </button>
+          <Link to="/chat" className={styles.newThread} aria-label="New thread" title="New thread">
+            <Icon name="newThread" size="sm" />
+          </Link>
         </div>
         {filtersOpen ? (
           <div id="thread-filters" role="group" aria-label="Filter" className={styles.filters}>
@@ -104,10 +107,6 @@ export function ThreadList({ threads, loading, error, onRetry, selectedId, id }:
             </button>
           </p>
         ) : null}
-        <Link to="/chat" className={styles.newThread}>
-          <Icon name="plus" size="sm" />
-          New thread
-        </Link>
       </div>
       <div className={styles.scroll}>
         {loading ? <Loading label="Loading threads…" /> : null}
@@ -137,7 +136,12 @@ export function ThreadList({ threads, loading, error, onRetry, selectedId, id }:
               const collapsed = collapsible && settledCollapsed && !looking;
               const shown = collapsible ? group.threads.slice(0, settledShown) : group.threads;
               return (
-                <section key={group.id} className={styles.group} aria-label={group.label}>
+                <section
+                  key={group.id}
+                  className={styles.group}
+                  aria-label={group.label}
+                  data-group={group.id}
+                >
                   <h2 className={styles.groupHead}>
                     {collapsible ? (
                       <button

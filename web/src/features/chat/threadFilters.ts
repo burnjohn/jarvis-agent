@@ -84,14 +84,20 @@ export function matchesSearch(thread: ThreadDto, query: string): boolean {
   );
 }
 
+/** What the owner is asked to do, from the stage (GR-22): the DTO does not carry the pending kind. */
+function waitingLabel(stage: TaskStage | null): string {
+  if (stage === 'Spec Review') return 'Approve spec';
+  if (stage === 'Blocked') return 'Question';
+  return 'Waiting';
+}
+
 /**
  * The row's state label (GR-6), from what the thread DTO already carries. The step counter in
  * `Implementing 3/5` is not on the DTO, so an implementing task reads `Implementing`.
  */
 export function threadStateLabel(thread: ThreadDto): string | null {
   if (thread.held) return 'On hold';
-  if (thread.waitingForOwner)
-    return thread.stage === 'Spec Review' ? 'Approve spec' : 'Waiting for you';
+  if (thread.waitingForOwner) return waitingLabel(thread.stage);
   switch (thread.stage) {
     case null:
       return thread.working ? 'Working' : null;

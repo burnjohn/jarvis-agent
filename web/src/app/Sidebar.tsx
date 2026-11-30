@@ -8,6 +8,7 @@ import { formatTokenCount } from '../features/tasks/format';
 import { ThreadList } from '../features/chat/ThreadList';
 import { ConnectionIndicator } from './ConnectionIndicator';
 import { currentDeploymentLabel } from './deployment-label';
+import { SidebarResizer } from './SidebarResizer';
 import { useTheme } from './useTheme';
 import styles from './Sidebar.module.css';
 
@@ -29,8 +30,15 @@ const NAV: readonly NavItem[] = [
   { to: '/config', label: 'Config', icon: 'config' },
 ];
 
+interface SidebarProps {
+  /** The committed width in px (GR-20). */
+  width: number;
+  onWidthPreview: (width: number) => void;
+  onWidthCommit: (width: number) => void;
+}
+
 /** The sidebar on every route (GR-4..7): brand row, thread list, then usage, admin links and engine state. */
-export function Sidebar() {
+export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) {
   const threads = useThreads();
   const overview = useOverview();
   const { theme, toggleTheme } = useTheme();
@@ -87,6 +95,12 @@ export function Sidebar() {
         </nav>
         <ConnectionIndicator compact={collapsed} />
       </footer>
+      <SidebarResizer
+        width={width}
+        disabled={collapsed}
+        onPreview={onWidthPreview}
+        onCommit={onWidthCommit}
+      />
     </aside>
   );
 }

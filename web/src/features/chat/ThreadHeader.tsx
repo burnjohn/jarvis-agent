@@ -3,7 +3,6 @@ import type { ThreadDetailDto } from '@jarvis/shared';
 import { useTask } from '../../api/queries';
 import { Icon } from '../../components/Icon';
 import { repoBadgeStyle } from '../../components/repoBadge';
-import { StageBadge } from '../../components/StageBadge';
 import { HoldMark } from './TaskControls';
 import { ThreadMenu } from './ThreadMenu';
 import { useTaskPanel } from './useTaskPanel';
@@ -14,7 +13,7 @@ interface ThreadHeaderProps {
   onStatus: () => void;
 }
 
-/** GR-8: repo badge / repo / title, the task chip, marks, console, task-panel toggle and the `⋯` menu. */
+/** GR-8: repo badge / repo / title, the task chip, the PR link, marks, console, task-panel toggle and the `⋯` menu. */
 export function ThreadHeader({ thread, onStatus }: ThreadHeaderProps) {
   const [panelOpen, setPanelOpen] = useTaskPanel();
   const task = useTask(thread.taskId ?? undefined);
@@ -51,7 +50,6 @@ export function ThreadHeader({ thread, onStatus }: ThreadHeaderProps) {
             PR #{thread.prNumber} ↗
           </a>
         ) : null}
-        {thread.stage ? <StageBadge stage={thread.stage} working={thread.working} /> : null}
         <HoldMark thread={thread} />
         {thread.archived ? <span className={styles.archived}>Archived</span> : null}
       </div>

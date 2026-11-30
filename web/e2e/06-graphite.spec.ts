@@ -100,7 +100,6 @@ const SCREENS: Screen[] = [
     storage: { [PANEL_KEY]: '1' },
     ready: async (page) => {
       await chatReady(page);
-      await expect(page.getByRole('heading', { name: 'Task panel' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Runs' })).toBeVisible();
     },
   },
@@ -210,7 +209,8 @@ test.describe('Graphite', () => {
 
   test.describe('task panel (GR-2, GR-3)', () => {
     const toggle = (page: Page) => page.getByRole('button', { name: 'Task panel' });
-    const panel = (page: Page) => page.getByRole('heading', { name: 'Task panel' });
+    // The panel has no title bar (GR-22): its first card heading marks it as rendered.
+    const panel = (page: Page) => page.getByRole('heading', { name: 'Facts' });
 
     test('the toggle hides the panel and the choice survives a reload', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });

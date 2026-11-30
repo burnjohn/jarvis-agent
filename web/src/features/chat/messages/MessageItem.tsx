@@ -9,6 +9,8 @@ import { ResultCard } from './ResultCard';
 import { StatusCard } from './StatusCard';
 import type { MessageOf } from './types';
 import { formatMessageTime } from './messageTime';
+import { isSystemLine } from './groupSystem';
+import { SystemLine } from './SystemLines';
 
 interface MessageItemProps {
   message: MessageDto;
@@ -70,21 +72,13 @@ function SendNowButton({ messageId }: { messageId: string }) {
   );
 }
 
-/** Plain text only: owner-typed and automatic text never goes through HTML (SEC-03). */
-export function SystemCard({ text }: { text: string }) {
-  return (
-    <article className={styles.system} aria-label="System">
-      <p className={styles.systemLabel}>system</p>
-      <p className={styles.text}>{text}</p>
-    </article>
-  );
-}
-
-const SOURCE_LABEL = { ci: 'CI', review: 'Review' } as const;
-
-/** Every message carries the time it was posted: the owner must see when things happened. */
+/**
+ * Every message carries the time it was posted (GR-22): quiet, shown on hover and focus, always in
+ * the accessible tree and in a tooltip.
+ */
 export function MessageItem(props: MessageItemProps) {
   const { message } = props;
+  if (isSystemLine(message)) return <SystemLine message={message} />;
   const own = message.kind === 'owner' && message.body.source === 'owner';
   const time = formatMessageTime(message.createdAt);
   return (
@@ -99,13 +93,8 @@ export function MessageItem(props: MessageItemProps) {
 
 function MessageBody({ message, cancelled, onRetry, stage, activeRun }: MessageItemProps) {
   switch (message.kind) {
-    case 'owner': {
-      const source = message.body.source;
-      if (source !== 'owner') {
-        return <SystemCard text={`${SOURCE_LABEL[source]}: ${message.body.text}`} />;
-      }
+    case 'owner':
       return <OwnerBubble message={message} onRetry={onRetry} />;
-    }
     case 'jarvis':
       return (
         <div className={styles.jarvis} role="group" aria-label="Jarvis">
@@ -123,6 +112,6 @@ function MessageBody({ message, cancelled, onRetry, stage, activeRun }: MessageI
     case 'result':
       return <ResultCard message={message} />;
     case 'system':
-      return <SystemCard text={message.body.text} />;
+      return null;
   }
 }

@@ -1,8 +1,31 @@
-/* The framed window (GR-1, GR-17): sidebar | main | task-panel slot, over a dot grid and a slow aurora. */
+/*
+ * The page around the framed window (GR-1, GR-21): a 16 px margin (8 px below 720 px) that carries the
+ * dot grid and the aurora too, so the window sits in a lit room and not in a black void. Static and
+ * decorative; the window has its own animated layers (GR-17).
+ */
 .page {
+  position: relative;
   height: 100%;
-  padding: clamp(0px, 2vw, 28px);
-  background: var(--color-page);
+  padding: var(--space-4);
+  overflow: hidden;
+  background-color: var(--color-page);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  isolation: isolate;
+}
+
+.page::before {
+  position: absolute;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 38% at 22% 14%, var(--aurora-1), transparent 70%),
+    radial-gradient(30% 36% at 82% 86%, var(--aurora-2), transparent 70%),
+    radial-gradient(26% 30% at 62% 34%, var(--aurora-3), transparent 70%),
+    radial-gradient(30% 34% at 40% 78%, var(--aurora-4), transparent 70%);
+  filter: blur(48px) saturate(1.15);
+  content: '';
 }
 
 .window {
@@ -13,6 +36,7 @@
   min-height: 0;
   overflow: hidden;
   background: var(--color-window);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-window);
   box-shadow: var(--shadow-window);
   isolation: isolate;

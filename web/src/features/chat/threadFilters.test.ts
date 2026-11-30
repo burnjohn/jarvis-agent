@@ -102,10 +102,9 @@ describe('threadStateLabel (GR-6)', () => {
     );
   });
 
-  it('says Waiting for you for any other wait', () => {
-    expect(threadStateLabel(thread({ waitingForOwner: true, stage: 'PR Open' }))).toBe(
-      'Waiting for you',
-    );
+  it('says Question for a blocked task and Waiting for any other wait (GR-22)', () => {
+    expect(threadStateLabel(thread({ waitingForOwner: true, stage: 'Blocked' }))).toBe('Question');
+    expect(threadStateLabel(thread({ waitingForOwner: true, stage: 'PR Open' }))).toBe('Waiting');
   });
 
   it('says Working for a working thread without a task, and nothing when idle', () => {
