@@ -36,3 +36,13 @@ the shared and engine unit tests. The verifier's table must show every slice ID 
   surface. Lower the aurora alpha before lightening text.
 - **Existing tests that query the old header or nav.** Rewrite their queries in slice 3 and keep their
   intent.
+
+## Deferred
+
+- **Attach in the composer (GR-12).** No upload exists in the engine or the specs, so slice 4 leaves it out
+  rather than ship a dead control.
+- **`Implementing 3/5` (GR-6).** `ThreadDto` has no step count, so the row reads `Implementing`.
+- **Exact `Worked for` folding (GR-9).** Messages carry no run id, so slice 4 folds by the dispatcher run's
+  time window. A `runId` on messages would make it exact.
+- **Visual checks for slice 7.** Status-bar segment labels at 375 px, the composer focus ring at 3:1, and
+  contrast over the brightest aurora point.

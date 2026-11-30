@@ -2,10 +2,11 @@ import { useAnswerPermission, useCanMutate } from '../../../api/queries';
 import { Collapsible } from '../../../components/Collapsible';
 import { formatClock } from '../threadFilters';
 import styles from './Card.module.css';
+import { WaitingLine } from './WaitingLine';
 import type { CardProps } from './types';
 import { useOnce } from './useOnce';
 
-export function PermissionCard({ message, cancelled }: CardProps<'permission'>) {
+export function PermissionCard({ message, cancelled, stage }: CardProps<'permission'>) {
   const canMutate = useCanMutate();
   const once = useOnce(useAnswerPermission());
   const { answer, answeredAt } = message;
@@ -28,9 +29,10 @@ export function PermissionCard({ message, cancelled }: CardProps<'permission'>) 
 
   return (
     <article
-      className={`${styles.card} ${inactive ? styles.inactive : ''}`}
+      className={`${styles.card} ${inactive ? styles.inactive : styles.waiting}`}
       aria-label={`Permission request for ${toolName}`}
     >
+      {inactive ? null : <WaitingLine stage={stage} at={message.createdAt} />}
       <h3 className={styles.heading}>Permission request · {requester}</h3>
       <p className={styles.text}>
         Tool: <strong>{toolName}</strong>
@@ -44,6 +46,7 @@ export function PermissionCard({ message, cancelled }: CardProps<'permission'>) 
         <button
           type="button"
           className={`${styles.button} ${styles.primary}`}
+          data-variant="primary"
           disabled={disabled}
           onClick={() => decide('allow')}
         >
@@ -52,6 +55,7 @@ export function PermissionCard({ message, cancelled }: CardProps<'permission'>) 
         <button
           type="button"
           className={styles.button}
+          data-variant="outline"
           disabled={disabled}
           onClick={() => decide('deny')}
         >

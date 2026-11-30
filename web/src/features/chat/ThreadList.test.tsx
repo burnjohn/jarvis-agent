@@ -239,7 +239,8 @@ describe('row accessibility and edge cases (GR-6, GR-19)', () => {
   });
 
   it('keeps the full title in the tooltip when it is long', () => {
-    const long = 'A very long thread title that the row will truncate with an ellipsis in the sidebar';
+    const long =
+      'A very long thread title that the row will truncate with an ellipsis in the sidebar';
     renderList([thread({ id: 'a', title: long })]);
     expect(screen.getByText(long)).toHaveAttribute('title', long);
   });

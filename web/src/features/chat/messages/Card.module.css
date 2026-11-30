@@ -1,34 +1,47 @@
+/* Cards in the thread (GR-9..11). Raised with the card tokens; one layer, no cards inside cards. */
 .card {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-width: 40rem;
+  max-width: 100%;
   padding: var(--space-3) var(--space-4);
-  background: var(--color-surface-raised);
-  background-image: var(--glass-highlight);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  animation: card-in var(--duration-base) var(--ease-out);
-}
-
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 
 /* The status card takes focus when the thread menu's Status is chosen. */
-.card:focus {
+.card:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .inactive {
-  background: var(--color-surface);
+  background: none;
   box-shadow: none;
+}
+
+/* A card that waits for the owner (GR-11): an amber line and tint; the stage line says why in words. */
+.waiting {
+  background: var(--surface-card-warn);
+  border-color: var(--color-line-warn);
+  border-inline-start: 3px solid var(--color-wait);
+}
+
+.stageLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.stageLine strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-wait);
 }
 
 .heading {
@@ -37,11 +50,9 @@
   gap: var(--space-2);
   align-items: center;
   margin: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-text-strong);
 }
 
 .text {
@@ -62,25 +73,34 @@
   padding: var(--space-1) var(--space-3);
   font: inherit;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-1);
   text-decoration: none;
   cursor: pointer;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  background: none;
+  border: 1px solid var(--color-line-3);
+  border-radius: var(--radius-control);
 }
 
 .button:hover:not(:disabled) {
-  color: var(--color-text);
-  border-color: var(--color-border-strong);
+  background: var(--surface-hover);
 }
 
+/* The one filled action of a card: the theme inverted. */
 .primary,
 .primary:hover:not(:disabled) {
-  color: var(--color-accent-contrast);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  color: var(--color-on-primary);
+  background: var(--surface-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-button);
+}
+
+.button:focus-visible,
+.link:focus-visible,
+.linkButton:focus-visible,
+.field:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .button:disabled {
@@ -89,14 +109,19 @@
 }
 
 .link {
-  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-1);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* A disclosure that reads as a link: the artifact opens in place, it does not navigate. */
 .linkButton {
   padding: 0;
   font: inherit;
-  color: var(--color-accent);
+  color: var(--color-text-1);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
   background: none;
   border: 0;
@@ -106,33 +131,34 @@
   padding: var(--space-2);
   margin-top: var(--space-1);
   overflow-y: auto;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   max-block-size: 24rem;
 }
 
 .outcome {
   margin: 0;
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
 }
 
 .error {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-danger);
+  color: var(--color-bad);
 }
 
 .field {
-  width: 100%;
+  flex: 1 1 12rem;
+  min-width: 0;
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--color-text);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
 }
 
 .list {
@@ -144,14 +170,7 @@
   list-style: none;
 }
 
-.counters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
+/* Owner message (GR-9): a right-aligned bubble, at most 80% wide. */
 .bubbleRow {
   display: flex;
   justify-content: flex-end;
@@ -161,30 +180,33 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  max-width: 32rem;
+  max-width: 80%;
   padding: var(--space-2) var(--space-3);
-  color: var(--color-text);
-  background: var(--color-accent-subtle);
-  border: 1px solid var(--color-accent-subtle);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  color: var(--color-text-1);
+  background: var(--surface-bubble);
+  border: 1px solid var(--color-line);
+  border-radius: 14px 14px 4px;
 }
 
 .failed {
-  border-color: var(--color-danger);
+  border-color: var(--color-bad);
 }
 
 .mark {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
 .markDanger {
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  color: var(--color-bad);
 }
 
+/* Jarvis text has no bubble (GR-9). */
 .jarvis {
-  max-width: 40rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--color-text-1);
 }
 
 /* A message and the time it was posted under it; the owner's own messages sit on the right. */
@@ -193,6 +215,7 @@
   flex-direction: column;
   gap: var(--space-1);
   align-items: flex-start;
+  min-width: 0;
 }
 
 .entryOwn {
@@ -200,6 +223,7 @@
   flex-direction: column;
   gap: var(--space-1);
   align-items: flex-end;
+  min-width: 0;
 }
 
 .entryOwn > .bubbleRow {
@@ -207,7 +231,22 @@
 }
 
 .time {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* Automatic lines from CI, review and the engine. */
+.system {
+  padding-inline-start: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-2);
+  border-inline-start: 2px solid var(--color-line-3);
+}
+
+.systemLabel {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
 }

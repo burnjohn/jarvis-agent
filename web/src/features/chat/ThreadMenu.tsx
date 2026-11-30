@@ -10,7 +10,7 @@ import {
 } from '../../api/queries';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { isTerminalStage } from './threadFilters';
-import styles from './ThreadView.module.css';
+import styles from './ThreadMenu.module.css';
 
 interface ThreadMenuProps {
   thread: ThreadDetailDto;

@@ -18,9 +18,12 @@ describe('threadGroup (GR-5)', () => {
     expect(threadGroup(thread({ stage }))).toBe('settled');
   });
 
-  it.each(['Spec Review', 'Implementing', 'PR Open'] as const)('keeps a %s task working', (stage) => {
-    expect(threadGroup(thread({ stage }))).toBe('working');
-  });
+  it.each(['Spec Review', 'Implementing', 'PR Open'] as const)(
+    'keeps a %s task working',
+    (stage) => {
+      expect(threadGroup(thread({ stage }))).toBe('working');
+    },
+  );
 
   it('keeps a thread without a task working', () => {
     expect(threadGroup(thread({ stage: null }))).toBe('working');
@@ -88,9 +91,9 @@ describe('matchesSearch (GR-4)', () => {
 
 describe('threadStateLabel (GR-6)', () => {
   it('says On hold before anything else', () => {
-    expect(threadStateLabel(thread({ held: true, waitingForOwner: true, stage: 'Spec Review' }))).toBe(
-      'On hold',
-    );
+    expect(
+      threadStateLabel(thread({ held: true, waitingForOwner: true, stage: 'Spec Review' })),
+    ).toBe('On hold');
   });
 
   it('says Approve spec for a spec waiting on the owner', () => {

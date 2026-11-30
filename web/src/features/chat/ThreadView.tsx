@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import type { ThreadDetailDto } from '@jarvis/shared';
-import { useCanMutate, useOverview, usePostMessage, useThread } from '../../api/queries';
+import {
+  useCanMutate,
+  useOverview,
+  usePostMessage,
+  useSession,
+  useThread,
+} from '../../api/queries';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import { Loading } from '../../components/Loading';
-import { StageBadge } from '../../components/StageBadge';
 import { ActiveRunRow } from './ActiveRunRow';
 import { Composer } from './Composer';
+import { groupRuns } from './messages/groupRuns';
 import { MessageItem, OwnerBubble } from './messages/MessageItem';
-import { TaskControls } from './TaskControls';
-import { ThreadMenu } from './ThreadMenu';
+import { WorkedFold } from './messages/WorkedFold';
+import { ModelSelect } from './TaskControls';
+import { ThreadHeader } from './ThreadHeader';
+import { isTerminalStage } from './threadFilters';
 import styles from './ThreadView.module.css';
 
 interface FailedSend {
@@ -38,6 +45,7 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
   const canMutate = useCanMutate();
   const overview = useOverview();
   const post = usePostMessage(thread.id);
+  const dispatcher = useSession(thread.dispatcherSessionId ?? undefined);
   const [draft, setDraft] = useState('');
   const [failed, setFailed] = useState<FailedSend[]>([]);
   const nextId = useRef(0);
@@ -80,38 +88,49 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
 
   const cancelled = thread.stage === 'Cancelled';
   const paused = overview.data?.usage.paused ?? false;
+  const feedItems = groupRuns(thread.messages, dispatcher.data?.runs ?? []);
+  const renderMessage = (message: ThreadDetailDto['messages'][number]) => (
+    <MessageItem
+      key={message.id}
+      message={message}
+      cancelled={cancelled}
+      onRetry={send}
+      stage={thread.stage}
+      activeRun={thread.activeRun}
+    />
+  );
+  // DSP-10: a message to a task whose worker is not running waits for it.
+  const queueHint =
+    thread.taskId !== null && !thread.working && !isTerminalStage(thread.stage)
+      ? "The task's worker is not running, so a message waits for it. Send now hands it to Jarvis instead."
+      : null;
 
   return (
     <section className={styles.view} aria-label={thread.title}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>{thread.title}</h1>
-        {thread.taskId ? (
-          <Link className={styles.link} to={`/tasks/${encodeURIComponent(thread.taskId)}`}>
-            {thread.taskId} →
-          </Link>
-        ) : null}
-        {thread.prNumber !== null && thread.prUrl ? (
-          <a className={styles.link} href={thread.prUrl} target="_blank" rel="noreferrer">
-            PR #{thread.prNumber} ↗
-          </a>
-        ) : null}
-        {thread.stage ? <StageBadge stage={thread.stage} working={thread.working} /> : null}
-        {thread.archived ? <span className={styles.archived}>Archived</span> : null}
-        <TaskControls thread={thread} />
-        <ThreadMenu thread={thread} onStatus={showStatus} />
-      </header>
+      <ThreadHeader thread={thread} onStatus={showStatus} />
       <div className={styles.feed} ref={feed} role="log" aria-label="Messages">
-        {thread.messages.map((message) => (
-          <MessageItem key={message.id} message={message} cancelled={cancelled} onRetry={send} />
-        ))}
-        {failed.map((entry) => (
-          <OwnerBubble
-            key={`failed-${entry.id}`}
-            message={failedMessage(thread.id, entry)}
-            onRetry={() => retryFailed(entry)}
-          />
-        ))}
-        {thread.activeRun ? <ActiveRunRow run={thread.activeRun} /> : null}
+        <div className={styles.column}>
+          {feedItems.map((item) =>
+            item.type === 'message' ? (
+              renderMessage(item.message)
+            ) : (
+              <WorkedFold
+                key={`run-${item.runId}-${item.messages[0]?.id}`}
+                durationMs={item.durationMs}
+              >
+                {item.messages.map(renderMessage)}
+              </WorkedFold>
+            ),
+          )}
+          {failed.map((entry) => (
+            <OwnerBubble
+              key={`failed-${entry.id}`}
+              message={failedMessage(thread.id, entry)}
+              onRetry={() => retryFailed(entry)}
+            />
+          ))}
+          {thread.activeRun ? <ActiveRunRow run={thread.activeRun} /> : null}
+        </div>
       </div>
       <Composer
         value={draft}
@@ -120,6 +139,8 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
         offline={!canMutate}
         paused={paused}
         thinking={thread.dispatcherBusy && thread.activeRun === null}
+        tools={<ModelSelect thread={thread} />}
+        queueHint={queueHint}
       />
     </section>
   );

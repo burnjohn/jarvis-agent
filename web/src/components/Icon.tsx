@@ -206,6 +206,20 @@ const PATHS = {
   moon: (
     <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
   ),
+  terminal: (
+    <>
+      <path d="M12 19h8" />
+      <path d="m4 17 6-6-6-6" />
+    </>
+  ),
+  panelRight: (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M15 3v18" />
+    </>
+  ),
+  stop: <rect width="14" height="14" x="5" y="5" rx="2" />,
+  check: <path d="M20 6 9 17l-5-5" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
   chevronRight: <path d="m9 18 6-6-6-6" />,
 } satisfies Record<string, ReactElement>;

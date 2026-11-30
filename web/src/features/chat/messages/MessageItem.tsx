@@ -1,4 +1,4 @@
-import type { MessageDto } from '@jarvis/shared';
+import type { ActiveRunDto, MessageDto, TaskStage } from '@jarvis/shared';
 import { useCanMutate, useSendNow } from '../../../api/queries';
 import { Markdown } from '../../../components/Markdown';
 import styles from './Card.module.css';
@@ -14,6 +14,10 @@ interface MessageItemProps {
   message: MessageDto;
   cancelled: boolean;
   onRetry: (text: string) => void;
+  /** The thread task's stage, for the line above a card that waits for the owner. */
+  stage?: TaskStage | null;
+  /** The run working in the thread, for the status block's running command and Stop. */
+  activeRun?: ActiveRunDto | null;
 }
 
 export function OwnerBubble({
@@ -69,8 +73,8 @@ function SendNowButton({ messageId }: { messageId: string }) {
 /** Plain text only: owner-typed and automatic text never goes through HTML (SEC-03). */
 export function SystemCard({ text }: { text: string }) {
   return (
-    <article className={`${styles.card} ${styles.inactive}`} aria-label="System">
-      <h3 className={styles.heading}>system</h3>
+    <article className={styles.system} aria-label="System">
+      <p className={styles.systemLabel}>system</p>
       <p className={styles.text}>{text}</p>
     </article>
   );
@@ -93,7 +97,7 @@ export function MessageItem(props: MessageItemProps) {
   );
 }
 
-function MessageBody({ message, cancelled, onRetry }: MessageItemProps) {
+function MessageBody({ message, cancelled, onRetry, stage, activeRun }: MessageItemProps) {
   switch (message.kind) {
     case 'owner': {
       const source = message.body.source;
@@ -104,18 +108,18 @@ function MessageBody({ message, cancelled, onRetry }: MessageItemProps) {
     }
     case 'jarvis':
       return (
-        <div className={`${styles.card} ${styles.jarvis}`} aria-label="Jarvis">
+        <div className={styles.jarvis} role="group" aria-label="Jarvis">
           <Markdown>{message.body.text}</Markdown>
         </div>
       );
     case 'status':
-      return <StatusCard message={message} />;
+      return <StatusCard message={message} activeRun={activeRun} />;
     case 'decision':
-      return <DecisionCard message={message} cancelled={cancelled} />;
+      return <DecisionCard message={message} cancelled={cancelled} stage={stage} />;
     case 'question':
-      return <QuestionCard message={message} cancelled={cancelled} />;
+      return <QuestionCard message={message} cancelled={cancelled} stage={stage} />;
     case 'permission':
-      return <PermissionCard message={message} cancelled={cancelled} />;
+      return <PermissionCard message={message} cancelled={cancelled} stage={stage} />;
     case 'result':
       return <ResultCard message={message} />;
     case 'system':

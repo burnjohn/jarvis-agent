@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import styles from './Composer.module.css';
 
@@ -15,6 +15,10 @@ interface ComposerProps {
   thinking?: boolean;
   large?: boolean;
   placeholder?: string;
+  /** Controls beside the send button, e.g. the task's model selector (GR-12). */
+  tools?: ReactNode;
+  /** DSP-10: why a message may wait; shown under the box. */
+  queueHint?: string | null;
 }
 
 export function Composer({
@@ -26,6 +30,8 @@ export function Composer({
   thinking = false,
   large = false,
   placeholder = 'Write a message…',
+  tools = null,
+  queueHint = null,
 }: ComposerProps) {
   const submit = () => {
     const text = value.trim();
@@ -35,15 +41,6 @@ export function Composer({
     if (result instanceof Promise) {
       result.catch(() => onValueChange(text));
     }
-  };
-
-  const input = useRef<HTMLTextAreaElement>(null);
-  const focusInput = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget && !(event.target instanceof HTMLParagraphElement)) {
-      return;
-    }
-    event.preventDefault();
-    input.current?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -70,33 +67,34 @@ export function Composer({
           resets.
         </p>
       ) : null}
-      {/* One frame: the field on top, the hint and Send in a toolbar under it, Send at the bottom right. */}
-      <div className={`${styles.field} ${offline ? styles.fieldDisabled : ''}`}>
+      <div className={styles.box}>
         <textarea
-          ref={input}
           className={styles.input}
+          name="message"
           aria-label="Message"
           placeholder={placeholder}
-          rows={large ? 4 : 1}
+          rows={large ? 4 : 2}
           value={value}
           disabled={offline}
           onChange={(event) => onValueChange(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        {/* Clicking the toolbar's empty space puts the caret in the field, like clicking the frame. */}
-        <div className={styles.toolbar} onMouseDown={focusInput}>
+        <div className={styles.bar}>
           <p className={styles.hint}>Enter — send, Shift+Enter — new line</p>
+          {tools}
           <button
             type="button"
             className={styles.send}
+            aria-label="Send"
+            title="Send"
             disabled={offline || value.trim() === ''}
             onClick={submit}
           >
-            Send
             <Icon name="send" size="sm" />
           </button>
         </div>
       </div>
+      {queueHint ? <p className={styles.queue}>{queueHint}</p> : null}
     </div>
   );
 }

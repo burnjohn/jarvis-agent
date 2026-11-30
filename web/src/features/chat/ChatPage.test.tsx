@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   JarvisConfigSchema,
   type ConfigDto,
@@ -11,6 +11,7 @@ import {
 import { FakeEventSource } from '../../test/FakeEventSource';
 import { stubFetch, type FakeRoutes } from '../../test/fakeFetch';
 import { overview, thread, usage } from '../../test/fixtures';
+import { run, taskDetail } from '../tasks/fixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { ChatPage } from './ChatPage';
 
@@ -453,7 +454,7 @@ describe('message kinds', () => {
       'href',
       '/tasks/T-12',
     );
-    expect(within(card).getByRole('link', { name: 'Open console →' })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: 'Console' })).toHaveAttribute(
       'href',
       '/sessions/ses-9',
     );
@@ -476,7 +477,7 @@ describe('message kinds', () => {
       }),
     ]);
     const card = await screen.findByRole('article', { name: 'Status of T-12' });
-    expect(within(card).queryByRole('link', { name: 'Open console →' })).toBeNull();
+    expect(within(card).queryByRole('link', { name: 'Console' })).toBeNull();
     expect(within(card).queryByText(/elapsed/)).toBeNull();
   });
 
@@ -645,5 +646,442 @@ describe('answerable cards', () => {
       expect(await screen.findByText(/^Denied · \d\d:\d\d$/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
     });
+  });
+});
+
+describe('Graphite thread view', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  const status = (stage: string, patch: Record<string, unknown> = {}) =>
+    msg({
+      kind: 'status',
+      body: {
+        taskId: 'T-12',
+        stage,
+        workerSessionId: 'ses-9',
+        startedAt: null,
+        steps: [{ label: 'implementing 3/5', state: 'active' }],
+        checks: { used: 0, max: 3 },
+        ciFixes: { used: 0, max: 3 },
+        reviews: { used: 0, max: 3 },
+        ...patch,
+      },
+    });
+
+  it('opens the task console from the header, and disables it while the task has no session', async () => {
+    const view = renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([]),
+      'GET /api/tasks/T-12': taskDetail({ id: 'T-12', workerSessionId: 'ses-1' }),
+    });
+    expect(await screen.findByRole('link', { name: 'Open console' })).toHaveAttribute(
+      'href',
+      '/sessions/ses-1',
+    );
+    view.unmount();
+
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([]),
+      'GET /api/tasks/T-12': taskDetail({ id: 'T-12', workerSessionId: null, runs: [] }),
+    });
+    expect(await screen.findByRole('button', { name: 'Open console' })).toBeDisabled();
+  });
+
+  it('falls back to the latest run session for the console', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([]),
+      'GET /api/tasks/T-12': taskDetail({
+        id: 'T-12',
+        workerSessionId: null,
+        runs: [
+          run({ id: 'r1', sessionId: 'old', startedAt: '2026-10-26T09:00:00.000Z' }),
+          run({ id: 'r2', sessionId: 'newest', startedAt: '2026-10-26T11:00:00.000Z' }),
+        ],
+      }),
+    });
+    expect(await screen.findByRole('link', { name: 'Open console' })).toHaveAttribute(
+      'href',
+      '/sessions/newest',
+    );
+  });
+
+  it('toggles the task panel, remembers it, and has no panel control without a task', async () => {
+    const user = userEvent.setup();
+    const view = openThread([]);
+    const toggle = await screen.findByRole('button', { name: 'Task panel' });
+    expect(toggle).toHaveAttribute('aria-controls', 'task-panel-slot');
+    const before = toggle.getAttribute('aria-expanded');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', before === 'true' ? 'false' : 'true');
+    expect(window.localStorage.getItem('jarvis.taskPanel')).toBe(before === 'true' ? '0' : '1');
+    view.unmount();
+
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([], { taskId: null, stage: null }),
+    });
+    await screen.findByRole('log', { name: 'Messages' });
+    expect(screen.queryByRole('button', { name: 'Task panel' })).toBeNull();
+  });
+
+  it('keeps the model selector in the composer, not the header', async () => {
+    openThread([]);
+    const select = await screen.findByRole('combobox', { name: 'Model' });
+    expect(select.closest('header')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument();
+  });
+
+  it('hints that a message queues while the task worker is not running', async () => {
+    openThread([]);
+    expect(await screen.findByText(/worker is not running/)).toBeInTheDocument();
+  });
+
+  it('puts an amber waiting line above an unanswered card and none above an answered one', async () => {
+    openThread([
+      msg({
+        id: 'd1',
+        kind: 'decision',
+        body: { taskId: 'T-12', summary: 'Ready', artifacts: [] },
+      }),
+    ]);
+    const card = await screen.findByRole('article', { name: 'Decision for T-12' });
+    expect(within(card).getByText(/Waiting for you/)).toBeInTheDocument();
+    expect(within(card).getByText(/Spec Review/)).toBeInTheDocument();
+  });
+
+  it('has exactly one primary action on each waiting card', async () => {
+    const view = openThread([
+      msg({
+        id: 'd1',
+        kind: 'decision',
+        body: { taskId: 'T-12', summary: 'Ready', artifacts: [] },
+      }),
+      msg({
+        id: 'q1',
+        kind: 'question',
+        body: { taskId: 'T-12', question: 'Flag?', options: ['Yes', 'No'] },
+      }),
+      msg({
+        id: 'p1',
+        kind: 'permission',
+        body: {
+          permissionId: 'perm-1',
+          requester: 'worker T-12',
+          toolName: 'Bash',
+          description: null,
+          input: {},
+        },
+      }),
+    ]);
+    for (const name of ['Decision for T-12', 'Question for T-12', 'Permission request for Bash']) {
+      const card = await screen.findByRole('article', { name });
+      const primary = card.querySelectorAll('button[data-variant="primary"]');
+      expect(primary, name).toHaveLength(1);
+      expect(card.querySelectorAll('button[data-variant="outline"]').length, name).toBeGreaterThan(
+        0,
+      );
+    }
+    view.unmount();
+  });
+
+  it('shows no waiting line on an answered card', async () => {
+    openThread([
+      msg({
+        id: 'd1',
+        kind: 'decision',
+        answer: { decision: 'approve' },
+        answeredAt: ANSWERED_AT,
+        body: { taskId: 'T-12', summary: 'Ready', artifacts: [] },
+      }),
+    ]);
+    const card = await screen.findByRole('article', { name: 'Decision for T-12' });
+    expect(within(card).queryByText(/Waiting for you/)).toBeNull();
+  });
+
+  it('describes the 7-segment bar in text for each state', async () => {
+    openThread([status('Implementing')]);
+    const bar = within(await screen.findByRole('list', { name: 'Task progress' }));
+    expect(bar.getAllByRole('listitem')).toHaveLength(7);
+    expect(bar.getByText('Impl').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(bar.getByText('Impl').closest('li')).toHaveTextContent('(in progress)');
+    expect(bar.getByText('Context').closest('li')).toHaveTextContent('(done)');
+    expect(bar.getByText('PR').closest('li')).toHaveTextContent('(not started)');
+  });
+
+  it('lists the tasks.md checklist when the file exists', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([status('Implementing')]),
+      'GET /api/tasks/T-12/artifacts/tasks.md': {
+        name: 'tasks.md',
+        exists: true,
+        content: '- [x] Add route\n- [ ] Add test',
+        updatedAt: AT,
+      },
+    });
+    const list = within(await screen.findByRole('list', { name: 'Tasks checklist' }));
+    expect(list.getAllByRole('listitem')).toHaveLength(2);
+    expect(list.getByText(/Add route/)).toHaveTextContent('(done)');
+    expect(list.getByText(/Add test/)).toHaveTextContent('(to do)');
+  });
+
+  it('shows the running command and stops the worker after confirmation', async () => {
+    const user = userEvent.setup();
+    const { spy } = renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([status('Implementing')], {
+        activeRun: {
+          runId: 'r-1',
+          role: 'worker',
+          taskId: 'T-12',
+          startedAt: new Date().toISOString(),
+          note: null,
+          tool: 'Bash pnpm test',
+        },
+      }),
+      'POST /api/tasks/T-12/stop': { status: 204, body: null },
+    });
+    const card = await screen.findByRole('article', { name: 'Status of T-12' });
+    expect(within(card).getByText('Bash pnpm test')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Stop' }));
+    expect(postCount(spy, '/api/tasks/T-12/stop')).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Stop worker' }));
+    expect(postCount(spy, '/api/tasks/T-12/stop')).toBe(1);
+  });
+
+  it('folds a finished dispatcher run into Worked for, keeping its last answer visible', async () => {
+    const user = userEvent.setup();
+    const at = (s: number) => new Date(Date.parse(AT) + s * 1000).toISOString();
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([
+        msg({ id: 'a', kind: 'jarvis', createdAt: at(5), body: { text: 'Looking at the repo' } }),
+        msg({ id: 'b', kind: 'jarvis', createdAt: at(30), body: { text: 'All set' } }),
+        msg({ id: 'c', kind: 'jarvis', createdAt: at(300), body: { text: 'Later reply' } }),
+      ]),
+      'GET /api/sessions/sess-1': {
+        id: 'sess-1',
+        role: 'dispatcher',
+        taskId: null,
+        threadId: 'th-1',
+        model: 'sonnet',
+        status: 'idle',
+        claudeSessionId: null,
+        stalled: false,
+        runs: [
+          run({ id: 'r1', role: 'dispatcher', startedAt: at(0), endedAt: at(41), taskId: null }),
+        ],
+      },
+    });
+    const fold = await screen.findByRole('button', { name: /Worked for 41s/ });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('All set')).toBeVisible();
+    expect(screen.getByText('Later reply')).toBeVisible();
+    expect(screen.getByText('Looking at the repo')).not.toBeVisible();
+    await user.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Looking at the repo')).toBeVisible();
+  });
+});
+
+describe('Graphite thread view: edge cases', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  const status = (stage: string) =>
+    msg({
+      kind: 'status',
+      body: {
+        taskId: 'T-12',
+        stage,
+        workerSessionId: 'ses-9',
+        startedAt: null,
+        steps: [],
+        checks: { used: 0, max: 3 },
+        ciFixes: { used: 0, max: 3 },
+        reviews: { used: 0, max: 3 },
+      },
+    });
+  const activeRun = (taskId = 'T-12') => ({
+    runId: 'r-1',
+    role: 'worker' as const,
+    taskId,
+    startedAt: new Date().toISOString(),
+    note: null,
+    tool: 'Bash pnpm test',
+  });
+  const tasksMd = (content: string) => ({
+    'GET /api/tasks/T-12/artifacts/tasks.md': {
+      name: 'tasks.md',
+      exists: true,
+      content,
+      updatedAt: AT,
+    },
+  });
+
+  it('shows no console button for a thread without a task', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([], { taskId: null, stage: null }),
+    });
+    await screen.findByRole('log', { name: 'Messages' });
+    expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open console' })).toBeNull();
+  });
+
+  it('shows the repo, the PR link, the hold mark and the Archived mark in the header', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([], {
+        repo: 'acme/shop',
+        held: true,
+        archived: true,
+      }),
+    });
+    const header = within(await screen.findByRole('banner'));
+    expect(header.getByText('acme/shop')).toHaveAttribute('title', 'acme/shop');
+    expect(header.getByRole('link', { name: /PR #34/ })).toHaveAttribute(
+      'href',
+      'https://x.test/pr/34',
+    );
+    expect(header.getByText(/On hold/)).toBeInTheDocument();
+    expect(header.getByText('Archived')).toBeInTheDocument();
+  });
+
+  it('shows neither mark on a plain thread', async () => {
+    openThread([]);
+    const header = within(await screen.findByRole('banner'));
+    expect(header.queryByText(/On hold/)).toBeNull();
+    expect(header.queryByText('Archived')).toBeNull();
+  });
+
+  it('marks both spec and plan current while waiting in Spec Review', async () => {
+    openThread([status('Spec Review')]);
+    const bar = within(await screen.findByRole('list', { name: 'Task progress' }));
+    expect(bar.getByText('Context').closest('li')).toHaveTextContent('(done)');
+    expect(bar.getByText('Spec').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(bar.getByText('Plan').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(bar.getByText('Impl').closest('li')).toHaveTextContent('(not started)');
+  });
+
+  it('marks no segment current for a blocked task', async () => {
+    openThread([status('Blocked')]);
+    const bar = within(await screen.findByRole('list', { name: 'Task progress' }));
+    expect(bar.getAllByRole('listitem').filter((li) => li.hasAttribute('aria-current'))).toEqual(
+      [],
+    );
+  });
+
+  it('marks every segment done for a finished task', async () => {
+    openThread([status('Done')]);
+    const bar = within(await screen.findByRole('list', { name: 'Task progress' }));
+    expect(bar.getAllByText('(done)', { exact: false })).toHaveLength(7);
+  });
+
+  it('hides the checklist when tasks.md has no checkbox lines', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([status('Implementing')]),
+      ...tasksMd('# Tasks\n\nJust prose'),
+    });
+    await screen.findByRole('list', { name: 'Task progress' });
+    expect(screen.queryByRole('list', { name: 'Tasks checklist' })).toBeNull();
+  });
+
+  it('hides the checklist when tasks.md does not exist yet', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([status('Implementing')]),
+      'GET /api/tasks/T-12/artifacts/tasks.md': {
+        name: 'tasks.md',
+        exists: false,
+        content: null,
+        updatedAt: null,
+      },
+    });
+    await screen.findByRole('list', { name: 'Task progress' });
+    expect(screen.queryByRole('list', { name: 'Tasks checklist' })).toBeNull();
+  });
+
+  it('does not show the checklist before the task reaches Implementing', async () => {
+    const { spy } = renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([status('Spec Review')]),
+      ...tasksMd('- [ ] Add route'),
+    });
+    await screen.findByRole('list', { name: 'Task progress' });
+    expect(screen.queryByRole('list', { name: 'Tasks checklist' })).toBeNull();
+    expect(spy.mock.calls.some(([url]) => String(url).includes('tasks.md'))).toBe(false);
+  });
+
+  it('does not stop the worker when the confirmation is cancelled', async () => {
+    const user = userEvent.setup();
+    const { spy } = renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([status('Implementing')], { activeRun: activeRun() }),
+      'POST /api/tasks/T-12/stop': { status: 204, body: null },
+    });
+    const card = await screen.findByRole('article', { name: 'Status of T-12' });
+    await user.click(within(card).getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(postCount(spy, '/api/tasks/T-12/stop')).toBe(0);
+  });
+
+  it('has no Stop and no running command without an active run', async () => {
+    openThread([status('Implementing')]);
+    const card = await screen.findByRole('article', { name: 'Status of T-12' });
+    expect(within(card).queryByRole('button', { name: 'Stop' })).toBeNull();
+    expect(within(card).queryByText('Bash pnpm test')).toBeNull();
+  });
+
+  it("has no Stop for another task's active run", async () => {
+    openThread([status('Implementing')], { activeRun: activeRun('T-99') });
+    const card = await screen.findByRole('article', { name: 'Status of T-12' });
+    expect(within(card).queryByRole('button', { name: 'Stop' })).toBeNull();
+  });
+
+  it("links the status card's Console to the worker session", async () => {
+    openThread([status('Implementing')]);
+    const card = await screen.findByRole('article', { name: 'Status of T-12' });
+    expect(within(card).getByRole('link', { name: 'Console' })).toHaveAttribute(
+      'href',
+      '/sessions/ses-9',
+    );
+  });
+
+  it('puts the waiting line on question and permission cards too', async () => {
+    openThread([
+      msg({
+        id: 'q1',
+        kind: 'question',
+        body: { taskId: 'T-12', question: 'Which framework?', options: ['React'] },
+      }),
+      msg({
+        id: 'p1',
+        kind: 'permission',
+        body: {
+          permissionId: 'perm-1',
+          requester: 'worker T-12',
+          toolName: 'Bash',
+          description: 'Run the build',
+          input: {},
+        },
+      }),
+    ]);
+    await screen.findByText('Which framework?');
+    expect(screen.getAllByText(/Waiting for you/)).toHaveLength(2);
+  });
+
+  it('keeps the composer labelled and the send button named Send, enabled only with text', async () => {
+    const user = userEvent.setup();
+    openThread([]);
+    const box = await screen.findByRole('textbox', { name: 'Message' });
+    const send = screen.getByRole('button', { name: 'Send' });
+    expect(send).toBeDisabled();
+    await user.type(box, 'hi');
+    expect(send).toBeEnabled();
+  });
+
+  it('disables the model selector with the engine offline', async () => {
+    renderChat('/chat/th-1', { 'GET /api/threads/th-1': detail([]) }, { live: false });
+    expect(await screen.findByRole('combobox', { name: 'Model' })).toBeDisabled();
+  });
+
+  it.each([
+    ['a task whose worker is running', { working: true }],
+    ['a finished task', { stage: 'Done' as const }],
+    ['a thread without a task', { taskId: null, stage: null }],
+  ])('shows no queue hint for %s', async (_name, patch) => {
+    renderChat('/chat/th-1', { 'GET /api/threads/th-1': detail([], patch) });
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByText(/worker is not running/)).toBeNull();
   });
 });

@@ -1,69 +1,45 @@
+/* GR-12: a raised box, 640 px at most, centred in the main column. */
 .composer {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-6) var(--space-5);
-  border-top: 1px solid var(--color-border);
+  width: 100%;
+  max-width: 640px;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  margin-inline: auto;
 }
 
 .large {
-  width: 100%;
-  max-width: 44rem;
-  padding: var(--space-5);
-  background: var(--color-surface);
-  background-image: var(--glass-highlight);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  backdrop-filter: var(--glass-blur);
-  box-shadow:
-    var(--shadow-card),
-    0 0 48px var(--color-glow-soft);
+  padding-inline: 0;
 }
 
-/* The frame looks like one input: field on top, toolbar (hint left, Send right) under it. */
-.field {
+.box {
   display: flex;
   flex-direction: column;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  transition:
-    border-color var(--duration-base) var(--ease-out),
-    box-shadow var(--duration-base) var(--ease-out);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-input);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-window);
+  box-shadow: var(--shadow-input);
 }
 
-.field:hover {
-  border-color: var(--color-border-strong);
-}
-
-.field:focus-within {
-  border-color: var(--color-accent);
-  box-shadow: var(--ring);
-}
-
-.fieldDisabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.box:focus-within {
+  border-color: var(--color-line-3);
+  box-shadow:
+    var(--shadow-input),
+    0 0 0 3px var(--color-ring);
 }
 
 .input {
-  /* Grows with the text (where supported) up to max-height, then scrolls. */
-  field-sizing: content;
-  min-height: 2.75rem;
-  max-height: 12rem;
-  padding: var(--space-3) var(--space-4) var(--space-1);
+  width: 100%;
+  padding: var(--space-1);
   font: inherit;
-  line-height: var(--line-height);
   color: var(--color-text);
   resize: none;
-  background: transparent;
+  background: none;
   border: 0;
   outline: none;
-}
-
-.large .input {
-  min-height: 7.5rem;
-  max-height: 20rem;
 }
 
 .input::placeholder {
@@ -72,56 +48,50 @@
 
 .input:disabled {
   cursor: not-allowed;
+  opacity: 0.6;
 }
 
-.toolbar {
+.bar {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
-  justify-content: flex-end;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  cursor: text;
+}
+
+/* The key hint takes the free space and wraps rather than pushing the send button out. */
+.bar .hint {
+  flex: 1 1 8rem;
+  min-width: 0;
 }
 
 .send {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: inline-grid;
   flex: none;
-  min-height: 2.25rem;
-  padding: var(--space-1) var(--space-4);
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-accent-contrast);
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-on-primary);
   cursor: pointer;
-  background: var(--color-accent);
+  background: var(--surface-primary);
   border: 0;
-  border-radius: var(--radius-sm);
-  transition: background-color var(--duration-base) var(--ease-out);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-button);
 }
 
 .send:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
-.send:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .send:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
-.thinking {
+.hint,
+.thinking,
+.queue {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.hint {
-  margin: 0 auto 0 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
@@ -130,16 +100,16 @@
   padding: var(--space-2) var(--space-3);
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-danger);
-  background: var(--color-danger-bg);
-  border-radius: var(--radius-sm);
+  color: var(--color-bad);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-control);
 }
 
 .note {
   padding: var(--space-2) var(--space-3);
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-warning);
-  background: var(--color-warning-bg);
-  border-radius: var(--radius-sm);
+  color: var(--color-wait);
+  border: 1px solid var(--color-line-warn);
+  border-radius: var(--radius-control);
 }

@@ -1,0 +1,251 @@
+/* The status block (GR-10): icon, stage, sub-line, elapsed; a 7-segment bar; checklist; footer. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-text-2);
+  background: var(--surface-chip);
+  border-radius: var(--radius-control);
+}
+
+.live {
+  color: var(--color-live);
+  animation: breathe 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.6;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage,
+.sub {
+  margin: 0;
+}
+
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.id {
+  font-family: var(--font-mono);
+}
+
+.sub {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.elapsed {
+  flex: none;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.segment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.fill {
+  height: 4px;
+  background: var(--color-track);
+  border-radius: var(--radius-pill);
+}
+
+.done .fill {
+  background: var(--color-bar);
+}
+
+.current .fill {
+  background: var(--color-live);
+  box-shadow: var(--glow-live);
+}
+
+.label {
+  overflow: hidden;
+  font-size: 0.625rem;
+  color: var(--color-text-muted);
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.glyph {
+  display: block;
+  line-height: 1.2;
+}
+
+.current .label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.checkHead {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-2);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 9rem;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-1);
+  list-style: none;
+}
+
+.itemDone {
+  color: var(--color-text-muted);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.command {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-1);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--color-line-3);
+  border-radius: var(--radius-control);
+}
+
+.small:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.small:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.small:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stop {
+  color: var(--color-bad);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live {
+    animation: none;
+  }
+}

@@ -3,10 +3,11 @@ import { useAnswerMessage, useCanMutate } from '../../../api/queries';
 import { Markdown } from '../../../components/Markdown';
 import { formatClock } from '../threadFilters';
 import styles from './Card.module.css';
+import { WaitingLine } from './WaitingLine';
 import type { CardProps } from './types';
 import { useOnce } from './useOnce';
 
-export function QuestionCard({ message, cancelled }: CardProps<'question'>) {
+export function QuestionCard({ message, cancelled, stage }: CardProps<'question'>) {
   const canMutate = useCanMutate();
   const once = useOnce(useAnswerMessage());
   const [text, setText] = useState('');
@@ -28,9 +29,10 @@ export function QuestionCard({ message, cancelled }: CardProps<'question'>) {
 
   return (
     <article
-      className={`${styles.card} ${inactive ? styles.inactive : ''}`}
+      className={`${styles.card} ${inactive ? styles.inactive : styles.waiting}`}
       aria-label={`Question for ${message.body.taskId}`}
     >
+      {inactive ? null : <WaitingLine stage={stage} at={message.createdAt} />}
       <h3 className={styles.heading}>Question · {message.body.taskId}</h3>
       <Markdown>{message.body.question}</Markdown>
       {answeredText !== null ? <p className={styles.text}>{answeredText}</p> : null}
@@ -42,6 +44,7 @@ export function QuestionCard({ message, cancelled }: CardProps<'question'>) {
               key={option}
               type="button"
               className={styles.button}
+              data-variant="outline"
               disabled={disabled}
               onClick={() => send(option)}
             >
@@ -65,6 +68,7 @@ export function QuestionCard({ message, cancelled }: CardProps<'question'>) {
           <button
             type="button"
             className={`${styles.button} ${styles.primary}`}
+            data-variant="primary"
             disabled={disabled || text.trim() === ''}
             onClick={() => send(text.trim())}
           >
