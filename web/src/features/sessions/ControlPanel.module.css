@@ -3,11 +3,9 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-5);
-  background: var(--color-surface);
-  background-image: var(--glass-highlight);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 
@@ -27,8 +25,8 @@
 
 .input {
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
   font: inherit;
   resize: vertical;
 }
@@ -44,26 +42,28 @@
   min-height: 2.25rem;
   padding: var(--space-2) var(--space-3);
   font-weight: var(--font-weight-medium);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .button {
   color: var(--color-text);
-  background: var(--color-surface-raised);
+  background: transparent;
+  border-color: var(--color-line-3);
 }
 
 .primary {
-  color: var(--color-accent-contrast);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  color: var(--color-on-primary);
+  background: var(--surface-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-button);
 }
 
 .danger {
-  color: var(--color-danger);
+  color: var(--color-bad);
   background: transparent;
-  border-color: var(--color-danger);
+  border-color: var(--color-bad);
 }
 
 .button:disabled,
@@ -76,13 +76,13 @@
 .explain {
   margin: 0;
   padding-left: var(--space-4);
-  color: var(--color-warning);
+  color: var(--color-wait);
   font-size: var(--font-size-sm);
 }
 
 .error {
   margin: 0;
-  color: var(--color-danger);
+  color: var(--color-bad);
 }
 
 .sent {

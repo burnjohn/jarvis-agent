@@ -7,7 +7,7 @@ import { ErrorBlock } from '../../components/ErrorBlock';
 import { Loading } from '../../components/Loading';
 import { RelativeTime } from '../../components/RelativeTime';
 import { StageBadge } from '../../components/StageBadge';
-import { StageStepper } from '../../components/StageStepper';
+import { SegmentBar } from '../../components/SegmentBar';
 import { formatTokenCount } from '../tasks/format';
 import { formatDuration, useNow } from './useNow';
 import styles from './Overview.module.css';
@@ -53,7 +53,12 @@ function Kpis({ data }: { data: OverviewDto }) {
   return (
     <ul className={styles.kpis} aria-label="Key figures">
       {items.map(([label, value]) => (
-        <li key={label} className={styles.kpi}>
+        <li
+          key={label}
+          className={
+            label === 'Waiting for you' ? `${styles.kpi} ${styles.kpiWaiting}` : styles.kpi
+          }
+        >
           <span className={styles.kpiLabel}>{label}</span>
           <span className={styles.kpiValue}>{value}</span>
         </li>
@@ -130,9 +135,9 @@ function WorkerCard({
           <span className={styles.marker}>⏸ Waiting for permission</span>
         ) : null}
       </div>
-      <StageStepper stage={slot.stage} />
+      <SegmentBar stage={slot.stage} />
       <p className={styles.muted}>{slot.action ?? 'Thinking'}</p>
-      <p className={styles.muted}>
+      <p className={`${styles.muted} ${styles.mono}`}>
         {formatDuration(now - new Date(slot.startedAt).getTime())} · notional {usd(slot.runCostUsd)}
       </p>
       <Link to={`/sessions/${encodeURIComponent(slot.sessionId)}`}>Console →</Link>
@@ -149,30 +154,34 @@ function QueueTable({ queue }: { queue: OverviewDto['queue'] }) {
       {queue.length === 0 ? (
         <p className={styles.muted}>Nothing is waiting for a free worker.</p>
       ) : (
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Task</th>
-              <th scope="col">What</th>
-              <th scope="col">Since</th>
-            </tr>
-          </thead>
-          <tbody>
-            {queue.map((item) => (
-              <tr key={`${item.taskId}-${item.what}-${item.since}`}>
-                <td>{item.position}</td>
-                <td>
-                  <Link to={`/tasks/${encodeURIComponent(item.taskId)}`}>{item.taskId}</Link>
-                </td>
-                <td>{QUEUE_LABEL[item.what]}</td>
-                <td>
-                  <RelativeTime at={item.since} />
-                </td>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Task</th>
+                <th scope="col">What</th>
+                <th scope="col">Since</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {queue.map((item) => (
+                <tr key={`${item.taskId}-${item.what}-${item.since}`}>
+                  <td>{item.position}</td>
+                  <td>
+                    <Link className={styles.mono} to={`/tasks/${encodeURIComponent(item.taskId)}`}>
+                      {item.taskId}
+                    </Link>
+                  </td>
+                  <td>{QUEUE_LABEL[item.what]}</td>
+                  <td>
+                    <RelativeTime at={item.since} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -187,48 +196,52 @@ function WatchingTable({ watching, now }: { watching: OverviewDto['watching']; n
       {watching.length === 0 ? (
         <p className={styles.muted}>No open PRs are being watched.</p>
       ) : (
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Task</th>
-              <th scope="col">Stage</th>
-              <th scope="col">PR</th>
-              <th scope="col">CI</th>
-              <th scope="col">Review</th>
-              <th scope="col">Last check</th>
-              <th scope="col">Next check</th>
-            </tr>
-          </thead>
-          <tbody>
-            {watching.map((item) => (
-              <tr key={item.taskId}>
-                <td>
-                  <Link to={`/tasks/${encodeURIComponent(item.taskId)}`}>{item.taskId}</Link>
-                </td>
-                <td>
-                  <StageBadge stage={item.stage} />
-                </td>
-                <td>
-                  {item.prUrl ? (
-                    <a href={item.prUrl} target="_blank" rel="noreferrer">
-                      PR
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </td>
-                <td>{item.ci ?? '—'}</td>
-                <td>{item.review ? item.review.replace('_', ' ') : '—'}</td>
-                <td>{item.lastCheckedAt ? <RelativeTime at={item.lastCheckedAt} /> : '—'}</td>
-                <td>
-                  {item.nextCheckAt
-                    ? `next check in ${Math.max(0, Math.ceil((new Date(item.nextCheckAt).getTime() - now) / 1000))} s`
-                    : '—'}
-                </td>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Task</th>
+                <th scope="col">Stage</th>
+                <th scope="col">PR</th>
+                <th scope="col">CI</th>
+                <th scope="col">Review</th>
+                <th scope="col">Last check</th>
+                <th scope="col">Next check</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {watching.map((item) => (
+                <tr key={item.taskId}>
+                  <td>
+                    <Link className={styles.mono} to={`/tasks/${encodeURIComponent(item.taskId)}`}>
+                      {item.taskId}
+                    </Link>
+                  </td>
+                  <td>
+                    <StageBadge stage={item.stage} />
+                  </td>
+                  <td>
+                    {item.prUrl ? (
+                      <a href={item.prUrl} target="_blank" rel="noreferrer">
+                        PR
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td>{item.ci ?? '—'}</td>
+                  <td>{item.review ? item.review.replace('_', ' ') : '—'}</td>
+                  <td>{item.lastCheckedAt ? <RelativeTime at={item.lastCheckedAt} /> : '—'}</td>
+                  <td>
+                    {item.nextCheckAt
+                      ? `next check in ${Math.max(0, Math.ceil((new Date(item.nextCheckAt).getTime() - now) / 1000))} s`
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -370,8 +383,10 @@ export function OverviewPage() {
           ))}
         </div>
       </section>
-      <QueueTable queue={data.queue} />
-      <WatchingTable watching={data.watching} now={now} />
+      <div className={styles.queueWatching}>
+        <QueueTable queue={data.queue} />
+        <WatchingTable watching={data.watching} now={now} />
+      </div>
       <EventLog events={data.events} />
     </div>
   );

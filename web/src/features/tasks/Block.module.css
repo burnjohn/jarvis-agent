@@ -1,10 +1,8 @@
 .block {
   padding: var(--space-5) var(--space-6);
-  background: var(--color-surface);
-  background-image: var(--glass-highlight);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 

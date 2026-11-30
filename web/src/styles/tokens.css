@@ -3,82 +3,53 @@
  * literals (web/AGENTS.md). Dark is the default; light overrides every colour token under
  * [data-theme='light']. The theme attribute is set on <html> before first paint (index.html) and by
  * app/useTheme.ts. Text pairs are >= 4.5:1, non-text indicators >= 3:1 (WCAG 2.1 AA).
- * The "legacy" names (--color-bg, --color-surface, ...) stay until slices 3-6 migrate their screens to
- * the Graphite names; they exist in both themes.
+ * Colour means status only (GR-16): live, wait, ok, bad. Everything else is neutral.
  */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
   /* surface and text */
-  --color-bg: #0a0d14;
-  /* panels are frosted glass: translucent over the ambient page, blurred by --glass-blur */
-  --color-surface: rgb(24 29 46 / 0.56);
-  --color-surface-raised: rgb(32 38 58 / 0.62);
-  --color-surface-muted: rgb(255 255 255 / 0.045);
-  --color-surface-hover: rgb(255 255 255 / 0.06);
-  --color-surface-solid: #141926;
-  --color-border: rgb(255 255 255 / 0.085);
   --color-border-strong: #7a86a3;
   --color-text: #e8ebf3;
   --color-text-muted: #a7afc2;
   --color-text-faint: #a3abbe;
   --color-focus: #a5b4fc;
   --color-backdrop: rgb(3 5 10 / 0.68);
-  --color-glow: rgb(129 140 248 / 0.16);
-  --color-glow-soft: rgb(129 140 248 / 0.07);
-  --color-ambient-1: rgb(99 102 241 / 0.22);
-  --color-ambient-2: rgb(56 189 248 / 0.1);
-  --color-ambient-3: rgb(168 85 247 / 0.16);
-  --glass-highlight: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.07),
-    rgb(255 255 255 / 0.015) 38%,
-    rgb(255 255 255 / 0) 60%
-  );
-  --glass-edge: rgb(255 255 255 / 0.12);
   --color-scrollbar: #2c3447;
-  --color-selection: rgb(129 140 248 / 0.32);
 
-  /* intent */
-  --color-accent: #969eff;
-  --color-accent-hover: #a3a9ff;
-  --color-accent-subtle: rgb(139 147 255 / 0.14);
-  --color-accent-contrast: #0a0d14;
-  --color-success: #4ade80;
-  --color-success-bg: #0f2a1d;
-  --color-warning: #fbbf24;
-  --color-warning-bg: #2c2109;
-  --color-danger: #fa8585;
-  --color-danger-bg: #2f1518;
-  --color-info: #7cb4ff;
-  --color-info-bg: #13203a;
+  /* status tints: a status colour's text sits on its tint, with a symbol or word beside it */
+  --tint-live: #13203a;
+  --tint-wait: #2c2109;
+  --tint-ok: #0f2a1d;
+  --tint-bad: #2f1518;
+  --tint-idle: #1c2233;
 
-  /* task stages: text colour on a tinted background; the label and symbol carry the meaning */
-  --stage-intake: #b4bccd;
-  --stage-intake-bg: #1c2233;
+  /* task stages: status families only (colour means status); the label and symbol carry the meaning */
+  --stage-intake: #a7afc2;
+  --stage-intake-bg: var(--tint-idle);
   --stage-context: #7cb4ff;
-  --stage-context-bg: #13203a;
-  --stage-spec-review: #c4a5ff;
-  --stage-spec-review-bg: #241a3d;
-  --stage-implementing: #5eead4;
-  --stage-implementing-bg: #0e2a2a;
-  --stage-verifying: #fbbf24;
-  --stage-verifying-bg: #2c2109;
-  --stage-reviewing: #f9a8d4;
-  --stage-reviewing-bg: #321829;
+  --stage-context-bg: var(--tint-live);
+  --stage-spec-review: #fbbf24;
+  --stage-spec-review-bg: var(--tint-wait);
+  --stage-implementing: #7cb4ff;
+  --stage-implementing-bg: var(--tint-live);
+  --stage-verifying: #7cb4ff;
+  --stage-verifying-bg: var(--tint-live);
+  --stage-reviewing: #7cb4ff;
+  --stage-reviewing-bg: var(--tint-live);
   --stage-pr-open: #4ade80;
-  --stage-pr-open-bg: #0f2a1d;
-  --stage-fixing: #fdba74;
-  --stage-fixing-bg: #2f1d0c;
+  --stage-pr-open-bg: var(--tint-ok);
+  --stage-fixing: #7cb4ff;
+  --stage-fixing-bg: var(--tint-live);
   --stage-done: #4ade80;
-  --stage-done-bg: #10141e;
+  --stage-done-bg: var(--tint-ok);
   --stage-blocked: #fbbf24;
-  --stage-blocked-bg: #2c2109;
-  --stage-failed: #f87171;
-  --stage-failed-bg: #10141e;
-  --stage-cancelled: #9aa3b8;
-  --stage-cancelled-bg: #10141e;
+  --stage-blocked-bg: var(--tint-wait);
+  --stage-failed: #fa8585;
+  --stage-failed-bg: var(--tint-bad);
+  --stage-cancelled: #a7afc2;
+  --stage-cancelled-bg: var(--tint-idle);
 
   /* Graphite: ground */
   --color-page: #05070c;
@@ -112,6 +83,7 @@
   --color-wait: #fbbf24;
   --color-ok: #4ade80;
   --color-bad: #fa8585;
+  --color-idle: #a7afc2;
   --color-track: rgb(255 255 255 / 0.1);
   --color-ring: rgb(124 180 255 / 0.45);
 
@@ -126,9 +98,8 @@
   --shadow-input: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 8px 24px rgb(0 0 0 / 0.35);
   --shadow-selected: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 8px rgb(0 0 0 / 0.3);
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 8px rgb(0 0 0 / 0.35);
-  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-border);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-line-2);
   --glow-live: 0 0 10px rgb(124 180 255 / 0.7);
-  --ring: 0 0 0 3px var(--color-accent-subtle);
 
   /* Graphite: effects (dot grid and aurora; decorative) */
   --dot: rgb(255 255 255 / 0.14);
@@ -163,14 +134,10 @@
   --space-6: 2rem;
   --space-7: 3rem;
   --page-pad: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-window: 14px;
   --radius-pill: 999px;
-  --glass-blur: blur(28px) saturate(180%);
 
   /* motion */
   --duration-fast: 120ms;
@@ -196,83 +163,52 @@
   --line-height: 1.55;
   --letter-spacing-tight: -0.011em;
   --letter-spacing-caps: 0.06em;
-
-  /* layout */
-  --nav-width: 15rem;
-  --nav-width-collapsed: 4rem;
 }
 
 [data-theme='light'] {
   color-scheme: light;
 
   /* surface and text */
-  --color-bg: #eef0f5;
-  --color-surface: rgb(255 255 255 / 0.72);
-  --color-surface-raised: rgb(255 255 255 / 0.9);
-  --color-surface-muted: rgb(15 23 42 / 0.04);
-  --color-surface-hover: rgb(15 23 42 / 0.06);
-  --color-surface-solid: #ffffff;
-  --color-border: rgb(15 23 42 / 0.12);
   --color-border-strong: #667088;
   --color-text: #14182a;
   --color-text-muted: #4a5268;
   --color-text-faint: #566079;
   --color-focus: #4338ca;
   --color-backdrop: rgb(15 23 42 / 0.4);
-  --color-glow: rgb(79 70 229 / 0.12);
-  --color-glow-soft: rgb(79 70 229 / 0.05);
-  --color-ambient-1: rgb(99 102 241 / 0.14);
-  --color-ambient-2: rgb(56 189 248 / 0.1);
-  --color-ambient-3: rgb(168 85 247 / 0.1);
-  --glass-highlight: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.7),
-    rgb(255 255 255 / 0.2) 38%,
-    rgb(255 255 255 / 0) 60%
-  );
-  --glass-edge: rgb(255 255 255 / 0.9);
   --color-scrollbar: #c4cad8;
-  --color-selection: rgb(79 70 229 / 0.22);
 
-  /* intent */
-  --color-accent: #4f46e5;
-  --color-accent-hover: #4338ca;
-  --color-accent-subtle: rgb(79 70 229 / 0.12);
-  --color-accent-contrast: #ffffff;
-  --color-success: #15803d;
-  --color-success-bg: #dcfce7;
-  --color-warning: #92400e;
-  --color-warning-bg: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-bg: #fee2e2;
-  --color-info: #1d4ed8;
-  --color-info-bg: #dbeafe;
+  /* status tints */
+  --tint-live: #dbeafe;
+  --tint-wait: #fef3c7;
+  --tint-ok: #dcfce7;
+  --tint-bad: #fee2e2;
+  --tint-idle: #e5e8f0;
 
-  /* task stages */
-  --stage-intake: #475069;
-  --stage-intake-bg: #e5e8f0;
+  /* task stages: status families only (colour means status); the label and symbol carry the meaning */
+  --stage-intake: #4a5268;
+  --stage-intake-bg: var(--tint-idle);
   --stage-context: #1d4ed8;
-  --stage-context-bg: #dbeafe;
-  --stage-spec-review: #6d28d9;
-  --stage-spec-review-bg: #ede9fe;
-  --stage-implementing: #0f766e;
-  --stage-implementing-bg: #ccfbf1;
-  --stage-verifying: #92400e;
-  --stage-verifying-bg: #fef3c7;
-  --stage-reviewing: #a21caf;
-  --stage-reviewing-bg: #fae8ff;
-  --stage-pr-open: #15803d;
-  --stage-pr-open-bg: #dcfce7;
-  --stage-fixing: #9a3412;
-  --stage-fixing-bg: #ffedd5;
+  --stage-context-bg: var(--tint-live);
+  --stage-spec-review: #92400e;
+  --stage-spec-review-bg: var(--tint-wait);
+  --stage-implementing: #1d4ed8;
+  --stage-implementing-bg: var(--tint-live);
+  --stage-verifying: #1d4ed8;
+  --stage-verifying-bg: var(--tint-live);
+  --stage-reviewing: #1d4ed8;
+  --stage-reviewing-bg: var(--tint-live);
+  --stage-pr-open: #166534;
+  --stage-pr-open-bg: var(--tint-ok);
+  --stage-fixing: #1d4ed8;
+  --stage-fixing-bg: var(--tint-live);
   --stage-done: #166534;
-  --stage-done-bg: #eef0f5;
+  --stage-done-bg: var(--tint-ok);
   --stage-blocked: #92400e;
-  --stage-blocked-bg: #fef3c7;
+  --stage-blocked-bg: var(--tint-wait);
   --stage-failed: #b91c1c;
-  --stage-failed-bg: #eef0f5;
-  --stage-cancelled: #566079;
-  --stage-cancelled-bg: #eef0f5;
+  --stage-failed-bg: var(--tint-bad);
+  --stage-cancelled: #4a5268;
+  --stage-cancelled-bg: var(--tint-idle);
 
   /* Graphite: ground */
   --color-page: #dfe3ec;
@@ -306,6 +242,7 @@
   --color-wait: #92400e;
   --color-ok: #166534;
   --color-bad: #b91c1c;
+  --color-idle: #4a5268;
   --color-track: rgb(15 23 42 / 0.1);
   --color-ring: rgb(29 78 216 / 0.4);
 
@@ -320,9 +257,8 @@
   --shadow-input: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px rgb(15 23 42 / 0.1);
   --shadow-selected: 0 1px 2px rgb(15 23 42 / 0.1), 0 2px 8px rgb(15 23 42 / 0.08);
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 2px 8px rgb(15 23 42 / 0.25);
-  --shadow-dialog: 0 24px 64px rgb(15 23 42 / 0.25), 0 0 0 1px var(--color-border);
+  --shadow-dialog: 0 24px 64px rgb(15 23 42 / 0.25), 0 0 0 1px var(--color-line-2);
   --glow-live: 0 0 10px rgb(29 78 216 / 0.45);
-  --ring: 0 0 0 3px var(--color-accent-subtle);
 
   /* Graphite: effects */
   --dot: rgb(15 23 42 / 0.16);

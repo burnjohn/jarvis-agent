@@ -23,7 +23,7 @@
 .reason {
   flex-basis: 100%;
   padding-inline-start: var(--space-3);
-  border-inline-start: 3px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-line);
 }
 
 .empty {

@@ -14,7 +14,7 @@ export function Shell() {
         <Sidebar />
         <div className={styles.column}>
           <Banners />
-          <main className={styles.main}>
+          <main className={styles.main} tabIndex={0}>
             <Outlet />
           </main>
         </div>

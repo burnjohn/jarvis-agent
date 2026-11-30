@@ -9,7 +9,7 @@ function tokensOf(selectorStart: string): Set<string> {
   return new Set([...body.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]!));
 }
 
-const COLOUR_GROUPS = /^--(color|surface|stage|repo|aurora|shadow|glow|dot|glass)/;
+const COLOUR_GROUPS = /^--(color|surface|stage|tint|repo|aurora|shadow|glow|dot)/;
 
 describe('tokens.css', () => {
   const dark = tokensOf("\n:root,\n[data-theme='dark']");

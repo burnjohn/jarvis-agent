@@ -26,18 +26,19 @@
 .filter {
   padding: var(--space-1) var(--space-3);
   color: var(--color-text-muted);
-  background: var(--color-surface);
+  background: var(--surface-card);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
 .filter[aria-pressed='true'] {
-  color: var(--color-accent-contrast);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  color: var(--color-on-primary);
+  background: var(--surface-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-button);
   font-weight: 600;
 }
 
@@ -46,6 +47,6 @@
   min-height: 2.25rem;
   padding: var(--space-1) var(--space-3);
   font: inherit;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
 }

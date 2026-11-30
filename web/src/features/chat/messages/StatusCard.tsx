@@ -4,13 +4,13 @@ import type { ActiveRunDto, TaskStage } from '@jarvis/shared';
 import { useArtifact, useCanMutate, useStopTask } from '../../../api/queries';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Icon, type IconName } from '../../../components/Icon';
+import { SegmentBar } from '../../../components/SegmentBar';
 import { StageBadge } from '../../../components/StageBadge';
 import { elapsedMs, formatDuration } from '../../tasks/format';
 import styles from './StatusCard.module.css';
-import { parseChecklist, SEGMENTS, segmentStates } from './statusModel';
+import { parseChecklist } from './statusModel';
 import type { CardProps } from './types';
 
-const STATE_TEXT = { done: 'done', current: 'in progress', pending: 'not started' } as const;
 const HAS_TASKS_FILE: readonly TaskStage[] = [
   'Implementing',
   'Verifying',
@@ -45,8 +45,6 @@ export function StatusCard({ message, activeRun = null }: StatusCardProps) {
   }, []);
 
   const closed = stage === 'Done' || stage === 'Failed' || stage === 'Cancelled';
-  const states = segmentStates(stage);
-  const done = states.filter((state) => state === 'done').length;
   const running = activeRun !== null && activeRun.taskId === taskId ? activeRun : null;
   const subLine = steps.find((step) => step.state === 'active')?.label ?? null;
 
@@ -74,30 +72,7 @@ export function StatusCard({ message, activeRun = null }: StatusCardProps) {
         ) : null}
       </div>
 
-      <ol className={styles.bar} aria-label="Task progress">
-        {SEGMENTS.map((label, index) => {
-          const state = states[index] ?? 'pending';
-          return (
-            <li
-              key={label}
-              className={`${styles.segment} ${styles[state]}`}
-              aria-current={state === 'current' ? 'step' : undefined}
-            >
-              <span className={styles.fill} aria-hidden="true" />
-              <span className={styles.label}>
-                <span aria-hidden="true" className={styles.glyph}>
-                  {state === 'done' ? '✓' : state === 'current' ? '●' : '○'}
-                </span>
-                {label}
-                <span className="visually-hidden"> ({STATE_TEXT[state]})</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="visually-hidden">
-        {done} of {SEGMENTS.length} stages done.
-      </p>
+      <SegmentBar stage={stage} />
 
       <div className={styles.counters}>
         <span>

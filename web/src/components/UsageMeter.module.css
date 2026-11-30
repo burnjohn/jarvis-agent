@@ -18,7 +18,7 @@
   display: block;
   height: 6px;
   overflow: hidden;
-  background: var(--color-surface-muted);
+  background: var(--surface-chip);
   border-radius: var(--radius-pill);
 }
 
@@ -29,16 +29,15 @@
 }
 
 .ok {
-  background: var(--color-accent);
-  box-shadow: 0 0 10px var(--color-glow);
+  background: var(--color-bar);
 }
 
 .warning {
-  background: var(--color-warning);
+  background: var(--color-wait);
 }
 
 .paused {
-  background: var(--color-danger);
+  background: var(--color-bad);
 }
 
 strong.ok {
@@ -47,11 +46,11 @@ strong.ok {
 }
 
 strong.warning {
-  color: var(--color-warning);
+  color: var(--color-wait);
   background: none;
 }
 
 strong.paused {
-  color: var(--color-danger);
+  color: var(--color-bad);
   background: none;
 }

@@ -68,7 +68,7 @@ becomes a dense night-navy interface with depth, a dot grid and a slow aurora, a
   - **Runs:** each run with its state symbol and duration, plus the total notional cost. A row opens the console.
   - **Limits:** attempts, turns, start time.
 - **GR-14** Overview is restyled. It has KPI tiles (`Waiting for you` uses the waiting tint), worker cards
-  with the segment bar, `Queue & watching` and `Events`. Its content is unchanged.
+  with the segment bar, `Queue` and `Watching` side by side, and `Event log`. Its content is unchanged.
 
 ### Look
 - **GR-15** Dark and light themes are built from the same semantic tokens, and every token exists in both.

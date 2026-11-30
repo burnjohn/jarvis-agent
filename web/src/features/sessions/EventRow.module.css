@@ -1,12 +1,12 @@
 .row {
   list-style: none;
   padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-line);
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .row:hover {
-  background: var(--color-glow-soft);
+  background: var(--surface-hover);
 }
 
 .nested {
@@ -16,7 +16,7 @@
 
 .current,
 .current:hover {
-  background: var(--color-warning-bg);
+  background: var(--tint-wait);
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
@@ -42,17 +42,17 @@
 }
 
 .ok {
-  color: var(--color-success);
+  color: var(--color-ok);
 }
 
 .errorText {
-  color: var(--color-danger);
+  color: var(--color-bad);
 }
 
 .subagent {
   padding: 0 var(--space-2);
-  color: var(--color-info);
-  background: var(--color-info-bg);
+  color: var(--color-live);
+  background: var(--tint-live);
   border-radius: var(--radius-pill);
   font-size: var(--font-size-sm);
 }
@@ -86,9 +86,9 @@
 .output {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--surface-chip);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
   padding: var(--space-2) var(--space-3);
 }
 

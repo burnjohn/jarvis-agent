@@ -8,10 +8,18 @@ const css = readFileSync('src/styles/tokens.css', 'utf8');
 function block(selectorStart: string): Map<string, string> {
   const start = css.indexOf(selectorStart);
   const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('\n}', start));
-  return new Map([...body.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, m[2]!.trim()]));
+  return new Map(
+    [...body.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, m[2]!.trim()]),
+  );
 }
 
-function hex(value: string | undefined, token: string): [number, number, number] {
+function hex(
+  value: string | undefined,
+  token: string,
+  vars?: Map<string, string>,
+): [number, number, number] {
+  const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value ?? '');
+  if (ref && vars) return hex(vars.get(ref[1]!), ref[1]!, vars);
   const m = /#([0-9a-f]{6})\b/i.exec(value ?? '');
   if (!m) throw new Error(`${token} has no hex colour: ${value}`);
   const n = parseInt(m[1]!, 16);
@@ -47,18 +55,17 @@ const TEXT_ON_WINDOW = [
   '--color-wait',
   '--color-ok',
   '--color-bad',
-  '--color-accent',
 ];
 
 describe.each(['dark', 'light'] as const)('tokens contrast, %s theme (GR-19)', (name) => {
   const t = themes[name];
-  const get = (token: string) => hex(t.get(token), token);
+  const get = (token: string) => hex(t.get(token), token, t);
 
   it.each(TEXT_ON_WINDOW)('%s is >= 4.5:1 on the window', (token) => {
     expect(ratio(get(token), get('--color-window'))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(TEXT_ON_WINDOW.filter((k) => !/live|wait|ok|bad|accent/.test(k)))(
+  it.each(TEXT_ON_WINDOW.filter((k) => !/live|wait|ok|bad/.test(k)))(
     '%s is >= 4.5:1 on the page ground',
     (token) => {
       expect(ratio(get(token), get('--color-page'))).toBeGreaterThanOrEqual(4.5);
@@ -66,7 +73,7 @@ describe.each(['dark', 'light'] as const)('tokens contrast, %s theme (GR-19)', (
   );
 
   // Status colours are indicators next to a label: >= 3:1 on the page ground.
-  it.each(['--color-live', '--color-wait', '--color-ok', '--color-bad', '--color-accent'])(
+  it.each(['--color-live', '--color-wait', '--color-ok', '--color-bad'])(
     '%s is >= 3:1 on the page ground',
     (token) => {
       expect(ratio(get(token), get('--color-page'))).toBeGreaterThanOrEqual(3);
@@ -82,7 +89,9 @@ describe.each(['dark', 'light'] as const)('tokens contrast, %s theme (GR-19)', (
   });
 
   it('the primary button label is >= 4.5:1 on both ends of its gradient', () => {
-    const stops = [...(t.get('--surface-primary') ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
+    const stops = [...(t.get('--surface-primary') ?? '').matchAll(/#[0-9a-f]{6}/gi)].map(
+      (m) => m[0],
+    );
     expect(stops).toHaveLength(2);
     for (const stop of stops) {
       expect(ratio(get('--color-on-primary'), hex(stop, stop))).toBeGreaterThanOrEqual(4.5);
@@ -105,8 +114,12 @@ describe.each(['dark', 'light'] as const)('tokens contrast, %s theme (GR-19)', (
     expect(ratio(get(`--repo-${n}-fg`), get(`--repo-${n}-bg`))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['success', 'warning', 'danger', 'info'])('%s text is >= 4.5:1 on its tinted background', (k) => {
-    expect(ratio(get(`--color-${k}`), get(`--color-${k}-bg`))).toBeGreaterThanOrEqual(4.5);
+  it.each(['live', 'wait', 'ok', 'bad'])('%s text is >= 4.5:1 on its status tint', (k) => {
+    expect(ratio(get(`--color-${k}`), get(`--tint-${k}`))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('neutral text is >= 4.5:1 on the idle tint', () => {
+    expect(ratio(get('--color-text-muted'), get('--tint-idle'))).toBeGreaterThanOrEqual(4.5);
   });
 
   const stages = [...t.keys()].filter((k) => /^--stage-[a-z-]+$/.test(k) && !k.endsWith('-bg'));
