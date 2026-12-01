@@ -1336,6 +1336,19 @@ describe('system error lines', () => {
     expect(within(line).queryByRole('img', { name: 'Error' })).not.toBeInTheDocument();
   });
 
+  it('shows identical consecutive failure lines once, with a count', async () => {
+    openThread(
+      ['a', 'b', 'c'].map((id) =>
+        msg({ id, kind: 'system', body: { text: 'Could not start the run: no repo' } }),
+      ),
+    );
+    const line = await screen.findByRole('article', { name: 'System' });
+    expect(line).toHaveTextContent('Could not start the run: no repo');
+    expect(within(line).getByText('×3')).toBeInTheDocument();
+    expect(within(line).getByRole('img', { name: 'Error' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /system updates/ })).not.toBeInTheDocument();
+  });
+
   it('counts errors on a collapsed group', async () => {
     openThread([
       msg({ id: 'a', kind: 'system', body: { text: 'first' } }),

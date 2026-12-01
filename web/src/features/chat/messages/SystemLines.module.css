@@ -55,6 +55,12 @@
 }
 
 /* Shown on hover and keyboard focus; opacity keeps it readable by screen readers. */
+.count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 .time {
   flex: none;
   font-variant-numeric: tabular-nums;

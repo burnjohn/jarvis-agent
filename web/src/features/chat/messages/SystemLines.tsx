@@ -2,11 +2,11 @@ import { useId, useState } from 'react';
 import type { MessageDto } from '@jarvis/shared';
 import { Icon } from '../../../components/Icon';
 import { formatMessageTime } from './messageTime';
-import { isErrorLine, systemLineText } from './groupSystem';
+import { collapseRepeats, isErrorLine, systemLineText } from './groupSystem';
 import styles from './SystemLines.module.css';
 
 /** One quiet line; the time shows on hover and focus and is always in the accessible tree. */
-export function SystemLine({ message }: { message: MessageDto }) {
+export function SystemLine({ message, count = 1 }: { message: MessageDto; count?: number }) {
   const time = formatMessageTime(message.createdAt);
   const failed = isErrorLine(message);
   return (
@@ -16,6 +16,11 @@ export function SystemLine({ message }: { message: MessageDto }) {
     >
       {failed ? <Icon name="error" size="sm" label="Error" className={styles.errorIcon} /> : null}
       <span className={styles.text}>{systemLineText(message)}</span>
+      {count > 1 ? (
+        <span className={styles.count} aria-label={`repeated ${count} times`}>
+          ×{count}
+        </span>
+      ) : null}
       <time className={styles.time} dateTime={message.createdAt} title={time.full}>
         {time.short}
       </time>
@@ -30,13 +35,14 @@ export function SystemLine({ message }: { message: MessageDto }) {
 export function SystemLines({ messages }: { messages: MessageDto[] }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const [only] = messages;
-  const errors = messages.filter(isErrorLine).length;
+  const runs = collapseRepeats(messages);
+  const [only] = runs;
+  const errors = runs.filter((run) => isErrorLine(run.message)).length;
   if (!only) return null;
-  if (messages.length === 1) {
+  if (runs.length === 1) {
     return (
       <div className={styles.group} role="group" aria-label="System messages">
-        <SystemLine message={only} />
+        <SystemLine message={only.message} count={only.count} />
       </div>
     );
   }
@@ -50,7 +56,7 @@ export function SystemLines({ messages }: { messages: MessageDto[] }) {
         onClick={() => setOpen((value) => !value)}
       >
         <Icon name="refresh" size="sm" />
-        {messages.length} system updates
+        {runs.length} system updates
         {errors > 0 ? (
           <span className={styles.errorCount}>
             <Icon name="error" size="sm" />
@@ -60,8 +66,8 @@ export function SystemLines({ messages }: { messages: MessageDto[] }) {
         <Icon name="chevronRight" size="sm" className={open ? styles.open : undefined} />
       </button>
       <div id={id} className={styles.earlier} hidden={!open}>
-        {messages.map((message) => (
-          <SystemLine key={message.id} message={message} />
+        {runs.map((run) => (
+          <SystemLine key={run.message.id} message={run.message} count={run.count} />
         ))}
       </div>
     </div>

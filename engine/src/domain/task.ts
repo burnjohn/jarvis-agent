@@ -123,6 +123,7 @@ export type TransitionCause =
   | 'owner_retry'
   | 'checks_exhausted'
   | 'task_timeout'
+  | 'start_failed'
   | 'owner_cancelled';
 
 /** Who triggers each cause; recorded as the journal actor. */
@@ -148,6 +149,7 @@ export const CAUSE_ACTOR: Readonly<Record<TransitionCause, EventActor>> = {
   owner_retry: 'owner',
   checks_exhausted: 'system',
   task_timeout: 'system',
+  start_failed: 'system',
   owner_cancelled: 'owner',
 };
 

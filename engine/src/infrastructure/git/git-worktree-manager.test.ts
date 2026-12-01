@@ -1,3 +1,4 @@
+import { NonRetryableStartError } from '../../application/errors.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -135,13 +136,15 @@ describe('GitWorktreeManager', () => {
     it('rejects a target repo outside the allow-list without cloning', async () => {
       await expect(
         managerWithTargetRepos().create('T-6', { owner: 'someone', name: 'else' }),
-      ).rejects.toThrow();
+      ).rejects.toBeInstanceOf(NonRetryableStartError);
       expect(existsSync(join(reposRoot, 'someone'))).toBe(false);
     });
 
     it('fails clearly when targetRepo is given but clone-on-demand is not configured', async () => {
-      await expect(manager().create('T-7', { owner: 'owner', name: 'target' })).rejects.toThrow(
-        /clone-on-demand is not configured/,
+      await expect(manager().create('T-7', { owner: 'owner', name: 'target' })).rejects.toSatisfy(
+        (error: unknown) =>
+          error instanceof NonRetryableStartError &&
+          /clone-on-demand is not configured/.test(error.message),
       );
     });
   });

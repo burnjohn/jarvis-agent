@@ -97,10 +97,12 @@ export class FakeWorktreeManager implements WorktreeManager {
   /** ADR-0018: every `createForPullRequest` call, in order. */
   readonly checkedOut: { taskId: string; prNumber: number }[] = [];
   private failure: Error | null = null;
+  private failuresLeft = 0;
 
-  /** The next `create` rejects with `error` (and nothing is created). */
-  failNext(error: Error): void {
+  /** The next `times` `create` calls reject with `error` (and nothing is created). */
+  failNext(error: Error, times = 1): void {
     this.failure = error;
+    this.failuresLeft = times;
   }
 
   async create(
@@ -109,7 +111,8 @@ export class FakeWorktreeManager implements WorktreeManager {
   ): Promise<Worktree> {
     if (this.failure !== null) {
       const error = this.failure;
-      this.failure = null;
+      this.failuresLeft -= 1;
+      if (this.failuresLeft <= 0) this.failure = null;
       throw error;
     }
     this.targetRepos.push(targetRepo ?? null);

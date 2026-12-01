@@ -1,4 +1,5 @@
-import { canStartRun, type Task } from '../../domain/index.js';
+import { canStartRun, canTransition, type Task } from '../../domain/index.js';
+import { NonRetryableStartError } from '../errors.js';
 import type { BodyOf } from '../conversation/message-bodies.js';
 import type { ThreadMessages } from '../conversation/thread-messages.js';
 import type { ConnectionChecks } from '../ports/connection-checks.js';
@@ -40,6 +41,8 @@ export class RunScheduler implements RunCoordinator {
   private readonly budgetNoticeDay = new Map<string, string>();
   /** Thread id -> the day it was last told the claude login has expired. */
   private readonly loginNoticeDay = new Map<string, string>();
+  /** Task id -> the last transient start error said in its thread; the same error is said once. */
+  private readonly startErrorSaid = new Map<string, string>();
   private readonly startRun: StartRun;
   private readonly notifiers: Notifiers;
   private tail: Promise<unknown> = Promise.resolve();
@@ -199,15 +202,8 @@ export class RunScheduler implements RunCoordinator {
   private async fill(): Promise<FillResult> {
     const { liveRuns, config } = this.deps;
     this.loginExpired();
-    for (const threadId of [...this.dispatcherPending]) {
-      if (liveRuns.dispatcherOf(threadId) !== undefined) continue;
-      if (this.loginExpired()) return 'login_expired';
-      if (!(await this.budgetLeft())) return 'budget_reached';
-      this.dispatcherPending.delete(threadId);
-      await this.attempt(threadId, null, () =>
-        this.startRun.dispatcher(threadId, (run) => this.runEnded(run)),
-      );
-    }
+    const dispatchers = await this.startDispatchers();
+    if (dispatchers !== 'idle') return dispatchers;
     while (liveRuns.workerCount() < config.current().limits.maxConcurrentWorkers) {
       const next = await this.nextStartable();
       if (next === null) break;
@@ -216,6 +212,20 @@ export class RunScheduler implements RunCoordinator {
       this.workerQueue.splice(this.positionOf(next.id), 1);
       await this.attempt(next.threadId, next.id, () =>
         this.startRun.worker(next.id, (run) => this.runEnded(run)),
+      );
+    }
+    // A worker that could not start hands its queued messages to the dispatcher; start that turn now.
+    return this.startDispatchers();
+  }
+
+  private async startDispatchers(): Promise<FillResult> {
+    for (const threadId of [...this.dispatcherPending]) {
+      if (this.deps.liveRuns.dispatcherOf(threadId) !== undefined) continue;
+      if (this.loginExpired()) return 'login_expired';
+      if (!(await this.budgetLeft())) return 'budget_reached';
+      this.dispatcherPending.delete(threadId);
+      await this.attempt(threadId, null, () =>
+        this.startRun.dispatcher(threadId, (run) => this.runEnded(run)),
       );
     }
     return 'idle';
@@ -245,10 +255,79 @@ export class RunScheduler implements RunCoordinator {
   ): Promise<void> {
     try {
       await start();
+      if (taskId !== null) this.startErrorSaid.delete(taskId);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       this.deps.notifiers.logger.error('could not start run', { threadId, taskId, error: reason });
+      if (taskId !== null && error instanceof NonRetryableStartError) {
+        await this.failTaskStart(taskId, error);
+        return;
+      }
+      // A transient error is told once per distinct text, so a retry loop cannot flood the thread.
+      const key = taskId ?? threadId;
+      if (this.startErrorSaid.get(key) === reason) return;
+      this.startErrorSaid.set(key, reason);
       await this.postSystem(threadId, taskId, `Could not start the run: ${reason}`);
+    }
+  }
+
+  /**
+   * A start no retry can fix (repository, clone, credential): the task stops here as `Failed`
+   * with the cause, which the owner's `Retry` leaves again. One message says what to fix, and
+   * what the owner wrote to the worker meanwhile goes to the dispatcher, since this worker
+   * cannot read it (DSP-10).
+   */
+  private async failTaskStart(taskId: string, error: NonRetryableStartError): Promise<void> {
+    this.startErrorSaid.delete(taskId);
+    let reroute = false;
+    try {
+      await transact(this.tx(), async (tx, outbox) => {
+        const task = await tx.tasks.get(taskId);
+        if (task === null) return;
+        const text = `Could not start the run: ${error.message}. Fix: ${error.fix}, then press Retry.`;
+        if (!canTransition(task, 'Failed')) {
+          await this.deps.messages.post(tx, outbox, {
+            threadId: task.threadId,
+            taskId,
+            kind: 'system',
+            body: { text },
+          });
+          return;
+        }
+        await this.deps.writer.move(tx, outbox, task, 'Failed', {
+          cause: 'start_failed',
+          reason: error.message,
+        });
+        await this.deps.messages.post(tx, outbox, {
+          threadId: task.threadId,
+          taskId,
+          kind: 'system',
+          body: { text },
+        });
+        const waiting = await tx.messages.queuedWorkerInput(taskId);
+        for (const message of waiting) {
+          await this.deps.messages.replace(tx, outbox, { ...message, taskId: null });
+        }
+        if (waiting.length > 0) {
+          await this.deps.messages.post(tx, outbox, {
+            threadId: task.threadId,
+            taskId: null,
+            kind: 'system',
+            body: { text: "The worker can't start, so your message went to Jarvis." },
+          });
+          reroute = true;
+        }
+      });
+    } catch (failure) {
+      this.deps.notifiers.logger.error('could not fail a task whose run cannot start', {
+        taskId,
+        error: failure instanceof Error ? failure.message : String(failure),
+      });
+      return;
+    }
+    if (reroute) {
+      const threadId = await this.threadOf(taskId);
+      if (threadId !== null) this.dispatcherPending.add(threadId);
     }
   }
 

@@ -43,3 +43,27 @@ export function groupSystem(items: FeedItem[]): FeedEntry[] {
   }
   return entries;
 }
+
+/** One system line, or a run of identical neighbours shown once: the latest message and how many there were. */
+export interface SystemRun {
+  message: MessageDto;
+  count: number;
+}
+
+/**
+ * Consecutive system lines with the same text become one entry with a count and the latest message,
+ * so a retry loop cannot flood the feed. Only neighbours merge; order is kept.
+ */
+export function collapseRepeats(messages: readonly MessageDto[]): SystemRun[] {
+  const runs: SystemRun[] = [];
+  for (const message of messages) {
+    const last = runs.at(-1);
+    if (last !== undefined && systemLineText(last.message) === systemLineText(message)) {
+      last.message = message;
+      last.count += 1;
+    } else {
+      runs.push({ message, count: 1 });
+    }
+  }
+  return runs;
+}

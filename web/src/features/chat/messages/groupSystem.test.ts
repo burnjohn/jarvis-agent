@@ -1,7 +1,7 @@
 import type { MessageDto } from '@jarvis/shared';
 import { describe, expect, it } from 'vitest';
 import type { FeedItem } from './groupRuns';
-import { groupSystem, isSystemLine, systemLineText } from './groupSystem';
+import { collapseRepeats, groupSystem, isSystemLine, systemLineText } from './groupSystem';
 
 const message = (id: string, kind: string, body: object = { text: id }): MessageDto =>
   ({
@@ -62,5 +62,34 @@ describe('groupSystem (GR-22)', () => {
         item(message('b', 'system')),
       ]),
     ).toEqual(['[a]', 'q', '[b]']);
+  });
+});
+
+describe('collapseRepeats', () => {
+  const at = (id: string, text: string, createdAt: string): MessageDto => ({
+    ...message(id, 'system', { text }),
+    createdAt,
+  });
+
+  it('merges identical neighbours into one entry with a count and the latest message', () => {
+    const runs = collapseRepeats([
+      at('a', 'Could not start the run: x', '2026-10-26T10:00:00.000Z'),
+      at('b', 'Could not start the run: x', '2026-10-26T10:01:00.000Z'),
+      at('c', 'Could not start the run: x', '2026-10-26T10:02:00.000Z'),
+    ]);
+    expect(runs.map((r) => [r.message.id, r.count])).toEqual([['c', 3]]);
+  });
+
+  it('keeps different lines and non-adjacent repeats apart', () => {
+    const runs = collapseRepeats([
+      at('a', 'same', '2026-10-26T10:00:00.000Z'),
+      at('b', 'other', '2026-10-26T10:01:00.000Z'),
+      at('c', 'same', '2026-10-26T10:02:00.000Z'),
+    ]);
+    expect(runs.map((r) => [r.message.id, r.count])).toEqual([
+      ['a', 1],
+      ['b', 1],
+      ['c', 1],
+    ]);
   });
 });

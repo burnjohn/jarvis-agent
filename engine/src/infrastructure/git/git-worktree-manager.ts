@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
+import { NonRetryableStartError } from '../../application/errors.js';
 import type { Worktree, WorktreeManager } from '../../application/ports/worktree-manager.js';
 import type { AllowedRepoResolver } from './allowed-repo-resolver.js';
+import { RepoNotAllowedError } from './allowed-repo-resolver.js';
 import { cloneOnDemand, type CloneOnDemandOptions } from './clone-on-demand.js';
 import { GitError, runGit } from './run-git.js';
 import type { RepoRef } from '../github/remote.js';
@@ -151,18 +153,37 @@ export class GitWorktreeManager implements WorktreeManager {
     if (targetRepo === null) return { repoPath, remote, baseBranch };
 
     if (this.options.targetRepos === undefined) {
-      throw new Error(
+      throw new NonRetryableStartError(
         `GitWorktreeManager: task targets "${targetRepo.owner}/${targetRepo.name}" but clone-on-demand is not configured`,
+        'set up clone-on-demand (GITHUB_TOKEN and the repos allowlist in the engine config)',
       );
     }
     const { resolver, reposRoot, token, cloneUrl } = this.options.targetRepos;
-    const ref = await resolver.resolve(`${targetRepo.owner}/${targetRepo.name}`);
+    const slug = `${targetRepo.owner}/${targetRepo.name}`;
+    let ref: RepoRef;
+    try {
+      ref = await resolver.resolve(slug);
+    } catch (error) {
+      if (!(error instanceof RepoNotAllowedError)) throw error;
+      throw new NonRetryableStartError(
+        `GitWorktreeManager: ${error.message}`,
+        `add "${slug}" to repos.allow in the engine config`,
+      );
+    }
     const cloneOptions: CloneOnDemandOptions = {
       reposRoot,
       token,
       ...(cloneUrl === undefined ? {} : { cloneUrl }),
     };
-    const clonedPath = await cloneOnDemand(ref, cloneOptions);
+    let clonedPath: string;
+    try {
+      clonedPath = await cloneOnDemand(ref, cloneOptions);
+    } catch (error) {
+      throw new NonRetryableStartError(
+        `GitWorktreeManager: could not clone "${slug}": ${error instanceof Error ? error.message : String(error)}`,
+        'check that GITHUB_TOKEN can read the repository and that it exists',
+      );
+    }
     return { repoPath: clonedPath, remote: 'origin', baseBranch };
   }
 

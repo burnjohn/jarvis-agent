@@ -1,5 +1,6 @@
 import { JarvisConfigSchema } from '@jarvis/shared';
 import { describe, expect, it } from 'vitest';
+import { NonRetryableStartError } from '../errors.js';
 import {
   buildTestApp,
   createTaskInNewThread,
@@ -396,5 +397,83 @@ describe('RunScheduler dispatcher turns (DSP-04)', () => {
     await a.postOwnerMessage.execute({ threadId: posted.threadId, text: 'two' });
 
     expect(a.runner.processes[1]?.spec.resumeSessionId).toBe('claude-d1');
+  });
+});
+
+describe('RunScheduler start failures', () => {
+  const seeded = async (a: TestApp) => {
+    const { task } = await a.seed.task({ stage: 'Context' });
+    return { taskId: task.id, thread: { id: task.threadId } };
+  };
+
+  const noClone = () =>
+    new NonRetryableStartError(
+      'task targets "o/r" but clone-on-demand is not configured',
+      'set up clone-on-demand',
+    );
+
+  it('fails the task once on a start no retry can fix, says what to fix and stops scheduling it', async () => {
+    const a = app();
+    a.worktrees.failNext(noClone(), 10);
+
+    const { taskId, thread } = await seeded(a);
+    await a.scheduler.requestWorkerRun(taskId, 'resume');
+    await a.scheduler.requestWorkerRun(taskId, 'resume');
+    await a.scheduler.resumeQueued();
+
+    expect(a.task(taskId).stage).toBe('Failed');
+    expect(a.task(taskId).reason).toContain('clone-on-demand is not configured');
+    expect(await a.scheduler.isQueued(taskId)).toBe(false);
+    expect(systemTexts(a, thread.id).filter((t) => t.startsWith('Could not start'))).toEqual([
+      'Could not start the run: task targets "o/r" but clone-on-demand is not configured. Fix: set up clone-on-demand, then press Retry.',
+    ]);
+    expect(a.runner.processes).toHaveLength(0);
+  });
+
+  it('starts again on the owner Retry once the cause is fixed', async () => {
+    const a = app();
+    a.worktrees.failNext(noClone());
+    const { taskId } = await seeded(a);
+    await a.scheduler.requestWorkerRun(taskId);
+    expect(a.task(taskId).stage).toBe('Failed');
+
+    await a.retryStage.execute(taskId);
+
+    expect(a.runner.processes.map((p) => p.spec.taskId)).toEqual([taskId]);
+    expect(a.task(taskId).stage).toBe('Context');
+  });
+
+  it('hands a message queued for the worker to the dispatcher when the worker cannot start', async () => {
+    const a = app();
+    a.worktrees.failNext(noClone());
+    const { task } = await a.seed.task({ stage: 'Context' });
+    const thread = { id: task.threadId };
+    const taskId = task.id;
+    await a.postOwnerMessage.execute({ threadId: thread.id, text: 'hello worker' });
+
+    expect(a.task(taskId).stage).toBe('Failed');
+    const queuedForWorker = a
+      .messagesOf(thread.id)
+      .filter((m) => m.kind === 'owner' && m.body.delivery === 'queued' && m.taskId === taskId);
+    expect(queuedForWorker).toHaveLength(0);
+    const sent = a.messagesOf(thread.id).find((m) => m.kind === 'owner');
+    expect(sent).toMatchObject({ taskId: null, body: { text: 'hello worker' } });
+    expect(a.runner.processes.map((p) => p.spec.role)).toEqual(['dispatcher']);
+    expect(systemTexts(a, thread.id)).toContain(
+      "The worker can't start, so your message went to Jarvis.",
+    );
+  });
+
+  it('says a transient start error once, not on every attempt', async () => {
+    const a = app();
+    a.worktrees.failNext(new Error('disk is busy'), 3);
+    const { thread, taskId } = await seeded(a);
+    await a.scheduler.requestWorkerRun(taskId, 'resume');
+    await a.scheduler.requestWorkerRun(taskId, 'resume');
+
+    expect(a.task(taskId).stage).not.toBe('Failed');
+    expect(
+      systemTexts(a, thread.id).filter((t) => t === 'Could not start the run: disk is busy'),
+    ).toHaveLength(1);
   });
 });

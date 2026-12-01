@@ -46,6 +46,24 @@ come from the CLI's `result.modelUsage`, and the usage report's "by model" group
 
 ## Recurring Errors & Fixes
 
+### 2026-12-01 — a start failure that retries forever and strands the owner's queued message
+
+Symptom: the same `Could not start the run: …` system line piles up in a thread, and an owner message to
+the task's worker stays `queued`.
+- Cause: `RunScheduler.attempt` drops a task from the queue when its start throws and leaves it in its
+  stage. Every later trigger (owner message via `deliverToWorker`, answer, engine restart via
+  `ResumeAfterRestart`, `Retry`) starts it again and fails the same way, posting a line each time. The
+  message was addressed to the worker (`taskId` set), which never started, so nothing took it.
+- Rule: an adapter throws `NonRetryableStartError(message, fix)` (`application/errors.ts`) for a failure
+  a retry cannot change: clone-on-demand not configured, repo not allowed, clone failed. They are
+  classified in `GitWorktreeManager.resolveSourceRepo`. Any other error is transient.
+- On `NonRetryableStartError`, `RunScheduler.failTaskStart` moves the task to `Failed` (cause
+  `start_failed`), posts one message with the fix, and sets queued worker messages to `taskId = null`
+  so a dispatcher turn takes them. `Failed` fits because `Blocked` only exits through a question card,
+  while `Retry` leaves `Failed`.
+- A transient error is posted once per distinct text per task (`startErrorSaid`).
+- New adapter failures that a retry can't fix must throw `NonRetryableStartError`, not a plain `Error`.
+
 ## Session Notes
 
 ## Open Questions
