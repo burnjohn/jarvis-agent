@@ -40,7 +40,11 @@ async function threadOfTask(api: APIRequestContext, taskId: string): Promise<str
 
 /** Makes sure one thread has a cancelled task, so the sidebar shows a `Settled` group. */
 async function seedSettledThread(): Promise<void> {
-  const api = await playwrightRequest.newContext({ baseURL: BASE_URL });
+  const api = await playwrightRequest.newContext({
+    baseURL: BASE_URL,
+    // The engine refuses a mutating owner request without it (ADR-0028), as the web client sends it.
+    extraHTTPHeaders: { 'X-Jarvis-Owner': '1' },
+  });
   try {
     const isSettled = (thread: ThreadRow) => thread.stage === 'Cancelled';
     if ((await listThreads(api)).some(isSettled)) return;
@@ -126,7 +130,11 @@ test.describe('Graphite', () => {
 
   test.beforeAll(async () => {
     await seedSettledThread();
-    const api = await playwrightRequest.newContext({ baseURL: BASE_URL });
+    const api = await playwrightRequest.newContext({
+      baseURL: BASE_URL,
+      // The engine refuses a mutating owner request without it (ADR-0028), as the web client sends it.
+      extraHTTPHeaders: { 'X-Jarvis-Owner': '1' },
+    });
     try {
       threadId = await threadOfTask(api, 'T-1');
     } finally {
@@ -210,7 +218,7 @@ test.describe('Graphite', () => {
   test.describe('task panel (GR-2, GR-3)', () => {
     const toggle = (page: Page) => page.getByRole('button', { name: 'Task panel' });
     // The panel has no title bar (GR-22): its first card heading marks it as rendered.
-    const panel = (page: Page) => page.getByRole('heading', { name: 'Facts' });
+    const panel = (page: Page) => page.getByRole('heading', { name: 'Facts', exact: true });
 
     test('the toggle hides the panel and the choice survives a reload', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });

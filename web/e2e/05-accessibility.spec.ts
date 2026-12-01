@@ -10,7 +10,11 @@ async function seriousViolations(page: Page) {
 
 const PAGES = [
   { name: 'Chat', path: '/chat', ready: (p: Page) => p.getByRole('textbox', { name: 'Message' }) },
-  { name: 'Tasks', path: '/tasks', ready: (p: Page) => p.getByRole('link', { name: 'T-1' }) },
+  {
+    name: 'Tasks',
+    path: '/tasks',
+    ready: (p: Page) => p.getByRole('link', { name: 'T-1', exact: true }),
+  },
   {
     name: 'Task detail',
     path: '/tasks/T-1',
