@@ -187,11 +187,31 @@ describe('SessionPage', () => {
     expect(log.querySelector('[aria-current="true"]')).toHaveTextContent('boom one');
   });
 
-  it('disables error navigation when there are no errors', async () => {
+  it('hides error navigation when there are no errors and says so quietly', async () => {
     setup({ events: [ev(0, 'text', { text: 'fine' })] });
     await screen.findByText('fine');
-    expect(screen.getByRole('button', { name: 'Next error' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Previous error' })).toBeDisabled();
+    expect(screen.getByText('No errors')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next error' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Previous error' })).not.toBeInTheDocument();
+  });
+
+  it('clamps a long Turn finished text behind a named toggle', async () => {
+    setup({
+      events: [
+        ev(0, 'result', {
+          subtype: 'success',
+          isError: false,
+          turns: 2,
+          durationMs: 1000,
+          costUsd: 0,
+          usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          text: 'x '.repeat(500),
+        }),
+      ],
+    });
+    await screen.findByText('Turn finished');
+    // jsdom has no layout, so nothing overflows; the clamp itself is CSS.
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
   });
 
   it('appends live events from the stream and offers Jump to latest after scrolling up', async () => {

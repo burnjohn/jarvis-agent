@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RunEvent } from '@jarvis/shared';
 import { EmptyState } from '../../components/EmptyState';
+import { Icon } from '../../components/Icon';
 import { EventRow } from './EventRow';
 import { buildTimeline, filterTimeline, FILTERS, type EventFilter } from './timeline';
 import styles from './EventStream.module.css';
@@ -109,39 +110,47 @@ function StreamBody({ events, live }: Omit<EventStreamProps, 'runId'>) {
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          aria-label="Search events"
-          placeholder="Search events"
-          className={styles.search}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setCurrentKey(null);
-          }}
-        />
-        <div className={styles.errors} role="group" aria-label="Error navigation">
-          <button
-            type="button"
-            className={styles.filter}
-            disabled={errorKeys.length === 0}
-            onClick={() => goToError(-1)}
-          >
-            Previous error
-          </button>
-          <button
-            type="button"
-            className={styles.filter}
-            disabled={errorKeys.length === 0}
-            onClick={() => goToError(1)}
-          >
-            Next error
-          </button>
-          <span className={styles.muted}>
-            {errorKeys.length === 0
-              ? 'No errors'
-              : `${errorPosition === -1 ? '' : `${errorPosition + 1} of `}${errorKeys.length} ${errorKeys.length === 1 ? 'error' : 'errors'}`}
-          </span>
+        <div className={styles.tools}>
+          <input
+            type="search"
+            aria-label="Search events"
+            placeholder="Search events"
+            className={styles.search}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setCurrentKey(null);
+            }}
+          />
+          <div className={styles.errors} role="group" aria-label="Error navigation">
+            {errorKeys.length === 0 ? (
+              <span className={styles.muted}>No errors</span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Previous error"
+                  title="Previous error"
+                  onClick={() => goToError(-1)}
+                >
+                  <Icon name="chevronUp" size="sm" />
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Next error"
+                  title="Next error"
+                  onClick={() => goToError(1)}
+                >
+                  <Icon name="chevronDown" size="sm" />
+                </button>
+                <span className={styles.muted}>
+                  {`${errorPosition === -1 ? '' : `${errorPosition + 1} of `}${errorKeys.length} ${errorKeys.length === 1 ? 'error' : 'errors'}`}
+                </span>
+              </>
+            )}
+          </div>
         </div>
       </div>
 

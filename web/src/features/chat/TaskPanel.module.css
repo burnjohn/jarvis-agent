@@ -1,4 +1,4 @@
-/* The task panel (GR-13): cards in the shell's 300 px column, or an overlay below 1100 px (GR-3). */
+/* The task panel (GR-13, GR-25): flat sections, headings with a hairline between, in the shell's 300 px column or an overlay below 1100 px (GR-3). */
 .panel {
   position: relative;
   display: flex;
@@ -8,18 +8,10 @@
   min-width: 0;
 }
 
-/* The top strip lines up with the main header: same height, same hairline. */
-.panel::before {
-  flex: none;
-  height: var(--header-height);
-  border-bottom: 1px solid var(--color-line);
-  content: '';
-}
-
 /* No title bar (GR-22): the panel is named by its landmark. The close button is only for the overlay. */
 .close {
   position: absolute;
-  inset-block-start: calc((var(--header-height) - 1.75rem) / 2);
+  inset-block-start: var(--space-3);
   inset-inline-end: var(--space-3);
   z-index: 1;
   display: none;
@@ -43,9 +35,14 @@
   outline-offset: 2px;
 }
 
+/* The overlay has a close button: the content clears it. */
 @media (max-width: 1099px) {
   .close {
     display: inline-grid;
+  }
+
+  .scroll {
+    padding-top: calc(var(--space-4) + 1.75rem);
   }
 }
 
@@ -53,21 +50,26 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
 
+/* A section: a heading and its content; a hairline and spacing separate it from the next. */
 .card {
   flex: none;
   min-width: 0;
-  padding: var(--space-4);
-  background: var(--surface-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.card:first-child {
+  padding-top: 0;
+}
+
+.card:last-child {
+  border-bottom: 0;
 }
 
 .title {

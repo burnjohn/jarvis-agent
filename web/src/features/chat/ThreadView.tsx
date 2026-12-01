@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { ThreadDetailDto } from '@jarvis/shared';
 import {
   useCanMutate,
@@ -21,6 +21,43 @@ import { TaskPanel } from './TaskPanel';
 import { ThreadHeader } from './ThreadHeader';
 import { isTerminalStage } from './threadFilters';
 import styles from './ThreadView.module.css';
+
+/**
+ * GR-27: the action cards (decision, question, permission) that wait for the owner and are not in view.
+ * Returns the first of them, or null; without IntersectionObserver nothing is reported.
+ */
+function useOffscreenActionCard(feed: RefObject<HTMLDivElement | null>, watch: unknown) {
+  const [target, setTarget] = useState<{ card: HTMLElement; below: boolean } | null>(null);
+  useEffect(() => {
+    const root = feed.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return undefined;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-action-card]'));
+    const visible = new Map<HTMLElement, boolean>(cards.map((card) => [card, true]));
+    const below = new Map<HTMLElement, boolean>();
+    const update = () => {
+      const hidden = cards.filter(
+        (card) => visible.get(card) === false && card.closest('[hidden]') === null,
+      );
+      const first = hidden[0];
+      setTarget(first ? { card: first, below: below.get(first) ?? false } : null);
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const card = entry.target as HTMLElement;
+          visible.set(card, entry.isIntersecting);
+          below.set(card, entry.boundingClientRect.top > (entry.rootBounds?.top ?? 0));
+        }
+        update();
+      },
+      { root },
+    );
+    for (const card of cards) observer.observe(card);
+    update();
+    return () => observer.disconnect();
+  }, [feed, watch]);
+  return target;
+}
 
 interface FailedSend {
   id: number;
@@ -89,6 +126,19 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
     if (element) element.scrollTop = element.scrollHeight;
   }, [lastMessage, failed.length, thread.dispatcherBusy, thread.activeRun?.runId]);
 
+  const offscreen = useOffscreenActionCard(feed, thread.messages);
+  const offscreenCard = offscreen?.card ?? null;
+  const cardBelow = offscreen?.below ?? false;
+  const jumpToCard = () => {
+    if (!offscreenCard) return;
+    offscreenCard.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    offscreenCard
+      .querySelector<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), textarea:not(:disabled)',
+      )
+      ?.focus({ preventScroll: true });
+  };
+
   const cancelled = thread.stage === 'Cancelled';
   const paused = overview.data?.usage.paused ?? false;
   const feedItems = groupSystem(groupRuns(thread.messages, dispatcher.data?.runs ?? []));
@@ -151,6 +201,13 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
           {thread.activeRun ? <ActiveRunRow run={thread.activeRun} /> : null}
         </div>
       </div>
+      {offscreenCard ? (
+        <div className={styles.pillSlot}>
+          <button type="button" className={styles.pill} onClick={jumpToCard}>
+            <span aria-hidden="true">{cardBelow ? '↓' : '↑'} </span>Waiting for your answer
+          </button>
+        </div>
+      ) : null}
       <Composer
         value={draft}
         onValueChange={setDraft}

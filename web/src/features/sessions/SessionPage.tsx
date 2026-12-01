@@ -82,6 +82,28 @@ function SessionView({ session }: { session: SessionDto }) {
             <dt>Runs</dt>
             <dd>{session.runs.length}</dd>
           </div>
+          {run ? (
+            <div>
+              <dt>
+                <label htmlFor="session-run">Run</label>
+              </dt>
+              <dd>
+                <select
+                  id="session-run"
+                  className={styles.runSelect}
+                  value={run.id}
+                  onChange={(event) => setParams({ run: event.target.value }, { replace: true })}
+                >
+                  {session.runs.map((item, index) => (
+                    <option key={item.id} value={item.id}>
+                      Run {index + 1} · {item.status}
+                      {item.stage ? ` · ${item.stage}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </header>
 
@@ -99,22 +121,6 @@ function SessionView({ session }: { session: SessionDto }) {
       ) : (
         <>
           <RunNotices run={run} session={session} />
-          <div className={styles.runBar}>
-            <label className={styles.runLabel}>
-              Run
-              <select
-                value={run.id}
-                onChange={(event) => setParams({ run: event.target.value }, { replace: true })}
-              >
-                {session.runs.map((item, index) => (
-                  <option key={item.id} value={item.id}>
-                    Run {index + 1} · {item.status}
-                    {item.stage ? ` · ${item.stage}` : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
           <RunSummary run={run} />
           {events.isPending ? (
             <Loading label="Loading events…" />
@@ -164,7 +170,7 @@ function RunSummary({ run }: { run: RunDto }) {
   const ended = run.endedAt ? Date.parse(run.endedAt) - Date.parse(run.startedAt) : null;
   return (
     <section aria-label="Run summary" className={styles.summary}>
-      <dl className={styles.facts}>
+      <dl className={styles.metrics}>
         <div>
           <dt>Input tokens</dt>
           <dd>{num(run.usage.input)}</dd>

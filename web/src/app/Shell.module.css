@@ -1,114 +1,61 @@
 /*
- * The page around the framed window (GR-1, GR-21): a 16 px margin (8 px below 720 px) that carries the
- * dot grid and the aurora too, so the window sits in a lit room and not in a black void. Static and
- * decorative; the window has its own animated layers (GR-17).
+ * The app fills the viewport edge to edge (GR-24): no page margin, window frame, radius or shadow. The
+ * columns are opaque surfaces separated by one hairline.
  */
-.page {
-  position: relative;
-  height: 100%;
-  padding: var(--space-4);
-  overflow: hidden;
-  background-color: var(--color-page);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  isolation: isolate;
-}
-
-.page::before {
-  position: absolute;
-  inset: -10%;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(34% 38% at 22% 14%, var(--aurora-1), transparent 70%),
-    radial-gradient(30% 36% at 82% 86%, var(--aurora-2), transparent 70%),
-    radial-gradient(26% 30% at 62% 34%, var(--aurora-3), transparent 70%),
-    radial-gradient(30% 34% at 40% 78%, var(--aurora-4), transparent 70%);
-  filter: blur(48px) saturate(1.15);
-  content: '';
-}
-
 .window {
-  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: var(--color-window);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-window);
-  box-shadow: var(--shadow-window);
-  isolation: isolate;
-}
-
-/* Aurora: four colours, drifting. Only transform animates; the blur is static. Decorative. */
-.window::before {
-  position: absolute;
-  inset: -25%;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(34% 38% at 22% 14%, var(--aurora-1), transparent 70%),
-    radial-gradient(30% 36% at 82% 86%, var(--aurora-2), transparent 70%),
-    radial-gradient(26% 30% at 62% 34%, var(--aurora-3), transparent 70%),
-    radial-gradient(30% 34% at 40% 78%, var(--aurora-4), transparent 70%);
-  filter: blur(48px) saturate(1.15);
-  animation: aurora 22s ease-in-out infinite alternate;
-  content: '';
-}
-
-/* Dot grid, 22 px, fading from the top left. */
-.window::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  mask-image: var(--dot-mask);
-  animation: twinkle 9s ease-in-out infinite alternate;
-  content: '';
-}
-
-@keyframes aurora {
-  from {
-    transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1);
-  }
-
-  to {
-    transform: translate3d(3%, 3%, 0) rotate(8deg) scale(1.08);
-  }
-}
-
-@keyframes twinkle {
-  from {
-    opacity: 0.7;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .window::before,
-  .window::after {
-    animation: none;
-  }
+  background: var(--color-main);
 }
 
 .column {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--color-window);
+  isolation: isolate;
+  background: var(--color-main);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .column {
-    background: var(--color-main);
+/*
+ * Depth only in the chat (GR-26): a soft gradient with a very slow glow behind the feed. The feed
+ * components stay transparent over it; it carries no information. Other routes use the plain surface.
+ * Only transform animates; reduced motion stops it.
+ */
+.column[data-chat] {
+  background: var(--chat-bg);
+}
+
+.column[data-chat]::before {
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 38% at 24% 12%, var(--chat-glow-1), transparent 70%),
+    radial-gradient(30% 36% at 80% 30%, var(--chat-glow-2), transparent 70%),
+    radial-gradient(34% 34% at 50% 88%, var(--chat-glow-3), transparent 70%);
+  animation: glow 40s ease-in-out infinite alternate;
+  content: '';
+}
+
+@keyframes glow {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column[data-chat]::before {
+    animation: none;
   }
 }
 
@@ -119,7 +66,7 @@
   overflow: auto;
 }
 
-/* Empty it takes no space. Slice 5 fills it with the 300 px task panel. */
+/* Empty it takes no space. The task panel renders into it: 300 px, a flat opaque pane (GR-25). */
 .panelSlot {
   min-height: 0;
   background: var(--color-window);
@@ -130,18 +77,11 @@
   display: none;
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .panelSlot {
-    background: var(--color-pane);
-    backdrop-filter: blur(18px) saturate(1.2);
-  }
-}
-
 .panelSlot:not(:empty) {
   width: 300px;
 }
 
-/* Below 1100 px the panel is an overlay on the right edge of the window (GR-3). */
+/* Below 1100 px the panel is an overlay on the right edge (GR-3). */
 @media (max-width: 1099px) {
   .panelSlot:not(:empty) {
     position: absolute;
@@ -149,16 +89,12 @@
     inset-inline-end: 0;
     z-index: 20;
     width: min(300px, 100%);
-    box-shadow: var(--shadow-window);
+    box-shadow: var(--shadow-dialog);
   }
 }
 
 /* Below 720 px the sidebar stacks above the main column (GR-3). */
 @media (max-width: 719px) {
-  .page {
-    padding: var(--space-2);
-  }
-
   .window {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);

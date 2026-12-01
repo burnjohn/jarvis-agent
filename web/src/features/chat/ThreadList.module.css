@@ -45,6 +45,7 @@
   background: var(--surface-hover);
   border: 0;
   border-radius: var(--radius-control);
+  box-shadow: none;
   transition: background-color var(--duration-base) var(--ease-out);
 }
 
@@ -123,7 +124,7 @@
   color: var(--color-text-strong);
   font-weight: var(--font-weight-semibold);
   background: var(--surface-selected);
-  box-shadow: var(--shadow-selected);
+  border-color: transparent;
 }
 
 .activeFilter {
@@ -234,7 +235,7 @@
   padding: var(--space-3);
   color: var(--color-text-1);
   text-decoration: none;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
   transition: background-color var(--duration-base) var(--ease-out);
 }
 
@@ -245,7 +246,6 @@
 
 .row[aria-current='page'] {
   background: var(--surface-selected);
-  box-shadow: var(--shadow-selected);
 }
 
 .line1,

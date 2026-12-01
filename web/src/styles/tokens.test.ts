@@ -9,7 +9,7 @@ function tokensOf(selectorStart: string): Set<string> {
   return new Set([...body.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]!));
 }
 
-const COLOUR_GROUPS = /^--(color|surface|stage|tint|repo|aurora|shadow|glow|dot)/;
+const COLOUR_GROUPS = /^--(color|surface|stage|tint|repo|chat|shadow|glow)/;
 
 describe('tokens.css', () => {
   const dark = tokensOf("\n:root,\n[data-theme='dark']");
@@ -22,16 +22,14 @@ describe('tokens.css', () => {
     expect([...light].filter((t) => !dark.has(t))).toEqual([]);
   });
 
-  it('has the depth, dot, aurora and repo-badge tokens', () => {
+  it('has the depth, chat-background and repo-badge tokens', () => {
     for (const t of [
-      '--shadow-window',
       '--shadow-card',
       '--shadow-input',
       '--shadow-selected',
-      '--dot',
-      '--dot-mask',
-      '--aurora-1',
-      '--aurora-4',
+      '--chat-bg',
+      '--chat-glow-1',
+      '--chat-glow-3',
       '--repo-1-bg',
       '--repo-6-fg',
     ]) {

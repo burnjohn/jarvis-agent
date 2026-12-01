@@ -24,10 +24,8 @@
 .card {
   min-width: 0;
   padding: var(--space-4);
-  background: var(--surface-card);
-  border: 1px solid var(--color-line);
+  background: var(--surface-hover);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
 }
 
 .card {
@@ -45,7 +43,7 @@
 /* The one tile that asks for the owner: the waiting tint and line; the label says it in words. */
 .kpiWaiting {
   background: var(--surface-card-warn);
-  border-color: var(--color-line-warn);
+  border: 1px solid var(--color-line-warn);
 }
 
 @media (min-width: 72rem) {
@@ -148,10 +146,7 @@
 
 .tableWrap {
   overflow-x: auto;
-  background: var(--surface-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-block: 1px solid var(--color-line);
 }
 
 .table {
@@ -165,7 +160,6 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  background: var(--surface-hover);
 }
 
 .table tr:last-child td {
@@ -213,15 +207,12 @@
   background: var(--surface-chip);
 }
 
-/* The event feed: one card, mono for the type and the task ID, aligned in columns. */
+/* The event feed: one hairline list, mono for the type and the task ID, aligned in columns. */
 .log {
   margin: 0;
   padding: 0;
   list-style: none;
-  background: var(--surface-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-block-start: 1px solid var(--color-line);
 }
 
 .log li {

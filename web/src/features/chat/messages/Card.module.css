@@ -1,4 +1,4 @@
-/* Cards in the thread (GR-9..11). Raised with the card tokens; one layer, no cards inside cards. */
+/* Cards in the thread (GR-27). Light by default: a soft tint, no border, no shadow. Only .waiting is loud. */
 .card {
   display: flex;
   flex-direction: column;
@@ -6,10 +6,8 @@
   box-sizing: border-box;
   width: 100%;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-card);
-  border: 1px solid var(--color-line);
+  background: var(--surface-hover);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
 }
 
 /* The status card takes focus when the thread menu's Status is chosen. */
@@ -20,13 +18,50 @@
 
 .inactive {
   background: none;
-  box-shadow: none;
+  padding-inline: 0;
 }
 
-/* A card that waits for the owner (GR-11): an amber border and tint; the stage line says why in words. */
+/*
+ * A card that waits for the owner (GR-27): the one loud element in the feed. A stronger wait tint over the
+ * card surface, a solid wait edge (thick on the start side), a soft wait glow and a label row with an icon.
+ * Its one filled action takes the wait colour. The tint and glow strengths are local; the light theme is softer.
+ */
 .waiting {
-  background: var(--surface-card-warn);
-  border-color: var(--color-line-warn);
+  --wait-tint-top: color-mix(in srgb, var(--color-wait) 26%, transparent);
+  --wait-tint-bottom: color-mix(in srgb, var(--color-wait) 10%, transparent);
+  --wait-glow: 0 0 28px color-mix(in srgb, var(--color-wait) 30%, transparent);
+  --wait-glow-peak: 0 0 36px color-mix(in srgb, var(--color-wait) 55%, transparent);
+
+  background:
+    linear-gradient(180deg, var(--wait-tint-top), var(--wait-tint-bottom)), var(--surface-card);
+  border: 1px solid var(--color-wait);
+  border-inline-start-width: var(--space-1);
+  box-shadow: var(--wait-glow);
+  animation: arrive 1.2s var(--ease-out) 1;
+}
+
+:global([data-theme='light']) .waiting {
+  --wait-tint-top: color-mix(in srgb, var(--color-wait) 16%, transparent);
+  --wait-tint-bottom: color-mix(in srgb, var(--color-wait) 6%, transparent);
+  --wait-glow: 0 4px 24px color-mix(in srgb, var(--color-wait) 22%, transparent);
+  --wait-glow-peak: 0 4px 32px color-mix(in srgb, var(--color-wait) 45%, transparent);
+}
+
+/* One gentle pulse when the card first appears: shadow only. */
+@keyframes arrive {
+  35% {
+    box-shadow: var(--wait-glow-peak);
+  }
+
+  to {
+    box-shadow: var(--wait-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting {
+    animation: none;
+  }
 }
 
 .stageLine {
@@ -35,11 +70,14 @@
   gap: var(--space-1) var(--space-2);
   align-items: center;
   margin: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
 .stageLine strong {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
   font-weight: var(--font-weight-semibold);
   color: var(--color-wait);
 }
@@ -115,13 +153,41 @@
   background: var(--surface-hover);
 }
 
-/* The one filled action of a card: the theme inverted. */
+/* The one filled action of a card: the theme inverted; on a waiting card it is filled with the wait colour. */
 .primary,
 .primary:hover:not(:disabled) {
   color: var(--color-on-primary);
   background: var(--surface-primary);
   border-color: transparent;
   box-shadow: var(--shadow-button);
+}
+
+.waiting .primary,
+.waiting .primary:hover:not(:disabled) {
+  color: var(--color-on-primary);
+  background: var(--color-wait);
+  box-shadow: none;
+}
+
+.waiting .primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-wait) 85%, var(--color-text-strong));
+}
+
+/* Waiting for input: a wait-coloured outline at reduced strength, so it reads as intended, not dead. */
+.waiting .primary:disabled {
+  color: var(--color-wait);
+  background: transparent;
+  border: 1px solid var(--color-wait);
+  opacity: 0.6;
+}
+
+.waiting .button[data-variant='outline'] {
+  border-color: color-mix(in srgb, var(--color-wait) 45%, transparent);
+}
+
+.waiting .button[data-variant='outline']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-wait) 16%, transparent);
+  border-color: var(--color-wait);
 }
 
 .button:focus-visible,
@@ -160,8 +226,7 @@
   padding: var(--space-2);
   margin-top: var(--space-1);
   overflow-y: auto;
-  background: var(--surface-input);
-  border: 1px solid var(--color-line);
+  background: var(--surface-hover);
   border-radius: var(--radius-control);
   max-block-size: 24rem;
 }
@@ -214,14 +279,12 @@
   max-width: 80%;
   padding: var(--space-3) var(--space-4);
   color: var(--color-text-1);
-  background: var(--surface-bubble);
-  border: 1px solid var(--color-line);
+  background: var(--surface-hover);
   border-radius: var(--radius-window);
-  box-shadow: var(--shadow-selected);
 }
 
 .failed {
-  border-color: var(--color-bad);
+  outline: 1px solid var(--color-bad);
 }
 
 .mark {

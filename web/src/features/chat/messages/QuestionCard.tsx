@@ -30,9 +30,10 @@ export function QuestionCard({ message, cancelled, stage }: CardProps<'question'
   return (
     <article
       className={`${styles.card} ${inactive ? styles.inactive : styles.waiting}`}
+      data-action-card={inactive ? undefined : ''}
       aria-label={`Question for ${message.body.taskId}`}
     >
-      {inactive ? null : <WaitingLine stage={stage} at={message.createdAt} />}
+      {inactive ? null : <WaitingLine kind="answer" stage={stage} at={message.createdAt} />}
       <h2 className={styles.heading}>Question · {message.body.taskId}</h2>
       <Markdown>{message.body.question}</Markdown>
       {answeredText !== null ? <p className={styles.text}>{answeredText}</p> : null}

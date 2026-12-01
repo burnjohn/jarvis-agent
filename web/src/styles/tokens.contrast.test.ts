@@ -80,6 +80,29 @@ describe.each(['dark', 'light'] as const)('tokens contrast, %s theme (GR-19)', (
     },
   );
 
+  // GR-26: the chat background is the brightest ground in the app: its lightest gradient stop with all
+  // three glows stacked on top (worst case) must keep text >= 4.5:1.
+  it.each(['--color-text-1', '--color-text-muted', '--color-text-faint'])(
+    '%s is >= 4.5:1 on the chat background at its brightest point',
+    (token) => {
+      const stops = [...(t.get('--chat-bg') ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((m) =>
+        hex(m[0], m[0]),
+      );
+      const base = stops.sort((a, b) => luminance(b) - luminance(a))[0]!;
+      const worst = ['--chat-glow-1', '--chat-glow-2', '--chat-glow-3'].reduce((under, glow) => {
+        const m = /rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/.exec(t.get(glow) ?? '');
+        if (!m) throw new Error(`${glow} is not an rgb(r g b / a) value`);
+        const a = Number(m[4]);
+        return [1, 2, 3].map((i) => Number(m[i]) * a + under[i - 1]! * (1 - a)) as [
+          number,
+          number,
+          number,
+        ];
+      }, base);
+      expect(ratio(get(token), worst)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it('input text is >= 4.5:1 on the input surface', () => {
     expect(ratio(get('--color-text-1'), get('--surface-input'))).toBeGreaterThanOrEqual(4.5);
   });

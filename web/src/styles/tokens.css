@@ -51,18 +51,23 @@
   --stage-cancelled: #9da0b5;
   --stage-cancelled-bg: var(--tint-idle);
 
-  /* Graphite: ground */
-  --color-page: #080913;
-  --color-window: #0a0b14;
-  --color-pane: rgb(11 12 22 / 0.62);
-  --color-main: rgb(9 10 19 / 0.28);
+  /* Graphite: ground. Edge to edge (GR-24): the page, the main column and the side panes are opaque. */
+  --color-page: #0a0b13;
+  --color-window: #0d0e18;
+  --color-main: #0a0b13;
+
+  /* Graphite: the chat background (GR-26), the only depth in the app */
+  --chat-bg: linear-gradient(180deg, #0e1020 0%, #0a0b15 55%, #0a0b13 100%);
+  --chat-glow-1: rgb(99 102 241 / 0.16);
+  --chat-glow-2: rgb(139 92 246 / 0.12);
+  --chat-glow-3: rgb(56 189 248 / 0.07);
 
   /* Graphite: surfaces */
   --surface-card: linear-gradient(180deg, rgb(23 25 41 / 0.92), rgb(16 17 29 / 0.92));
   --surface-card-warn: linear-gradient(180deg, rgb(36 28 26 / 0.92), rgb(24 20 22 / 0.92));
   --surface-input: linear-gradient(180deg, #191b2c, #11121f);
   --surface-hover: rgb(255 255 255 / 0.04);
-  --surface-selected: linear-gradient(180deg, rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.05));
+  --surface-selected: rgb(255 255 255 / 0.07);
   --surface-chip: rgb(255 255 255 / 0.06);
   --surface-bubble: linear-gradient(180deg, #252840, #1c1e33);
 
@@ -93,27 +98,17 @@
   --color-bar: #ededef;
 
   /* Graphite: depth */
-  --shadow-window:
-    0 40px 100px -30px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.6),
-    inset 0 1px 0 rgb(255 255 255 / 0.05);
   --shadow-card:
     inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 30px -14px rgb(0 0 0 / 0.75),
     0 1px 2px rgb(0 0 0 / 0.5);
   --shadow-input:
     inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 48px -16px rgb(0 0 0 / 0.85),
     0 0 0 1px rgb(0 0 0 / 0.4);
-  --shadow-selected: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 8px -2px rgb(0 0 0 / 0.6);
+  --shadow-selected: none;
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 12px -4px rgb(255 255 255 / 0.25);
   --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-line-2);
   --glow-live: 0 0 0 3px rgb(122 162 255 / 0.14);
 
-  /* Graphite: effects (dot grid and aurora; decorative) */
-  --dot: rgb(190 196 255 / 0.16);
-  --dot-mask: radial-gradient(60% 55% at 38% 22%, #000 0%, rgb(0 0 0 / 0.35) 55%, transparent 80%);
-  --aurora-1: rgb(99 102 241 / 0.3);
-  --aurora-2: rgb(192 72 160 / 0.22);
-  --aurora-3: rgb(56 189 248 / 0.13);
-  --aurora-4: rgb(139 92 246 / 0.2);
 
   /* Graphite: repo badges, picked by a stable hash of the repo name */
   --repo-1-bg: #1c2a4d;
@@ -144,7 +139,7 @@
   --page-pad: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
   --radius-control: 8px;
   --radius-card: 12px;
-  --radius-window: 14px;
+  --radius-window: 14px; /* the composer; the app itself has no window frame (GR-24) */
   --radius-pill: 999px;
 
   /* motion */
@@ -219,17 +214,22 @@
   --stage-cancelled-bg: var(--tint-idle);
 
   /* Graphite: ground */
-  --color-page: #e7e7ea;
-  --color-window: #f6f6f7;
-  --color-pane: rgb(250 250 252 / 0.66);
-  --color-main: rgb(255 255 255 / 0.35);
+  --color-page: #fcfcfd;
+  --color-window: #f5f5f7;
+  --color-main: #fcfcfd;
+
+  /* Graphite: the chat background (GR-26) */
+  --chat-bg: linear-gradient(180deg, #f1f2fb 0%, #f7f7fb 55%, #fcfcfd 100%);
+  --chat-glow-1: rgb(99 102 241 / 0.1);
+  --chat-glow-2: rgb(167 139 250 / 0.09);
+  --chat-glow-3: rgb(56 189 248 / 0.07);
 
   /* Graphite: surfaces */
   --surface-card: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(250 250 252 / 0.94));
   --surface-card-warn: linear-gradient(180deg, #fffaf1, #fff6e8);
   --surface-input: linear-gradient(180deg, #ffffff, #fcfcfd);
   --surface-hover: rgb(16 16 40 / 0.045);
-  --surface-selected: linear-gradient(180deg, #ffffff, #f3f3f7);
+  --surface-selected: rgb(16 16 40 / 0.07);
   --surface-chip: rgb(16 16 40 / 0.055);
   --surface-bubble: linear-gradient(180deg, #f4f4f6, #ececef);
 
@@ -260,23 +260,13 @@
   --color-bar: #141417;
 
   /* Graphite: depth */
-  --shadow-window:
-    0 1px 2px rgb(16 16 20 / 0.06), 0 30px 80px -30px rgb(16 16 20 / 0.35),
-    0 0 0 1px rgb(16 16 20 / 0.05);
   --shadow-card: 0 1px 2px rgb(16 16 20 / 0.05), 0 8px 24px -12px rgb(16 16 20 / 0.16);
   --shadow-input: 0 1px 2px rgb(16 16 20 / 0.06), 0 16px 40px -16px rgb(16 16 20 / 0.22);
-  --shadow-selected: 0 1px 2px rgb(16 16 20 / 0.08), 0 0 0 1px rgb(16 16 20 / 0.06);
+  --shadow-selected: none;
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 4px 12px -4px rgb(16 16 20 / 0.45);
   --shadow-dialog: 0 24px 64px rgb(15 23 42 / 0.25), 0 0 0 1px var(--color-line-2);
   --glow-live: 0 0 0 3px rgb(42 91 215 / 0.12);
 
-  /* Graphite: effects */
-  --dot: rgb(40 44 90 / 0.16);
-  --dot-mask: radial-gradient(60% 55% at 38% 22%, #000 0%, rgb(0 0 0 / 0.35) 55%, transparent 80%);
-  --aurora-1: rgb(99 102 241 / 0.16);
-  --aurora-2: rgb(236 110 180 / 0.13);
-  --aurora-3: rgb(56 189 248 / 0.13);
-  --aurora-4: rgb(167 139 250 / 0.14);
 
   /* Graphite: repo badges */
   --repo-1-bg: #dbe6ff;

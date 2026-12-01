@@ -18,7 +18,6 @@ export function WorkedFold({ durationMs, children }: { durationMs: number; child
       >
         Worked for {formatDuration(durationMs)}
         <Icon name="chevronRight" size="sm" className={open ? styles.open : undefined} />
-        <span className={styles.line} aria-hidden="true" />
       </button>
       <div id={id} className={styles.body} hidden={!open}>
         {children}

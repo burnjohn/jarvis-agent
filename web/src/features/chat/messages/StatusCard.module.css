@@ -1,4 +1,4 @@
-/* The status block (GR-10): icon, stage, sub-line, elapsed; a 7-segment bar; checklist; footer. */
+/* The status block (GR-10, GR-27: a light, borderless surface): icon, stage, sub-line, elapsed; a 7-segment bar; checklist; footer. */
 .card {
   display: flex;
   flex-direction: column;
@@ -6,10 +6,8 @@
   box-sizing: border-box;
   width: 100%;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-card);
-  border: 1px solid var(--color-line);
+  background: var(--surface-hover);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
 }
 
 .card:focus-visible {
@@ -136,8 +134,7 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
   align-items: center;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-line);
+  padding-top: var(--space-1);
 }
 
 .command {

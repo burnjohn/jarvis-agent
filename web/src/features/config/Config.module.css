@@ -26,6 +26,9 @@
 .cardFlush {
   composes: card from '../../components/Page.module.css';
   overflow-x: auto;
+  background: none;
+  border-radius: 0;
+  border-block: 1px solid var(--color-line);
 }
 
 .block {

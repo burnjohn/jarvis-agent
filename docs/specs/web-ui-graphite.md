@@ -132,3 +132,20 @@ becomes a dense night-navy interface with depth, a dot grid and a slow aurora, a
 - The console button opens the console page. A docked console is later.
 - The diff size `+N −M` in the panel is later (it needs a contract change).
 - The default theme follows the OS.
+
+### Lighter layout after the second review (2026-12-01)
+
+These override GR-1 (framed window), GR-17 (dots and aurora behind the panes) and GR-21 (lit page margin).
+
+- **GR-24** No framed window: the app fills the viewport edge to edge, with no page margin, outer border,
+  window radius or window shadow. Columns are separated by one hairline (`--color-line`).
+- **GR-25** Flat side panes: the sidebar and the task panel are plain, opaque surfaces with no dot grid,
+  aurora or blur. Inside them nothing is boxed: the selected thread row is a flat tint (no border, no
+  shadow), the search field is a quiet fill, and the task panel's sections are headings with spacing and
+  a hairline between them, not cards.
+- **GR-26** Depth only in the chat: the main chat column may carry one soft, deep background (a gentle
+  gradient or a subtle, slow aurora under the feed); other pages use the plain main surface.
+- **GR-27** Action first: a message that needs the owner (decision, question, permission) is the only
+  strongly highlighted element in the feed: wait-tinted surface, wait-coloured edge, clear title and one
+  filled action. Everything else in the feed is light: Jarvis text without a box, system and service
+  lines as quiet text, and the status and result blocks as light, borderless surfaces.

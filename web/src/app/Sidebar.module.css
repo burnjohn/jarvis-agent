@@ -1,4 +1,4 @@
-/* The sidebar pane (GR-4..7): translucent over the aurora, opaque window colour without backdrop-filter. */
+/* The sidebar pane (GR-4..7, GR-25): a flat opaque surface, one hairline on its edge. */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -10,13 +10,6 @@
   border-inline-end: 1px solid var(--color-line);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .sidebar {
-    background: var(--color-pane);
-    backdrop-filter: blur(18px) saturate(1.2);
-  }
-}
-
 .brand {
   display: flex;
   flex: none;
@@ -24,7 +17,6 @@
   align-items: center;
   height: var(--header-height);
   padding-inline: var(--space-3);
-  border-bottom: 1px solid var(--color-line);
 }
 
 .product {
@@ -188,11 +180,10 @@
   background: var(--surface-hover);
 }
 
-/* The current page: raised, not just recoloured. */
+/* The current page: a flat tint, no border or shadow (GR-25). */
 .navLink[aria-current='page'] {
   color: var(--color-text-strong);
   background: var(--surface-selected);
-  box-shadow: var(--shadow-selected);
 }
 
 /* Collapsed: a 56 px rail with the toggle, theme, admin links and the engine dot. */
@@ -244,7 +235,6 @@
     flex-direction: row;
     height: var(--header-height);
     padding: 0 var(--space-3);
-    border-bottom: 1px solid var(--color-line);
   }
 
   .sidebar[data-collapsed] .product,

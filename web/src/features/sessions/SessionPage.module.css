@@ -1,24 +1,29 @@
+/* A console: the header and metrics are compact, the event list takes the rest, the controls dock below. */
 .page {
   composes: page from '../../components/Page.module.css';
-  gap: var(--space-4);
+  gap: var(--space-3);
   height: 100%;
+  padding-block: var(--space-5) var(--space-4);
   overflow-y: auto;
 }
 
 .header {
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .title {
   composes: title from '../../components/Page.module.css';
+  font-size: var(--font-size-lg);
 }
 
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-2) var(--space-5);
+  align-items: flex-start;
   margin: 0;
 }
 
@@ -26,6 +31,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.facts dt label {
+  color: inherit;
 }
 
 .facts dt {
@@ -44,30 +53,51 @@
   font-size: var(--font-size-xs);
 }
 
-.runBar {
-  display: flex;
+.runSelect {
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  color: var(--color-text-1);
+  font-size: var(--font-size-sm);
+  background: var(--surface-hover);
+  border: 0;
+  border-radius: var(--radius-control);
 }
 
-.runLabel {
+/* Metrics: one quiet row of label and value pairs, no box. Values are mono and tabular. */
+.metrics {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
+}
+
+.metrics div {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.metrics dt {
+  color: var(--color-text-muted);
+}
+
+.metrics dd {
+  margin: 0;
+  color: var(--color-text-1);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .summary {
-  padding: var(--space-4) var(--space-5);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  font-variant-numeric: tabular-nums;
+  flex: none;
 }
 
 .notice,
 .warning,
 .failure {
+  flex: none;
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
@@ -89,14 +119,4 @@
 
 .failure p {
   margin: var(--space-1) 0 0;
-}
-
-.runLabel select {
-  height: 2rem;
-  padding: 0 var(--space-3);
-  color: var(--color-text-1);
-  font-size: var(--font-size-sm);
-  background: var(--surface-hover);
-  border: 1px solid var(--color-line-2);
-  border-radius: var(--radius-control);
 }

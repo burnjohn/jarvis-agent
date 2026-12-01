@@ -36,9 +36,10 @@ export function DecisionCard({ message, cancelled, stage }: CardProps<'decision'
   return (
     <article
       className={`${styles.card} ${inactive ? styles.inactive : styles.waiting}`}
+      data-action-card={inactive ? undefined : ''}
       aria-label={`Decision for ${message.body.taskId}`}
     >
-      {inactive ? null : <WaitingLine stage={stage} at={message.createdAt} />}
+      {inactive ? null : <WaitingLine kind="decision" stage={stage} at={message.createdAt} />}
       <h2 className={styles.heading}>Decision needed · {message.body.taskId}</h2>
       <Markdown>{message.body.summary}</Markdown>
       {message.body.artifacts.length > 0 ? (

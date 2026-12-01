@@ -12,7 +12,7 @@ function reducedBlock(css: string): string {
 
 describe('reduced motion (GR-15 a11y)', () => {
   it.each([
-    ['Shell aurora and dots', 'Shell.module.css'],
+    ['the chat background glow', 'Shell.module.css'],
     ['the connection pulse', 'ConnectionIndicator.module.css'],
     ['the spinner', '../components/Loading.module.css'],
   ])('stops the animation of %s', (_name, file) => {

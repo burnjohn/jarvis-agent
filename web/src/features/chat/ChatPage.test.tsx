@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   JarvisConfigSchema,
   type ConfigDto,
@@ -784,7 +784,7 @@ describe('Graphite thread view', () => {
     expect(screen.queryByText(/Shift\+Enter/)).not.toBeInTheDocument();
   });
 
-  it('puts an amber waiting line above an unanswered card and none above an answered one', async () => {
+  it('puts a labelled header above an unanswered card and none above an answered one', async () => {
     openThread([
       msg({
         id: 'd1',
@@ -793,7 +793,7 @@ describe('Graphite thread view', () => {
       }),
     ]);
     const card = await screen.findByRole('article', { name: 'Decision for T-12' });
-    expect(within(card).getByText(/Waiting for you/)).toBeInTheDocument();
+    expect(within(card).getByText(/Needs your decision/)).toBeInTheDocument();
     expect(within(card).getByText(/Spec Review/)).toBeInTheDocument();
   });
 
@@ -843,7 +843,7 @@ describe('Graphite thread view', () => {
       }),
     ]);
     const card = await screen.findByRole('article', { name: 'Decision for T-12' });
-    expect(within(card).queryByText(/Waiting for you/)).toBeNull();
+    expect(within(card).queryByText(/Needs your/)).toBeNull();
   });
 
   it('describes the 7-segment bar in text for each state', async () => {
@@ -1107,7 +1107,83 @@ describe('Graphite thread view: edge cases', () => {
       }),
     ]);
     await screen.findByText('Which framework?');
-    expect(screen.getAllByText(/Waiting for you/)).toHaveLength(2);
+    expect(screen.getByText(/Needs your answer/)).toBeInTheDocument();
+    expect(screen.getByText(/Needs your permission/)).toBeInTheDocument();
+  });
+
+  it('shows a jump pill while a waiting card is out of view and focuses its first control on click', async () => {
+    const callbacks: IntersectionObserverCallback[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const user = userEvent.setup();
+    openThread([
+      msg({
+        id: 'q1',
+        kind: 'question',
+        body: { taskId: 'T-12', question: 'Which framework?', options: ['React'] },
+      }),
+    ]);
+    const card = await screen.findByRole('article', { name: 'Question for T-12' });
+    expect(screen.queryByRole('button', { name: /Waiting for your answer/ })).toBeNull();
+    act(() => {
+      for (const callback of callbacks) {
+        callback(
+          [
+            {
+              target: card,
+              isIntersecting: false,
+              boundingClientRect: { top: 900 },
+              rootBounds: { top: 0 },
+            } as unknown as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        );
+      }
+    });
+    const pill = await screen.findByRole('button', { name: /Waiting for your answer/ });
+    expect(pill).toHaveTextContent('↓');
+    await user.click(pill);
+    expect(screen.getByRole('button', { name: 'React' })).toHaveFocus();
+    act(() => {
+      for (const callback of callbacks) {
+        callback(
+          [
+            {
+              target: card,
+              isIntersecting: false,
+              boundingClientRect: { top: -400 },
+              rootBounds: { top: 0 },
+            } as unknown as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        );
+      }
+    });
+    expect(screen.getByRole('button', { name: /Waiting for your answer/ })).toHaveTextContent('↑');
+    act(() => {
+      for (const callback of callbacks) {
+        callback(
+          [
+            {
+              target: card,
+              isIntersecting: true,
+              boundingClientRect: { top: 100 },
+              rootBounds: { top: 0 },
+            } as unknown as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        );
+      }
+    });
+    expect(screen.queryByRole('button', { name: /Waiting for your answer/ })).toBeNull();
   });
 
   it('keeps the composer labelled and the send button named Send, enabled only with text', async () => {
