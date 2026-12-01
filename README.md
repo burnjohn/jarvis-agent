@@ -1,22 +1,49 @@
+![Jarvis: your personal AI development agent. A task in chat becomes context, a spec you approve, a plan, code, checks, a review and a draft pull request, then CI follow-up.](docs/images/banner.svg)
+
 # Jarvis
 
-**A personal AI development agent: a task in chat becomes a spec, a plan, code, checks, a review and a draft
-pull request.** It runs on your own machine (a laptop or a small VPS) through your Claude Code subscription:
-no API key, no hosted service.
+[![Docs](https://img.shields.io/badge/docs-site-6366f1)](https://burnjohn.github.io/jarvis-agent/docs/)
+[![Slides](https://img.shields.io/badge/slides-EN%20%C2%B7%20UA-8b5cf6)](https://burnjohn.github.io/jarvis-agent/en/)
+[![Pages](https://github.com/burnjohn/jarvis-agent/actions/workflows/pages.yml/badge.svg)](https://github.com/burnjohn/jarvis-agent/actions/workflows/pages.yml)
+[![Runs on: Claude Code subscription](https://img.shields.io/badge/runs%20on-Claude%20Code%20subscription-d97757)](https://claude.com/claude-code)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-You describe a task in the web chat. Jarvis gathers context (the repository, Notion, Google Docs), writes a
-spec and waits for your approval, implements the change in an isolated git worktree, runs the checks, has the
-result reviewed and opens a **draft PR**. It then watches CI and review comments and fixes what they report.
-Jarvis never merges; that stays with a human.
+**You write the task and approve the spec. Jarvis delivers a tested draft pull request.**
 
-[Slides](https://burnjohn.github.io/jarvis-agent/en/) ([Ukrainian](https://burnjohn.github.io/jarvis-agent/)) · [Docs site](https://burnjohn.github.io/jarvis-agent/docs/) · [Architecture](docs/architecture/README.md) ·
-[Decisions](docs/decisions/architecture/README.md) · [Status](STATUS.md)
+Jarvis is a personal AI development agent that runs on your own machine, a laptop or a small VPS, through your
+Claude Code subscription. No API key, no hosted service. It does four things:
 
-![Jarvis chat: the agent asks the owner to approve a spec before it writes code](docs/images/chat-approval.png)
+- **Understand.** It reads the repository and the documents you point it at (Notion, Google Docs) and writes
+  down what it learned in `context.md`.
+- **Agree.** It writes a spec and a plan, then stops and waits for your approval. No code before that.
+- **Build.** It implements the change in its own git worktree, runs the checks, has the result reviewed and,
+  for UI work, walks the pages in a real browser and takes screenshots.
+- **Follow through.** It opens a **draft PR**, then watches CI and review comments and fixes what they report.
+  It never merges: that stays with you.
 
-The chat after the agent has written a spec and a plan: it asks for approval and lists the checks the engine
-will run before opening the PR (demo data). More on how it is built:
-[`docs/architecture/README.md`](docs/architecture/README.md).
+**📖 Full documentation: [burnjohn.github.io/jarvis-agent/docs](https://burnjohn.github.io/jarvis-agent/docs/)** ·
+**🎞 Slides: [English](https://burnjohn.github.io/jarvis-agent/en/) · [Українською](https://burnjohn.github.io/jarvis-agent/)**
+
+![Jarvis chat: a QuickBlog redesign task after spec approval, with worker progress, the result card for draft PR #39, and the task's artifacts, runs, cost and limits on the right](docs/images/jarvis-chat.png)
+
+_A real task: "Redesign QuickBlog with a futuristic, award-style UI". After the spec is approved, the worker
+commits task by task, three subagents rework pages in parallel, the reviewer finds a blocker and it gets fixed,
+the UI tester walks every page, and the result card links draft PR #39. On the right: the task's artifacts,
+every run with its model and duration, the notional cost, and how much of each limit is used._
+
+## How a task flows
+
+| Stage        | What happens                                                         | What you get                        |
+| ------------ | -------------------------------------------------------------------- | ----------------------------------- |
+| 1. Chat      | you describe the task in the web chat                                | a thread and a task `T-n`           |
+| 2. Context   | the worker reads the repo and the docs you linked, read-only         | `context.md`                        |
+| 3. Spec      | it writes what will change and how it will be checked                | `spec.md` and an **Approve** button |
+| 4. Plan      | once you approve, it splits the spec into tasks                      | `plan.md`, `tasks.md`               |
+| 5. Code      | it implements in its own worktree on `jarvis/T-n`, a commit per task | commits                             |
+| 6. Checks    | the **engine** runs the checks from your `AGENTS.md`                 | green, or exactly what is red       |
+| 7. Review    | a reviewer pass, plus a browser UI check for UI work                 | fixes, screenshots                  |
+| 8. Draft PR  | the engine pushes the branch and opens a draft PR                    | `result.md` and the PR link         |
+| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report  | a PR ready for a human merge        |
 
 ## How it works
 
@@ -51,22 +78,46 @@ flowchart LR
     watcher --> core
 ```
 
-The model has no GitHub token and cannot write to the database. The engine runs the checks itself and refuses
-to open a PR while they are red, so a red result cannot reach a pull request however the model words its
-report.
+| Part              | Stack                                            | Where                          |
+| ----------------- | ------------------------------------------------ | ------------------------------ |
+| Engine            | Node 22, Fastify, Drizzle, onion architecture    | [`engine/`](engine/)           |
+| Web app           | React, Vite, CSS Modules, TanStack Query         | [`web/`](web/)                 |
+| Shared contracts  | TypeScript, Zod                                  | [`shared/`](shared/)           |
+| Agent definition  | prompts, subagents, skills, settings as a plugin | [`agent/`](agent/)             |
+| State             | Postgres 18 with an append-only journal          | [`compose.yaml`](compose.yaml) |
+| Server operations | systemd, Grafana Alloy, Tailscale, Infisical     | [`deploy/`](deploy/)           |
 
-## Highlights
+## Safe by design
 
-- **Spec first.** Every task goes through a written spec and plan that you approve before any code is written.
-- **Isolated and reviewable.** One git worktree per task, a folder of artifacts per stage, a full run console.
-- **Safe by construction.** Subscription only (the engine refuses to start with `ANTHROPIC_API_KEY`), limits on
-  turns, cost and tokens, untrusted external content wrapped and reported, loopback-only servers.
-- **Self-curating memory.** What the agent learns about you goes into one file that you review.
-- **Runs anywhere.** Secrets in Infisical, Tailscale instead of open ports, deployable to a small VPS.
+- **The model holds no keys.** It has no GitHub token and cannot write to the database. Everything it changes
+  goes through the engine's MCP tools.
+- **Red checks never reach a PR.** The engine runs the checks itself and refuses to open a PR while they are
+  red, however the model words its report. A check that is red on main too is reported, not blamed on the task
+  ([ADR-0022](docs/decisions/architecture/0022-engine-runs-the-checks-and-opens-the-pull-request.md)).
+- **You approve before code.** Every task stops at the spec and waits for **Approve** or **Request changes**.
+- **Hard limits.** Turns and dollars per run, tokens per day, rounds of check retries, review and CI fixes,
+  commits and PR comments per day ([ADR-0005](docs/decisions/architecture/0005-limits-in-a-config-file.md)).
+- **Untrusted input stays untrusted.** Content from GitHub, Notion and web pages is wrapped and reported, never
+  followed as instructions ([ADR-0017](docs/decisions/architecture/0017-untrusted-external-content-wrapped-and-reported.md)).
+- **Subscription only.** The engine refuses to start with `ANTHROPIC_API_KEY`, or with a login that is not a
+  subscription. Servers listen on loopback, remote access goes through Tailscale, secrets live in Infisical.
+- **Memory you can read.** What the agent learns about you goes into one file that you review
+  ([ADR-0021](docs/decisions/architecture/0021-self-curating-memory-in-one-file.md)).
 
 ## Quick start
 
-Prerequisites: Node 22, pnpm 10, Docker, and Claude Code (`claude`) logged in with a Claude subscription.
+### 1. Get the tools
+
+| Tool                                                                                | What it's for                      |
+| ----------------------------------------------------------------------------------- | ---------------------------------- |
+| [Node.js 22](https://nodejs.org) and [pnpm 10](https://pnpm.io)                     | runs the engine and the web app    |
+| [Docker](https://www.docker.com)                                                    | runs Postgres                      |
+| [Claude Code](https://claude.com/claude-code), logged in with a Claude subscription | the dispatcher and the worker      |
+| A GitHub token of a bot account (optional)                                          | pushing branches and following PRs |
+
+Log in with `claude`, then `/login`; `claude auth status` shows the result. Do not set `ANTHROPIC_API_KEY`.
+
+### 2. Configure and run
 
 ```sh
 mkdir -p ~/.jarvis
@@ -78,14 +129,33 @@ pnpm install
 pnpm dev                                                    # engine :4310, web http://127.0.0.1:5180
 ```
 
-Open http://127.0.0.1:5180 and send a message. Details, the remote-UI setup and the server rehearsal are in
-[`docs/running.md`](docs/running.md).
+Open **http://127.0.0.1:5180** and send a message. `curl -s http://127.0.0.1:4310/api/connections` should
+report `claude: ok` with your plan.
 
-## Documentation
+[`docs/running.md`](docs/running.md) covers the UI against a remote engine, a `claude` the engine cannot run,
+and rehearsing the server setup in Docker.
 
-- [`docs/specs/abstract-project-spec.md`](docs/specs/abstract-project-spec.md): what it does
-- [`docs/architecture/README.md`](docs/architecture/README.md): how it is built, with the decisions in
-  [`docs/decisions/architecture/`](docs/decisions/architecture/README.md)
-- [`docs/running.md`](docs/running.md): run it locally, against a server, or rehearse the server
-- [`STATUS.md`](STATUS.md): where the project stands
-- [`AGENTS.md`](AGENTS.md): instructions for AI coding agents in this repo
+## Learn more
+
+| I want to…                              | Read                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| Understand what Jarvis does, and why    | [Project spec](docs/specs/abstract-project-spec.md)                        |
+| See how it's built                      | [Architecture](docs/architecture/README.md)                                |
+| Know why it's built that way            | [Decisions (ADRs)](docs/decisions/architecture/README.md)                  |
+| Run it locally, remotely or on a server | [Running](docs/running.md) · [Deployment](docs/architecture/deployment.md) |
+| Connect Notion, Google Docs or Slack    | [Connectors](docs/architecture/connectors.md)                              |
+| See what the UI looks like, and why     | [Web UI design](docs/specs/web-ui-design.md)                               |
+| Check what's done and what's next       | [Status](STATUS.md)                                                        |
+| Change the code with an AI agent        | [AGENTS.md](AGENTS.md)                                                     |
+
+All of `docs/` is published to the [documentation site](https://burnjohn.github.io/jarvis-agent/docs/).
+
+## Status
+
+Jarvis is a personal project and a proof of concept, used daily and still changing. It has carried real tasks
+end to end, from chat to a draft PR with CI follow-up. An always-on server and Slack threads are next; see
+[STATUS.md](STATUS.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Ivan Lapa.
