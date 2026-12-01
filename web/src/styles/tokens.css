@@ -109,7 +109,6 @@
   --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-line-2);
   --glow-live: 0 0 0 3px rgb(122 162 255 / 0.14);
 
-
   /* Graphite: repo badges, picked by a stable hash of the repo name */
   --repo-1-bg: #1c2a4d;
   --repo-1-fg: #a9c4ff;
@@ -164,6 +163,8 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --line-height: 1.55;
+  --line-height-body: 1.65;
+  --letter-spacing-body: 0.008em;
   --letter-spacing-tight: -0.011em;
   --letter-spacing-caps: 0.06em;
 }
@@ -266,7 +267,6 @@
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 4px 12px -4px rgb(16 16 20 / 0.45);
   --shadow-dialog: 0 24px 64px rgb(15 23 42 / 0.25), 0 0 0 1px var(--color-line-2);
   --glow-live: 0 0 0 3px rgb(42 91 215 / 0.12);
-
 
   /* Graphite: repo badges */
   --repo-1-bg: #dbe6ff;

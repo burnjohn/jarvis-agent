@@ -95,6 +95,8 @@
 
 .text {
   margin: 0;
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

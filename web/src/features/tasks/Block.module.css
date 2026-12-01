@@ -1,5 +1,6 @@
 .block {
   composes: section from '../../components/Page.module.css';
+  scroll-margin-top: var(--space-4);
 }
 
 .card {
