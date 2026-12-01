@@ -155,6 +155,17 @@ sudo cp deploy/systemd/jarvis-*.service /etc/systemd/system/ && sudo systemctl d
 `After=docker.service` does not mean Postgres accepts connections. The unit's start gate
 (`scripts/wait-healthy.sh`) accepts 503 as "alive, database down", so the engine is not killed while Postgres comes up.
 
+**Memory.** Every worker run brings its own `claude`, the target repository's checks and, for a UI check,
+a browser, so a few runs at once can exhaust a small server. The engine unit sets `OOMPolicy=continue`: when
+the kernel OOM killer takes one of those processes, only its run fails. Under systemd's default (`stop`) the
+whole unit was stopped with SIGTERM and restarted, which killed every run and then started them all again at
+once. Below 8 GB of RAM, add swap and keep `limits.maxConcurrentWorkers` low:
+
+```sh
+fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
 Then `systemctl enable --now jarvis-engine jarvis-web` and `tailscale serve --bg 5180`. Open
 `https://<host>.<tailnet>.ts.net` from any device in your tailnet.
 
