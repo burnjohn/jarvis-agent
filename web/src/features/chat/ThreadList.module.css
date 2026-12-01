@@ -169,11 +169,23 @@
   gap: var(--space-1);
 }
 
+/* Groups are split by a rule and air, so it is always clear where one ends (GR-5). */
+.group + .group {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line-2);
+}
+
+/* The heading stays in view while its group scrolls under it. */
 .groupHead {
+  position: sticky;
+  top: calc(-1 * var(--space-1));
+  z-index: 1;
   margin: 0;
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  background: var(--color-window);
 }
 
 .groupLabel,
@@ -182,25 +194,37 @@
   gap: var(--space-2);
   align-items: center;
   width: 100%;
-  padding: var(--space-1) var(--space-3);
-  color: var(--color-text-muted);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-2);
   font: inherit;
+  letter-spacing: inherit;
   text-align: start;
+  text-transform: inherit;
 }
 
-/* The waiting group: a small wait-coloured dot, the label stays quiet. */
-.group[data-group='waiting'] .groupLabel::before {
-  width: 6px;
-  height: 6px;
-  background: var(--color-wait);
+/* Each group carries its own colour; Settled has its chevron instead. */
+.groupLabel::before {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--color-idle);
   border-radius: 50%;
   content: '';
 }
 
+.group[data-group='waiting'] .groupLabel::before {
+  background: var(--color-wait);
+}
+
+.group[data-group='working'] .groupLabel::before {
+  background: var(--color-live);
+}
+
 .groupToggle {
-  background: transparent;
+  background: var(--color-window);
   border: 0;
   border-radius: var(--radius-control);
+  cursor: pointer;
   transition: background-color var(--duration-base) var(--ease-out);
 }
 
@@ -208,10 +232,17 @@
   background: var(--surface-hover);
 }
 
-/* The count sits at the right edge, in the column of the row times. */
+/* The count is a small pill at the right edge, in the column of the row times. */
 .count {
+  min-width: 1.5rem;
+  padding: 0 var(--space-2);
   margin-inline-start: auto;
+  color: var(--color-text-2);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: center;
+  background: var(--surface-chip);
+  border-radius: var(--radius-pill);
 }
 
 .rows {
@@ -225,6 +256,16 @@
 
 .item {
   position: relative;
+}
+
+/* A hairline between threads, inset to the row text, so neighbours do not run together. */
+.item + .item::before {
+  position: absolute;
+  inset-block-start: calc(-0.5 * var(--space-1) - 0.5px);
+  inset-inline: var(--space-3);
+  height: 1px;
+  background: var(--color-line);
+  content: '';
 }
 
 .row {
