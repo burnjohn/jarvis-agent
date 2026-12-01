@@ -1,0 +1,81 @@
+# Workspace and local dev: engineering learnings
+
+This file covers cross-module tooling, local dev and the agent workflow. Module lessons go in
+`engine/LEARNINGS.md`, `web/LEARNINGS.md` and `shared/LEARNINGS.md`. Write entries with the
+`engineering-insights` skill.
+
+**While working:** append only. Read the file before writing. If the lesson is already here, extend that
+entry instead of adding a second copy. If an entry turns out wrong, add a new entry that corrects it
+rather than editing history.
+
+**During a scheduled review** (quarterly, or when the file stops being useful):
+- merge duplicates;
+- delete entries about code that no longer exists;
+- resolve contradictions explicitly.
+
+## What Works
+
+### 2026-12-01 — the full local stack, end to end
+
+- **Postgres:** `docker compose up -d postgres` brings up the `jarvis-postgres-1` container. Compose
+  interpolates `POSTGRES_PASSWORD`, so export `~/.jarvis/.env` first. Otherwise it fails with "required
+  variable POSTGRES_PASSWORD is missing".
+- **Dev servers:** `corepack pnpm --parallel --filter @jarvis/engine --filter @jarvis/web dev` starts the
+  engine on `127.0.0.1:4310` and vite on `127.0.0.1:5180`, which proxies `/api` to the engine.
+- **Smoke task:** post to `POST /api/threads {"text": "..."}` against the default repo `~/projects/jarvis-sandbox`. That repo is local, has no remote and contains only a README. To approve the spec decision, call `POST /api/messages/<id>/answer {"decision":"approve"}`.
+- **What it exercises:** context → spec → implement → checks → review, plus every token, cost, turns and
+  session counter.
+- **Expected stop:** the run stops at the PR, because `GITHUB_TOKEN` is empty locally.
+
+### 2026-12-01 — parallel implementers in one worktree need explicit file ownership
+
+Two `implementer` subagents can work in the same worktree at the same time, as long as each prompt lists
+the files it owns and names exactly one owner of `tokens.css` and `global.css`. Without that, they
+overwrite each other's CSS. Commit after both finish, staging explicit paths.
+
+## What Doesn't Work
+
+### 2026-12-01 — `pnpm dev:remote` against an older server engine
+
+`dev:remote` runs the local UI against the deployed engine. Once a branch changes a `shared/` contract
+(for example new required `ThreadDto` fields), the web's Zod parse of `/api/threads` fails against the old
+server, and the sidebar comes up empty. To test contract changes, run the local stack instead.
+
+## Codebase Patterns
+
+## Tool & Library Notes
+
+### 2026-12-01 — `pnpm` is not on PATH in non-interactive shells; use `corepack pnpm`
+
+Agents' Bash shells don't load nvm's pnpm shim, so `pnpm ...` fails with "command not found". Use
+`corepack pnpm ...` everywhere: tests, typecheck, lint and dev. Root scripts that call bare `pnpm`
+internally, such as `pnpm dev`, also fail. Run their `--filter` commands directly instead.
+
+### 2026-12-01 — Docker Desktop on this laptop needs an org sign-in
+
+Until someone signs in, `docker ps` fails with "Sign in to continue using Docker Desktop. Membership in the
+[…] organization is required". An agent can't do the sign-in. Ask the owner. Until then the `test:int`
+suites and local Postgres are unavailable.
+
+### 2026-12-01 — screenshots: system Chrome, script run from inside `web/`
+
+Playwright's headless shell isn't installed, so use `chromium.launch({ channel: 'chrome' })`. The script
+imports `@playwright/test`, which only resolves inside `web/`. Keep the script in the scratchpad, copy it
+into `web/` for the run, then delete the copy. Native `<select>` dropdowns can't be captured, so read the
+option texts from the DOM.
+
+## Recurring Errors & Fixes
+
+## Session Notes
+
+### 2026-11-30/12-01 — Graphite UI redesign
+
+Built slice by slice with implementer, test-writer and verifier agents, then reworked over three owner
+review rounds:
+1. canvas fidelity;
+2. craft and spacing rhythm;
+3. a lighter edge-to-edge layout with highlighted action cards.
+
+The spec is `docs/specs/web-ui-graphite.md` (GR-1 to GR-27).
+
+## Open Questions

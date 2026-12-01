@@ -16,8 +16,9 @@ that no ADR allows; propose an ADR first.
 ```
 AGENTS.md                    agent instructions (this file)
 STATUS.md                    current state, what is done, what is next — read it first, keep it updated
+LEARNINGS.md                 workspace and local-dev lessons; each module keeps its own <module>/LEARNINGS.md
 .claude/agents/              implementer, test-writer, verifier, spec-creator
-.claude/skills/              stack skills: onion-architecture, fastify, drizzle, react, zod; web-design-system (Graphite UI)
+.claude/skills/              stack skills: onion-architecture, fastify, drizzle, react, zod; web-design-system (Graphite UI); engineering-insights (LEARNINGS.md)
 docs/specs/                  what and why: abstract spec, UI design brief, feature specs
 docs/architecture/           how it is built (README + overview.html)
 docs/decisions/architecture/ ADRs — technical decisions that constrain the code
@@ -34,6 +35,16 @@ Add a row when a module is created.
 | shared | `shared/` | Zod contracts shared by engine and web                               | `pnpm --filter @jarvis/shared test` | `pnpm --filter @jarvis/shared typecheck` |
 | engine | `engine/` | Fastify API, Drizzle/Postgres, runs `claude` (int tests: test:int, Docker, CI only) | `pnpm --filter @jarvis/engine test:unit` | `pnpm --filter @jarvis/engine typecheck` |
 | web    | `web/`    | React SPA (e2e: `pnpm --filter @jarvis/web e2e`)                     | `pnpm --filter @jarvis/web test`    | `pnpm --filter @jarvis/web typecheck`    |
+
+## Learnings
+
+Each module keeps a `LEARNINGS.md` next to its code (`engine/`, `web/`, `shared/`); workspace tooling and
+local dev go in the root `LEARNINGS.md`. **Read the one for the module you are about to work in before you
+start.** Treat it as high-confidence guidance unless it is obviously stale.
+
+**Before you finish** a substantive task (a bug fix, a non-trivial change, a discovery), append what a
+future session would need, using the `engineering-insights` skill. Read the file first and extend an existing
+entry rather than duplicating it. If nothing non-obvious came up, write nothing.
 
 ## Rules
 

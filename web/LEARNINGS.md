@@ -1,0 +1,72 @@
+# web: engineering learnings
+
+**While working:** append only. Read the file before writing. If the lesson is already here, extend that
+entry instead of adding a second copy. If an entry turns out wrong, add a new entry that corrects it
+rather than editing history. Write entries with the `engineering-insights` skill.
+
+**During a scheduled review** (quarterly, or when this file stops being useful):
+- merge duplicates;
+- delete entries about code that no longer exists;
+- resolve contradictions explicitly.
+
+## What Works
+
+### 2026-12-01 — `IntersectionObserver` and layout features must degrade to "hidden" in jsdom
+
+jsdom has no layout and no `IntersectionObserver`. Two features depend on them:
+- the jump pill over the composer (`ThreadView.tsx`, `useOffscreenActionCard`);
+- the "Show more" clamp toggle on session events (`EventRow.tsx`).
+
+Both render nothing when the API is missing, and tests stub `IntersectionObserver` explicitly to cover the
+visible case. Read the scroll direction from the observer entry (`entry.boundingClientRect.top` against
+`entry.rootBounds.top`) on every callback. A value computed at render time goes stale after the user
+scrolls: the arrow pointed ↑ when the card was below.
+
+## What Doesn't Work
+
+### 2026-12-01 — `--color-text-faint` is not a "quieter" text colour
+
+`--color-text-faint` is contrast-bound (it passes 4.5:1), and in the dark theme it is *lighter* than
+`--color-text-muted`. Using it to de-emphasise metadata makes the metadata louder. Make quiet text quieter
+through size and weight instead, using `--color-text-muted`. The skill doc's "decorative only" note
+describes `--color-text-faint-decor`, which is a different token.
+
+## Codebase Patterns
+
+### 2026-12-01 — the page frame lives in `components/Page.module.css`; feature modules `composes` it
+
+All non-chat pages (Overview, Tasks, Task detail, Session, Usage, Config, Connections, Capabilities) take
+their container, title, section rhythm, `lede`, light `card` and soft pills from `Page.module.css` through
+`composes`. Change the frame there, not per page. Otherwise titles drift to different x/y positions.
+
+### 2026-12-01 — scrollable regions must be focusable, or axe flags `scrollable-region-focusable`
+
+Any element with `overflow: auto` and no focusable child needs `tabIndex={0}` plus a name. Examples are
+`<main>` in `app/Shell.tsx` and the profile block in `ConfigPage.tsx`, which uses
+`role="region" aria-label`. axe reports this as serious on pages whose content holds no links.
+
+## Tool & Library Notes
+
+### 2026-12-01 — vite dev serves stale CSS for files pulled in through `composes`
+
+After you edit a module that other modules `composes` from (e.g. `components/Page.module.css`), the
+running vite dev server keeps serving the old version to the importers. HMR doesn't follow `composes`.
+Restart vite before judging the visuals. A fresh server, or `vite build`, shows the real state.
+
+## Recurring Errors & Fixes
+
+### 2026-11-30 — `tokens.test.ts` compared the dark block with itself
+
+`indexOf("[data-theme='light']")` matched the header comment in `tokens.css`, not the selector, so the
+"same tokens in both themes" test passed trivially. Anchor on the selector at the start of a line
+(`"\n[data-theme='light'] {"`) whenever you slice `tokens.css` by theme.
+
+## Session Notes
+
+## Open Questions
+
+### 2026-12-01 — markdown task-list checkboxes have no label
+
+axe flags `label` on `input[type=checkbox]` inside rendered markdown task lists, e.g. artifacts on
+`/tasks/T-9`. This predates Graphite. Fix it in `components/Markdown.*`: either an `aria-label`, or render
+the boxes as non-input glyphs.

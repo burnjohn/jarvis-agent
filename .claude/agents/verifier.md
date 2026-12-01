@@ -15,6 +15,7 @@ The spec (and the requirement IDs in scope), the worktree path and the base bran
 take every testable requirement of the spec that the diff touches.
 
 ## Steps
+0. Read the touched modules' `LEARNINGS.md`: known traps are part of what you check.
 1. `git diff <base>...HEAD --stat` and the full diff: know what changed.
 2. Run the checks of every module touched (`AGENTS.md` → Modules): test, typecheck, `pnpm lint`, and for
    `web/` also `pnpm --filter @jarvis/web build`. Record the counts. A failing check is reported, not fixed.

@@ -28,6 +28,7 @@ You implement one task and leave the repository in a working state.
 - Run the module's test and typecheck commands (see `AGENTS.md`) and fix what fails. Run `pnpm lint` on the files you touched.
 - In `web/`: run `pnpm --filter @jarvis/web build`. If you changed visuals and can start the dev server, look at both themes at 1440 and 375 px, then stop the server you started.
 - Self-review the diff (`git diff`) against the interface checklist for UI work, or the stack skills otherwise. Remove debugging code and anything the task did not ask for.
+- Append any non-obvious lesson to the touched module's `LEARNINGS.md` with the `engineering-insights` skill (read it first; nothing to add is fine).
 - Report in this shape:
   - **Changed:** files, one line each on what changed.
   - **Covers:** spec requirement IDs.

@@ -43,6 +43,7 @@ You write tests that would catch a real regression. You do not change production
   them, but run only the unit suite locally unless told otherwise.
 
 ## Before you finish
+- Read the module's `LEARNINGS.md` before writing tests; append a lesson with the `engineering-insights` skill if a test exposed something non-obvious.
 - Run the module's test command and typecheck (`AGENTS.md` → Modules) until they are green, apart from tests
   you deliberately marked as failing.
 - Report:
