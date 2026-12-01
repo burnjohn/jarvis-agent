@@ -11,6 +11,13 @@ export function isSystemLine(message: MessageDto): boolean {
   return message.kind === 'system' || (message.kind === 'owner' && message.body.source !== 'owner');
 }
 
+const ERROR_LINE = /^(could not|failed|unable to|cannot)\b|\bexpired\b/i;
+
+/** Failure notices (`Could not start the run: …`, an expired login) read as errors, not as updates. */
+export function isErrorLine(message: MessageDto): boolean {
+  return message.kind === 'system' && ERROR_LINE.test(message.body.text);
+}
+
 /** Plain text of a system line; never HTML (SEC-03). */
 export function systemLineText(message: MessageDto): string {
   if (message.kind === 'owner' && message.body.source !== 'owner') {

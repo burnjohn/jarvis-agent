@@ -224,6 +224,12 @@ const PATHS = {
       <path d="M15 3v18" />
     </>
   ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </>
+  ),
   stop: <rect width="14" height="14" x="5" y="5" rx="2" />,
   check: <path d="M20 6 9 17l-5-5" />,
   chevronUp: <path d="m18 15-6-6-6 6" />,

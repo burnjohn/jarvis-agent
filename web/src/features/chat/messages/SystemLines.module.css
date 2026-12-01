@@ -32,6 +32,28 @@
   white-space: pre-wrap;
 }
 
+/* A failure: an icon and the danger colour on a soft tint. Calmer than a card that waits for the owner. */
+.error {
+  align-items: flex-start;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-bad);
+  background: var(--tint-bad);
+  border-radius: var(--radius-control);
+}
+
+.errorIcon {
+  flex: none;
+  align-self: center;
+}
+
+.errorCount {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-inline-start: var(--space-1);
+  color: var(--color-bad);
+}
+
 /* Shown on hover and keyboard focus; opacity keeps it readable by screen readers. */
 .time {
   flex: none;

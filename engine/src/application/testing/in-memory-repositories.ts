@@ -204,6 +204,19 @@ class InMemoryRunRepository implements RunRepository {
         .sort((a, b) => b.costUsd - a.costUsd || a.taskId.localeCompare(b.taskId)),
     };
   };
+  recentModelIds = async (limit: number): Promise<readonly string[]> => {
+    const lastUsed = new Map<string, string>();
+    for (const run of this.db.tables.runs.values()) {
+      for (const id of Object.keys(run.modelUsage)) {
+        const seen = lastUsed.get(id);
+        if (seen === undefined || run.startedAt > seen) lastUsed.set(id, run.startedAt);
+      }
+    }
+    return [...lastUsed.entries()]
+      .sort((a, b) => b[1].localeCompare(a[1]) || a[0].localeCompare(b[0]))
+      .slice(0, limit)
+      .map(([id]) => id);
+  };
   usageReport = async (window: UsageWindow, groupBy: UsageGroupBy): Promise<UsageAggregate> => {
     // The same grouping the SQL does, written the obvious way so the contract test compares the two.
     interface Part {

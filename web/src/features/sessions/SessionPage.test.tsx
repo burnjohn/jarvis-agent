@@ -99,7 +99,7 @@ describe('SessionPage', () => {
     expect(screen.getByText('● Running')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'T-1 →' })).toHaveAttribute('href', '/tasks/T-1');
     expect(screen.getByText('cli-abc')).toBeInTheDocument();
-    expect(screen.getByText('sonnet')).toBeInTheDocument();
+    expect(screen.getByText('Sonnet')).toBeInTheDocument();
 
     const summary = screen.getByRole('region', { name: 'Run summary' });
     expect(within(summary).getByText('1,200')).toBeInTheDocument();
@@ -124,6 +124,17 @@ describe('SessionPage', () => {
     expect(within(log).queryByText(/"path"/)).not.toBeInTheDocument();
     await userEvent.click(within(log).getByText('Input'));
     expect(await within(log).findByText(/"path": "spec.md"/)).toBeInTheDocument();
+  });
+
+  it('shows the model version in the facts row once the versions are known', async () => {
+    setup({
+      extra: {
+        'GET /api/models': [
+          { alias: 'sonnet', resolvedId: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
+        ],
+      },
+    });
+    expect(await screen.findByText('Sonnet 5.5')).toBeInTheDocument();
   });
 
   it('nests subagent events under the parent tool call', async () => {

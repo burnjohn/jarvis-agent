@@ -77,6 +77,11 @@ export interface RunRepository {
    * model (unnesting `model_usage`). Day rows are oldest first, the others most expensive first.
    */
   usageReport(window: UsageWindow, groupBy: UsageGroupBy): Promise<UsageAggregate>;
+  /**
+   * The distinct model ids runs recorded in `model_usage` (what the CLI resolved an alias to), the most
+   * recently used first, at most `limit`.
+   */
+  recentModelIds(limit: number): Promise<readonly string[]>;
   /** The newest event of the run, if it produced any (stall detection, DSP-09). */
   lastEvent(runId: string): Promise<RunEvent | null>;
   /** The newest events of the run whose kind is one of `kinds`, newest first, at most `limit`. */

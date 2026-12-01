@@ -323,6 +323,16 @@ export class PgRunRepository implements RunRepository {
     };
   }
 
+  async recentModelIds(limit: number): Promise<readonly string[]> {
+    const result = await this.db.execute<{ id: string }>(sql`
+      select m.key as id
+      from runs r cross join lateral jsonb_each(r.model_usage) as m(key, value)
+      group by m.key
+      order by max(r.started_at) desc, m.key asc
+      limit ${limit}`);
+    return result.rows.map((row) => row.id);
+  }
+
   async events(runId: string, afterSeq = -1): Promise<readonly RunEvent[]> {
     const rows = await this.db
       .select()

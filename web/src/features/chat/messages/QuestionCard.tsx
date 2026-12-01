@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAnswerMessage, useCanMutate } from '../../../api/queries';
+import { Icon } from '../../../components/Icon';
 import { Markdown } from '../../../components/Markdown';
 import { formatClock } from '../threadFilters';
 import styles from './Card.module.css';
@@ -15,6 +16,8 @@ export function QuestionCard({ message, cancelled, stage }: CardProps<'question'
   const answeredText = answer !== null && 'text' in answer ? answer.text : null;
   const inactive = answeredText !== null || once.sent || cancelled;
   const disabled = inactive || !canMutate;
+
+  const otherOptions = message.body.options.filter((option) => option !== answeredText);
 
   const send = (value: string) => once.submit({ messageId: message.id, body: { text: value } });
 
@@ -36,9 +39,26 @@ export function QuestionCard({ message, cancelled, stage }: CardProps<'question'
       {inactive ? null : <WaitingLine kind="answer" stage={stage} at={message.createdAt} />}
       <h2 className={styles.heading}>Question · {message.body.taskId}</h2>
       <Markdown>{message.body.question}</Markdown>
-      {answeredText !== null ? <p className={styles.text}>{answeredText}</p> : null}
       {outcome ? <p className={styles.outcome}>{outcome}</p> : null}
-      {message.body.options.length > 0 ? (
+      {answeredText !== null ? (
+        <div className={styles.answered}>
+          <p className={styles.answer}>
+            <Icon name="check" size="sm" />
+            <span>{answeredText}</span>
+          </p>
+          {otherOptions.length > 0 ? (
+            <details className={styles.otherOptions}>
+              <summary>Other options ({otherOptions.length})</summary>
+              <ul>
+                {otherOptions.map((option) => (
+                  <li key={option}>{option}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+      {!inactive && message.body.options.length > 0 ? (
         <div className={styles.options} role="group" aria-label="Options">
           {message.body.options.map((option) => (
             <button

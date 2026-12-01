@@ -3,6 +3,7 @@ import {
   ConfigDtoSchema,
   HealthSchema,
   ConnectionsDtoSchema,
+  ModelsDtoSchema,
   OverviewDtoSchema,
   SendSessionMessageResultSchema,
   TaskDetailDtoSchema,
@@ -489,6 +490,23 @@ describe('GET /api/health', () => {
     expect(res.statusCode).toBe(code);
     expect(res.json()).toMatchObject({ status, claude });
     expect(app.connections.checked).toEqual([]);
+  });
+});
+
+describe('models', () => {
+  it('GET /api/models lists every alias, with its capitalised name before any run', async () => {
+    const { http } = start();
+
+    const res = await http.inject({ method: 'GET', url: '/api/models' });
+
+    expect(res.statusCode).toBe(200);
+    const models = ModelsDtoSchema.parse(res.json());
+    expect(models.map((m) => [m.alias, m.label, m.resolvedId])).toEqual([
+      ['fable', 'Fable', null],
+      ['opus', 'Opus', null],
+      ['sonnet', 'Sonnet', null],
+      ['haiku', 'Haiku', null],
+    ]);
   });
 });
 

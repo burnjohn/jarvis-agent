@@ -277,6 +277,25 @@ describe('TaskPanel gaps', () => {
     expect(await within(slot()).findByText('$0.35')).toBeInTheDocument();
   });
 
+  it('names the model version a run worked on, when it was recorded', async () => {
+    const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
+    await open(
+      detail(),
+      taskDetail({
+        runs: [
+          run({
+            modelUsage: {
+              'claude-haiku-4-5-20251001': { ...usage, costUsd: 0.01 },
+              'claude-opus-5-5': { ...usage, costUsd: 0.7 },
+            },
+          }),
+        ],
+      }),
+    );
+    expect(await within(slot()).findByText(/Opus 5\.5/)).toBeInTheDocument();
+    expect(within(slot()).queryByText(/Haiku/)).not.toBeInTheDocument();
+  });
+
   it('lists the newest run first', async () => {
     await open(
       detail(),

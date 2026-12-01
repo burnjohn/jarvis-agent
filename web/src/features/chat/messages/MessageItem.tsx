@@ -1,5 +1,6 @@
 import type { ActiveRunDto, MessageDto, TaskStage } from '@jarvis/shared';
 import { useCanMutate, useSendNow } from '../../../api/queries';
+import { Icon } from '../../../components/Icon';
 import { Markdown } from '../../../components/Markdown';
 import styles from './Card.module.css';
 import { DecisionCard } from './DecisionCard';
@@ -34,18 +35,25 @@ export function OwnerBubble({
     <div className={styles.bubbleRow}>
       <div className={`${styles.bubble} ${delivery === 'failed' ? styles.failed : ''}`}>
         <p className={styles.text}>{text}</p>
-        {delivery === 'delivered' ? null : (
-          <span className={delivery === 'failed' ? styles.markDanger : styles.mark}>
-            {delivery === 'failed' ? 'failed to send' : 'queued'}
-          </span>
-        )}
         {delivery === 'failed' ? (
-          <button type="button" className={styles.button} onClick={() => onRetry(text)}>
-            Retry
-          </button>
+          <div className={styles.footer}>
+            <span className={styles.markDanger}>
+              <Icon name="error" size="sm" />
+              failed to send
+            </span>
+            <button type="button" className={styles.footerAction} onClick={() => onRetry(text)}>
+              Retry
+            </button>
+          </div>
         ) : null}
-        {delivery === 'queued' && message.taskId !== null ? (
-          <SendNowButton messageId={message.id} />
+        {delivery === 'queued' ? (
+          <div className={styles.footer}>
+            <span className={styles.mark}>
+              <Icon name="clock" size="sm" />
+              Queued
+            </span>
+            {message.taskId !== null ? <SendNowButton messageId={message.id} /> : null}
+          </div>
         ) : null}
       </div>
     </div>
@@ -62,7 +70,7 @@ function SendNowButton({ messageId }: { messageId: string }) {
   return (
     <button
       type="button"
-      className={styles.button}
+      className={styles.footerAction}
       title="The task's worker is not running. Hand this message to the dispatcher, which answers now."
       disabled={!canMutate || sendNow.isPending}
       onClick={() => sendNow.mutate(messageId)}

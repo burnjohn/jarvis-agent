@@ -188,7 +188,7 @@ describe('composer', () => {
         body: { text: 'failed text', delivery: 'failed', source: 'owner' },
       }),
     ]);
-    expect(await screen.findByText('queued')).toBeInTheDocument();
+    expect(await screen.findByText('Queued')).toBeInTheDocument();
     expect(screen.getByText('failed to send')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
@@ -428,7 +428,7 @@ describe('message kinds', () => {
     await user.click(await screen.findByRole('button', { name: /2 system updates/ }));
     expect(screen.getByText('CI: check lint failed')).toBeInTheDocument();
     expect(screen.getByText('Review: please rename')).toBeInTheDocument();
-    expect(screen.queryByText('queued')).not.toBeInTheDocument();
+    expect(screen.queryByText('Queued')).not.toBeInTheDocument();
     expect(screen.getAllByRole('article', { name: 'System' })).toHaveLength(2);
   });
 
@@ -631,7 +631,8 @@ describe('answerable cards', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'Vue' }));
     expect(posts(spy, '/api/messages/q1/answer')).toEqual([{ text: 'Vue' }]);
-    expect(screen.getByRole('button', { name: 'React' })).toBeDisabled();
+    expect(await screen.findByText('Answer sent…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'React' })).not.toBeInTheDocument();
   });
 
   it('answers a question with free text', async () => {
@@ -1209,5 +1210,139 @@ describe('Graphite thread view: edge cases', () => {
     renderChat('/chat/th-1', { 'GET /api/threads/th-1': detail([], patch) });
     await screen.findByRole('textbox', { name: 'Message' });
     expect(screen.queryByText(/worker is not running/)).toBeNull();
+  });
+});
+
+describe('model versions', () => {
+  const MODELS = [
+    { alias: 'fable', resolvedId: 'claude-fable-5-2', label: 'Fable 5.2' },
+    { alias: 'opus', resolvedId: 'claude-opus-5-5', label: 'Opus 5.5' },
+    { alias: 'sonnet', resolvedId: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
+    { alias: 'haiku', resolvedId: null, label: 'Haiku' },
+  ];
+
+  it('labels the selector options with the resolved versions and falls back to the alias', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([], { model: 'opus' }),
+      'GET /api/models': MODELS,
+    });
+    const select = await screen.findByRole('combobox', { name: 'Model' });
+    expect(await within(select).findByRole('option', { name: 'Opus 5.5' })).toBeInTheDocument();
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Fable 5.2', 'Opus 5.5', 'Sonnet 5.5', 'Haiku']);
+    expect(select).toHaveValue('opus');
+  });
+
+  it('shows the default model with its version', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([], { model: null }),
+      'GET /api/models': MODELS,
+      'GET /api/config': {
+        valid: true,
+        path: '/home/me/.jarvis/jarvis.config.json',
+        loadedAt: AT,
+        config: JarvisConfigSchema.parse({ repo: { path: '/work/repo' } }),
+        usage: { ...usage(), byRole: { dispatcher: 0, worker: 0 }, byTask: [] },
+        repository: { checkCommands: [], devCommand: null, warning: null },
+        profile: {
+          soul: { path: '/home/me/.jarvis/SOUL.md', content: null, modifiedAt: null },
+          user: { path: '/home/me/.jarvis/USER.md', content: null, modifiedAt: null },
+        },
+      } satisfies ConfigDto,
+    });
+    expect(await screen.findByRole('option', { name: 'Sonnet 5.5 (default)' })).toBeInTheDocument();
+  });
+});
+
+describe('owner message footer', () => {
+  it('shows Queued with a named Send now beside it, in one footer row', async () => {
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([
+        msg({
+          id: 'w',
+          taskId: 'T-12',
+          kind: 'owner',
+          body: { text: 'hold on', delivery: 'queued', source: 'owner' },
+        }),
+      ]),
+    });
+    const queued = await screen.findByText('Queued');
+    const send = screen.getByRole('button', { name: 'Send now' });
+    expect(queued.parentElement).toBe(send.parentElement);
+    expect(send).toHaveTextContent('Send now');
+  });
+
+  it('shows Queued without Send now when no task waits', async () => {
+    openThread([
+      msg({ id: 'q', kind: 'owner', body: { text: 'hi', delivery: 'queued', source: 'owner' } }),
+    ]);
+    expect(await screen.findByText('Queued')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send now' })).not.toBeInTheDocument();
+  });
+});
+
+describe('answered question card', () => {
+  const question = (answer: { text: string } | null) =>
+    msg({
+      id: 'q1',
+      kind: 'question',
+      answer,
+      answeredAt: answer ? ANSWERED_AT : null,
+      body: { taskId: 'T-12', question: 'Which framework?', options: ['React', 'Vue', 'Svelte'] },
+    });
+
+  it('shows the chosen option highlighted, with the others quiet and no buttons', async () => {
+    openThread([question({ text: 'Vue' })]);
+    const card = await screen.findByRole('article', { name: 'Question for T-12' });
+    expect(within(card).getByText(/^Answered · /)).toBeInTheDocument();
+    expect(within(card).getByText('Vue')).toBeInTheDocument();
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(card).getByText('Other options (2)')).toBeInTheDocument();
+    expect(within(card).queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('shows a free-text answer without an options list', async () => {
+    openThread([
+      msg({
+        id: 'q2',
+        kind: 'question',
+        answer: { text: 'Solid' },
+        answeredAt: ANSWERED_AT,
+        body: { taskId: 'T-12', question: 'Which?', options: [] },
+      }),
+    ]);
+    const card = await screen.findByRole('article', { name: 'Question for T-12' });
+    expect(within(card).getByText('Solid')).toBeInTheDocument();
+    expect(within(card).queryByText(/Other options/)).not.toBeInTheDocument();
+  });
+});
+
+describe('system error lines', () => {
+  it('marks a failure notice as an error with an icon and a word, not colour alone', async () => {
+    openThread([
+      msg({ id: 'e', kind: 'system', body: { text: 'Could not start the run: no repo' } }),
+    ]);
+    const line = await screen.findByRole('article', { name: 'System' });
+    expect(within(line).getByRole('img', { name: 'Error' })).toBeInTheDocument();
+    expect(line).toHaveTextContent('Could not start the run: no repo');
+  });
+
+  it('leaves an ordinary system line plain', async () => {
+    openThread([msg({ id: 'n', kind: 'system', body: { text: 'Queued — waiting for a slot' } })]);
+    const line = await screen.findByRole('article', { name: 'System' });
+    expect(within(line).queryByRole('img', { name: 'Error' })).not.toBeInTheDocument();
+  });
+
+  it('counts errors on a collapsed group', async () => {
+    openThread([
+      msg({ id: 'a', kind: 'system', body: { text: 'first' } }),
+      msg({ id: 'b', kind: 'system', body: { text: 'Could not start the run: x' } }),
+    ]);
+    expect(
+      await screen.findByRole('button', { name: /2 system updates.*1 error/ }),
+    ).toBeInTheDocument();
   });
 });

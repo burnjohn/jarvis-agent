@@ -5,6 +5,7 @@ import {
   CapabilitiesSchema,
   ConfigDtoSchema,
   ConnectionsDtoSchema,
+  ModelsDtoSchema,
   OverviewDtoSchema,
   OwnerCapabilityDocSchema,
   RunEventsDtoSchema,
@@ -16,10 +17,12 @@ import {
   ThreadDtoSchema,
   UsageDtoSchema,
   UsageReportSchema,
+  modelLabel,
   type AnswerMessageBody,
   type AnswerPermissionBody,
   type ArtifactName,
   type CapabilityKind,
+  type ModelsDto,
   type OwnerAgentInput,
   type OwnerSkillInput,
   type PostMessageBody,
@@ -96,6 +99,22 @@ export const useOverview = () =>
 
 export const useConfig = () =>
   useQuery({ queryKey: keys.config, queryFn: () => get('/config', ConfigDtoSchema) });
+
+const MODELS_STALE_MS = 60_000;
+
+/** `GET /api/models`: each alias with the model version runs last resolved it to. */
+export const useModels = () =>
+  useQuery({
+    queryKey: keys.models,
+    queryFn: () => get('/models', ModelsDtoSchema),
+    staleTime: MODELS_STALE_MS,
+  });
+
+/** The label of a model alias, e.g. `Opus 5.5`; the capitalised alias until the versions are known. */
+export function useModelLabel(): (alias: string) => string {
+  const models: ModelsDto = useModels().data ?? [];
+  return (alias) => models.find((model) => model.alias === alias)?.label ?? modelLabel(alias, null);
+}
 
 /** `GET /api/usage`: cost over a window. Omitted `from`/`to` mean the engine's default (last 7 days). */
 export const useUsageReport = (query: UsageQuery) =>

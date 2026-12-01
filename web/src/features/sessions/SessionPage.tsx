@@ -1,6 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { RunDto, SessionDto, SessionStatus } from '@jarvis/shared';
-import { useRunEvents, useSession } from '../../api/queries';
+import { useModelLabel, useRunEvents, useSession } from '../../api/queries';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorBlock } from '../../components/ErrorBlock';
 import { Loading } from '../../components/Loading';
@@ -47,6 +47,7 @@ function pickRun(runs: RunDto[], wanted: string | null): RunDto | undefined {
 
 function SessionView({ session }: { session: SessionDto }) {
   const [params, setParams] = useSearchParams();
+  const modelLabel = useModelLabel();
   const run = pickRun(session.runs, params.get('run'));
   const events = useRunEvents(run?.id);
   const active = run?.status === 'running';
@@ -72,7 +73,7 @@ function SessionView({ session }: { session: SessionDto }) {
           </div>
           <div>
             <dt>Model</dt>
-            <dd>{session.model}</dd>
+            <dd title={session.model}>{modelLabel(session.model)}</dd>
           </div>
           <div>
             <dt>CLI session</dt>

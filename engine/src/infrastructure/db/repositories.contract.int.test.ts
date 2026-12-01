@@ -679,6 +679,14 @@ function contract(name: string, make: () => Repositories): void {
           expect(total.runs).toBe(3);
         });
 
+        it('lists the recorded model ids, the most recently used first', async () => {
+          const repos = make();
+          await seedReportRuns(repos);
+
+          expect(await repos.runs.recentModelIds(10)).toHaveLength(2);
+          expect(await repos.runs.recentModelIds(1)).toHaveLength(1);
+        });
+
         it('returns no rows and a zero total for an empty window', async () => {
           const repos = make();
           await seedReportRuns(repos);

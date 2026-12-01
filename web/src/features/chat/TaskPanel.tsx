@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
-import type { RunDto, RunStatus, TaskDetailDto, ThreadDetailDto } from '@jarvis/shared';
+import {
+  formatModelId,
+  type RunDto,
+  type RunStatus,
+  type TaskDetailDto,
+  type ThreadDetailDto,
+} from '@jarvis/shared';
 import { useTask } from '../../api/queries';
 import { Icon } from '../../components/Icon';
 import { elapsedMs, formatDuration, formatUsd } from '../tasks/format';
@@ -254,8 +260,18 @@ function Runs({ task, now }: { task: TaskDetailDto; now: Date }) {
   );
 }
 
+/** The version label of the model that did most of the run's work (by cost, then tokens), if recorded. */
+function runModelLabel(run: RunDto): string | null {
+  const entries = Object.entries(run.modelUsage);
+  const weight = (usage: (typeof entries)[number][1]) =>
+    usage.costUsd * 1e6 + usage.input + usage.output;
+  const [main] = entries.sort((a, b) => weight(b[1]) - weight(a[1]));
+  return main === undefined ? null : formatModelId(main[0]);
+}
+
 function RunRow({ run, now }: { run: RunDto; now: Date }) {
   const state = RUN_STATE[run.status];
+  const model = runModelLabel(run);
   const to = `/sessions/${encodeURIComponent(run.sessionId)}?run=${encodeURIComponent(run.id)}`;
   return (
     <li>
@@ -264,7 +280,11 @@ function RunRow({ run, now }: { run: RunDto; now: Date }) {
           {state.glyph}
         </span>
         <span className={styles.grow}>
-          {run.role} <span className={styles.muted}>· {state.label}</span>
+          {run.role}{' '}
+          <span className={styles.muted}>
+            · {state.label}
+            {model ? ` · ${model}` : ''}
+          </span>
         </span>
         <span className={styles.mono}>
           {formatDuration(elapsedMs(run.startedAt, run.endedAt, now))}
