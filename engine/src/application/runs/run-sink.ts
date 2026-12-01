@@ -1,4 +1,11 @@
-import { finishRun, type Run, type RunOutcome } from '../../domain/index.js';
+import type { TokenUsage } from '@jarvis/shared';
+import {
+  finishRun,
+  mergeSubscriptionLimits,
+  type Run,
+  type RunOutcome,
+  type SubscriptionLimits,
+} from '../../domain/index.js';
 import type { ThreadMessages } from '../conversation/thread-messages.js';
 import type { BodyOf } from '../conversation/message-bodies.js';
 import type { Clock } from '../ports/clock.js';
@@ -28,6 +35,8 @@ export interface RunSinkDeps {
  */
 export class RunSink implements RunListener {
   private tail: Promise<void> = Promise.resolve();
+  /** The last usage seen per assistant message id; the CLI repeats it on every line of one message. */
+  private readonly messageUsage = new Map<string, TokenUsage>();
 
   constructor(
     private readonly deps: RunSinkDeps,
@@ -46,6 +55,33 @@ export class RunSink implements RunListener {
       this.deps.uow.run(async (tx) => {
         const session = await tx.sessions.get(this.sessionId);
         if (session !== null) await tx.sessions.save({ ...session, claudeSessionId });
+      }),
+    );
+  }
+
+  /**
+   * Keeps a running total on the run row, so a run that ends without a `result` line (killed, failed,
+   * interrupted by an engine restart) still records what it used. A `result` line replaces it.
+   */
+  usage(messageId: string, usage: TokenUsage): Promise<void> {
+    return this.enqueue('usage', () => {
+      this.messageUsage.set(messageId, usage);
+      const total = sumUsage([...this.messageUsage.values()]);
+      return this.deps.uow.run(async (tx) => {
+        const run = await tx.runs.get(this.live.runId);
+        if (run !== null && run.status === 'running') await tx.runs.save({ ...run, usage: total });
+      });
+    });
+  }
+
+  subscriptionLimits(limits: SubscriptionLimits): Promise<void> {
+    return this.enqueue('subscription limits', () =>
+      this.deps.uow.run(async (tx) => {
+        const stored =
+          limits.fiveHour === null || limits.sevenDay === null
+            ? await tx.subscriptionLimits.get()
+            : null;
+        await tx.subscriptionLimits.save(mergeSubscriptionLimits(stored, limits));
       }),
     );
   }
@@ -146,6 +182,18 @@ export class RunSink implements RunListener {
       });
     });
   }
+}
+
+function sumUsage(all: readonly TokenUsage[]): TokenUsage {
+  return all.reduce<TokenUsage>(
+    (sum, u) => ({
+      input: sum.input + u.input,
+      output: sum.output + u.output,
+      cacheRead: sum.cacheRead + u.cacheRead,
+      cacheWrite: sum.cacheWrite + u.cacheWrite,
+    }),
+    { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  );
 }
 
 const NOTICE_REASON_CHARS = 600;

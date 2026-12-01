@@ -5,6 +5,7 @@ import {
   isCard,
   type Message,
   type Run,
+  type SubscriptionLimits,
   type Task,
 } from '../../domain/index.js';
 import type { RunEventBody } from '../ports/agent-runner.js';
@@ -23,6 +24,7 @@ import type { RunRepository } from '../ports/run-repository.js';
 import type { SessionRepository } from '../ports/session-repository.js';
 import type { TaskRepository } from '../ports/task-repository.js';
 import type { ThreadRepository } from '../ports/thread-repository.js';
+import type { SubscriptionLimitsRepository } from '../ports/subscription-limits-repository.js';
 import type { BudgetResetRepository } from '../ports/budget-reset-repository.js';
 import type { Repositories } from '../ports/unit-of-work.js';
 import type { WatchRepository } from '../ports/watch-repository.js';
@@ -360,6 +362,14 @@ class InMemoryBudgetResetRepository implements BudgetResetRepository {
   latest = async () => this.db.tables.budgetResets.at(-1) ?? null;
 }
 
+class InMemorySubscriptionLimitsRepository implements SubscriptionLimitsRepository {
+  constructor(private readonly db: InMemoryDatabase) {}
+  save = async (next: SubscriptionLimits) => {
+    this.db.tables.subscriptionLimits = next;
+  };
+  get = async () => this.db.tables.subscriptionLimits;
+}
+
 export function inMemoryRepositories(db: InMemoryDatabase): Repositories {
   return {
     threads: new InMemoryThreadRepository(db),
@@ -371,5 +381,6 @@ export function inMemoryRepositories(db: InMemoryDatabase): Repositories {
     permissions: new InMemoryPermissionRepository(db),
     watches: new InMemoryWatchRepository(db),
     budgetResets: new InMemoryBudgetResetRepository(db),
+    subscriptionLimits: new InMemorySubscriptionLimitsRepository(db),
   };
 }

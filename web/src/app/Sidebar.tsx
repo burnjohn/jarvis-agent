@@ -2,6 +2,7 @@ import { Link, NavLink, useMatch } from 'react-router';
 import type { UsageDto } from '@jarvis/shared';
 import { useOverview, useThreads } from '../api/queries';
 import { Icon, type IconName } from '../components/Icon';
+import { SubscriptionMeter } from '../components/SubscriptionMeter';
 import { usageLevel } from '../components/UsageMeter';
 import { usePersistentFlag } from '../components/usePersistentFlag';
 import { formatTokenCount } from '../features/tasks/format';
@@ -88,7 +89,16 @@ export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) 
         />
       </div>
       <footer className={styles.footer}>
-        {overview.data && !collapsed ? <UsageLink usage={overview.data.usage} /> : null}
+        {overview.data && !collapsed ? (
+          overview.data.subscription ? (
+            <SubscriptionMeter
+              subscription={overview.data.subscription}
+              usage={overview.data.usage}
+            />
+          ) : (
+            <UsageLink usage={overview.data.usage} />
+          )
+        ) : null}
         <div className={styles.footerRow}>
           <nav className={styles.nav} aria-label="Main">
             {NAV.map(({ to, label, icon }) => (

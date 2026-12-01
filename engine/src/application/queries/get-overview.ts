@@ -55,6 +55,7 @@ export class GetOverview {
         withCards: new Set(await tx.messages.threadsWithOpenCards()),
         watches: await tx.watches.listActive(),
         recent: await tx.journal.recent(RECENT_EVENTS),
+        subscription: await tx.subscriptionLimits.get(),
       };
     });
     const tasks = new Map(data.tasks.map((task) => [task.id, task]));
@@ -103,6 +104,7 @@ export class GetOverview {
 
     return {
       usage: usageOf(data.spent, limits, now),
+      subscription: data.subscription,
       dispatcher: this.dispatcher(data, activity),
       workers: [...workers, ...free],
       queue: queue.map((entry, index) => ({

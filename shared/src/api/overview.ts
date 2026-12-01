@@ -13,6 +13,23 @@ export const UsageDtoSchema = z.object({
 });
 export type UsageDto = z.infer<typeof UsageDtoSchema>;
 
+/** One window of the Claude subscription (the `claude` CLI's `rate_limit_event`). */
+export const SubscriptionWindowSchema = z.object({
+  /** 0..1 of the window's allowance used. */
+  utilization: z.number().min(0),
+  resetsAt: IsoDateSchema,
+  status: z.string(),
+});
+export type SubscriptionWindowDto = z.infer<typeof SubscriptionWindowSchema>;
+
+/** The latest limits the CLI reported for the owner's subscription. */
+export const SubscriptionDtoSchema = z.object({
+  fiveHour: SubscriptionWindowSchema.nullable(),
+  sevenDay: SubscriptionWindowSchema.nullable(),
+  observedAt: IsoDateSchema,
+});
+export type SubscriptionDto = z.infer<typeof SubscriptionDtoSchema>;
+
 const WorkerSlotSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('free') }),
   z.object({
@@ -30,6 +47,8 @@ const WorkerSlotSchema = z.discriminatedUnion('state', [
 /** `GET /api/overview` */
 export const OverviewDtoSchema = z.object({
   usage: UsageDtoSchema,
+  /** Null until a run has reported the subscription's limits. */
+  subscription: SubscriptionDtoSchema.nullable().optional(),
   dispatcher: z.object({
     status: z.enum(['idle', 'running', 'waiting_for_permission', 'error']),
     action: z.string().nullable(),
