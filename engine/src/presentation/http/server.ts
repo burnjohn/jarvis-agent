@@ -37,6 +37,9 @@ export function buildServer(app: Application, options: ServerOptions): FastifyIn
     // The permission long-poll can last `limits.permissionTimeoutMinutes`; never cut it from here.
     requestTimeout: 0,
     connectionTimeout: 0,
+    // On close, cut every open connection, the waiting long-polls included: otherwise a stop waits
+    // for an owner's answer and systemd SIGKILLs the engine. The callers reconnect to the next one.
+    forceCloseConnections: true,
   });
   registerErrorHandling(http, options.redact ?? ((text) => text));
   registerOwnerGuard(http, { allowedOrigins: options.allowedOrigins ?? [] });

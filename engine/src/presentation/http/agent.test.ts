@@ -364,6 +364,25 @@ describe('POST /api/agent/permissions', () => {
     throw new Error('no permission card appeared');
   }
 
+  it('lets the server close while a permission long-poll is still waiting', async () => {
+    const { http, app, token, thread } = await workerRun();
+    servers.splice(servers.indexOf(http), 1);
+    await http.listen({ host: '127.0.0.1', port: 0 });
+    const port = http.addresses()[0]?.port;
+    const waiting = fetch(`http://127.0.0.1:${port}/api/agent/permissions`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ tool_name: 'Bash', input: { command: 'ls' } }),
+    }).catch(() => 'connection closed');
+    await pendingPermissionId(app, thread.id);
+
+    const started = Date.now();
+    await http.close();
+
+    expect(Date.now() - started).toBeLessThan(2000);
+    await waiting;
+  });
+
   it('refuses an engine-only jarvis:* request with 403 and raises no card', async () => {
     const { http, app, token, thread } = await workerRun();
 
