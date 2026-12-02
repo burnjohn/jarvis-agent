@@ -20,7 +20,10 @@ export interface CreateTaskInput {
   readonly description: string;
   /** ADR-0012: the repo to create the task's worktree in, besides the configured default. */
   readonly repo?: string;
-  /** ADR-0018: `ui_check` only looks at a pull request that already exists; `build` is the default. */
+  /**
+   * ADR-0018: `ui_check` only looks at a pull request that already exists; `build` is the default.
+   * `research` investigates read-only and reports; its `repo` is optional (docs/specs/research-tasks.md).
+   */
   readonly kind?: TaskKind;
   /** ADR-0018: the pull request a `ui_check` task is about; required for it, refused otherwise. */
   readonly pr?: string;
@@ -71,9 +74,11 @@ export class CreateTask {
               url: requested.url ?? pullRequestUrl(targetRepo!, requested.number),
             };
       const worktree =
-        pr === null
-          ? await this.deps.worktrees.create(id, targetRepo)
-          : await this.checkoutPullRequest(id, targetRepo, pr.number);
+        kind === 'research'
+          ? await this.deps.worktrees.createForResearch(id, targetRepo)
+          : pr === null
+            ? await this.deps.worktrees.create(id, targetRepo)
+            : await this.checkoutPullRequest(id, targetRepo, pr.number);
       const task = createTask({
         id,
         threadId: thread.id,
@@ -117,6 +122,14 @@ export class CreateTask {
     kind: TaskKind,
     input: CreateTaskInput,
   ): RequestedPullRequest | null {
+    if (kind === 'research') {
+      if (input.pr !== undefined) {
+        throw new InvalidInputError(
+          '`pr` needs kind "ui_check": a research task takes a pull request as context in its description',
+        );
+      }
+      return null;
+    }
     if (kind === 'build') {
       if (input.pr !== undefined) {
         throw new InvalidInputError('`pr` needs kind "ui_check": a build task earns its own PR');

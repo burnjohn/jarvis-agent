@@ -134,7 +134,7 @@ function WorkerCard({
         <Link to={`/tasks/${encodeURIComponent(slot.taskId)}`}>
           <span className={styles.mono}>{slot.taskId}</span> {slot.title}
         </Link>
-        <StageBadge stage={slot.stage} />
+        <StageBadge stage={slot.stage} kind={slot.kind} />
         {paused ? <span className={styles.marker}>Paused</span> : null}
         {slot.state === 'stalled' ? (
           <span className={styles.marker}>⚠ Stalled — no events for a while</span>
@@ -143,7 +143,7 @@ function WorkerCard({
           <span className={styles.marker}>⏸ Waiting for permission</span>
         ) : null}
       </div>
-      <SegmentBar stage={slot.stage} />
+      <SegmentBar stage={slot.stage} kind={slot.kind} />
       <p className={styles.muted}>{slot.action ?? 'Thinking'}</p>
       <p className={`${styles.muted} ${styles.mono}`}>
         {formatDuration(now - new Date(slot.startedAt).getTime())} · notional {usd(slot.runCostUsd)}

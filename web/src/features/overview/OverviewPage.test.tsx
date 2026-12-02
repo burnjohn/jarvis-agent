@@ -11,6 +11,7 @@ const busy = (patch: Record<string, unknown> = {}) => ({
   state: 'busy' as const,
   taskId: 'T-12',
   title: 'Add login page',
+  kind: 'build' as const,
   stage: 'Implementing' as const,
   action: 'Edit src/login.tsx',
   startedAt: new Date(Date.now() - 125_000).toISOString(),

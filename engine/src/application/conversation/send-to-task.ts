@@ -1,4 +1,4 @@
-import { isTerminal } from '../../domain/index.js';
+import { acceptsFollowUp } from '../../domain/index.js';
 import { ForbiddenError } from '../errors.js';
 import type { RunIdentity } from '../run-identity.js';
 import type { TaskDeps } from '../tasks/deps.js';
@@ -16,7 +16,7 @@ export class SendToTask {
     requireDispatcher(identity);
     return transact(this.deps, async (tx, outbox) => {
       const task = await loadTask(tx, input.taskId);
-      if (isTerminal(task.stage)) {
+      if (!acceptsFollowUp(task)) {
         throw new ForbiddenError(`task ${task.id} is ${task.stage}; it takes no more input`);
       }
       const message = await this.deps.messages.postOwner(tx, outbox, {

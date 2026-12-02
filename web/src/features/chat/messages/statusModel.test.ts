@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChecklist, segmentStates } from './statusModel';
+import { parseChecklist, segmentsOf, segmentStates } from './statusModel';
 
 describe('segmentStates', () => {
   it('marks earlier segments done and the stage current', () => {
@@ -29,6 +29,20 @@ describe('segmentStates', () => {
   it('finishes every segment when done and has no current one when halted', () => {
     expect(segmentStates('Done').every((state) => state === 'done')).toBe(true);
     expect(segmentStates('Failed').every((state) => state === 'pending')).toBe(true);
+  });
+});
+
+describe('segmentStates for a research task (RT-16)', () => {
+  it('has only Intake, Researching and Done', () => {
+    expect(segmentsOf('research')).toEqual(['Intake', 'Researching', 'Done']);
+    expect(segmentsOf('research').join(' ')).not.toMatch(/spec|plan|pr\b|verify|review/i);
+  });
+
+  it('shows the Context stage as the current Researching segment', () => {
+    expect(segmentStates('Intake', 'research')).toEqual(['current', 'pending', 'pending']);
+    expect(segmentStates('Context', 'research')).toEqual(['done', 'current', 'pending']);
+    expect(segmentStates('Done', 'research')).toEqual(['done', 'done', 'done']);
+    expect(segmentStates('Blocked', 'research')).toEqual(['pending', 'pending', 'pending']);
   });
 });
 

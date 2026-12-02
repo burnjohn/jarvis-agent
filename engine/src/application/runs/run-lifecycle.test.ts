@@ -41,6 +41,43 @@ describe('first message of a worker run ("Run context")', () => {
     expect(spec?.resumeSessionId).toBeUndefined();
   });
 
+  it('tells a research worker its kind, and gives it no branch (docs/specs/research-tasks.md)', async () => {
+    const a = app();
+
+    const { taskId } = await createTaskInNewThread(a, {
+      kind: 'research',
+      description: 'Audit the auth code.',
+    });
+
+    const spec = a.runner.forTask(taskId)?.spec;
+    expect(spec?.firstMessage).toContain('taskKind: research\n');
+    expect(spec?.firstMessage).toContain('branch: \n');
+    expect(spec).toMatchObject({
+      role: 'worker',
+      taskKind: 'research',
+      cwd: '/jarvis/worktrees/T-1',
+    });
+    expect(a.task(taskId).stage).toBe('Context');
+  });
+
+  it('runs a research follow-up after Done in the same task, which stays Done (RT-14)', async () => {
+    const a = app();
+    const { thread, taskId } = await createTaskInNewThread(a, { kind: 'research' });
+    const worker = a.identity.worker(a.task(taskId));
+    await a.reportStage.execute(worker, { stage: 'Done' });
+    await a.runner.forTask(taskId)?.succeed();
+    const before = a.runner.processes.length;
+
+    await a.sendToTask.execute(a.identity.dispatcher(thread.id), {
+      taskId,
+      message: 'and the session timeout?',
+    });
+
+    expect(a.runner.processes.length).toBe(before + 1);
+    expect(a.runner.forTask(taskId)?.spec.firstMessage).toContain('and the session timeout?');
+    expect(a.task(taskId).stage).toBe('Done');
+  });
+
   it('moves the task out of Intake with a journal event on its first run only', async () => {
     const a = app();
     const { taskId } = await createTaskInNewThread(a);

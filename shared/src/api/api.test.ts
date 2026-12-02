@@ -73,6 +73,7 @@ describe('DTOs', () => {
       kind: 'status',
       body: {
         taskId: 'T-1',
+        kind: 'build',
         stage: 'Implementing',
         workerSessionId: 'ses-1',
         startedAt: at,
@@ -83,6 +84,10 @@ describe('DTOs', () => {
       },
     };
     expect(MessageDtoSchema.parse(status)).toEqual(status);
+    // A card written before research tasks has no kind and reads as a build task.
+    const withoutKind: Record<string, unknown> = { ...status.body };
+    delete withoutKind['kind'];
+    expect(MessageDtoSchema.parse({ ...status, body: withoutKind })).toEqual(status);
     // A card stored before these fields existed still parses.
     const { workerSessionId, startedAt, ...oldBody } = status.body;
     expect(workerSessionId).toBe('ses-1');
@@ -119,6 +124,7 @@ describe('DTOs', () => {
       id: 'T-12',
       threadId: 'th1',
       title: 'Add page',
+      kind: 'build',
       stage: 'PR Open',
       working: false,
       held: false,
@@ -142,6 +148,7 @@ describe('DTOs', () => {
       title: 'Add page',
       taskId: 'T-12',
       stage: 'Implementing',
+      kind: 'build',
       working: false,
       held: false,
       model: null,

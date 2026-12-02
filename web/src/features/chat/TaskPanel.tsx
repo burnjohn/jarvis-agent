@@ -11,7 +11,8 @@ import {
 import { useTask } from '../../api/queries';
 import { Icon } from '../../components/Icon';
 import { elapsedMs, formatDuration, formatUsd } from '../tasks/format';
-import { SEGMENTS, segmentStates } from './messages/statusModel';
+import { artifactNamesOf } from '../tasks/ArtifactTabs';
+import { segmentsOf, segmentStates } from './messages/statusModel';
 import styles from './TaskPanel.module.css';
 import { useTaskPanel } from './useTaskPanel';
 
@@ -143,40 +144,49 @@ function Facts({ thread }: { thread: ThreadDetailDto }) {
             <span className={styles.muted}>No repo</span>
           )}
         </dd>
-        <dt>Branch</dt>
-        <dd>
-          {thread.branch ? (
-            <code className={styles.mono} title={thread.branch}>
-              {thread.branch}
-            </code>
-          ) : (
-            <span className={styles.muted}>—</span>
-          )}
-        </dd>
-        <dt>PR</dt>
-        <dd>
-          {thread.prNumber !== null && thread.prUrl ? (
-            <a href={thread.prUrl} target="_blank" rel="noreferrer">
-              PR #{thread.prNumber} ↗
-            </a>
-          ) : (
-            <span className={styles.muted}>PR — opens after review</span>
-          )}
-        </dd>
+        {thread.kind === 'research' ? (
+          <>
+            <dt>Kind</dt>
+            <dd>Research</dd>
+          </>
+        ) : (
+          <>
+            <dt>Branch</dt>
+            <dd>
+              {thread.branch ? (
+                <code className={styles.mono} title={thread.branch}>
+                  {thread.branch}
+                </code>
+              ) : (
+                <span className={styles.muted}>—</span>
+              )}
+            </dd>
+            <dt>PR</dt>
+            <dd>
+              {thread.prNumber !== null && thread.prUrl ? (
+                <a href={thread.prUrl} target="_blank" rel="noreferrer">
+                  PR #{thread.prNumber} ↗
+                </a>
+              ) : (
+                <span className={styles.muted}>PR — opens after review</span>
+              )}
+            </dd>
+          </>
+        )}
       </dl>
     </section>
   );
 }
 
 function Stages({ task }: { task: TaskDetailDto }) {
-  const states = segmentStates(task.stage);
+  const states = segmentStates(task.stage, task.kind);
   return (
     <section className={styles.card} aria-labelledby="tp-stages">
       <h3 id="tp-stages" className={styles.title}>
         Stages
       </h3>
       <ol className={styles.list}>
-        {SEGMENTS.map((label, index) => {
+        {segmentsOf(task.kind).map((label, index) => {
           const state = states[index] ?? 'pending';
           return (
             <li
@@ -200,6 +210,8 @@ function Stages({ task }: { task: TaskDetailDto }) {
 }
 
 function Artifacts({ task }: { task: TaskDetailDto }) {
+  const shown = artifactNamesOf(task.kind);
+  const artifacts = task.artifacts.filter((artifact) => shown.includes(artifact.name));
   const href = (name: string) =>
     `/tasks/${encodeURIComponent(task.id)}?artifact=${encodeURIComponent(name)}`;
   return (
@@ -207,11 +219,11 @@ function Artifacts({ task }: { task: TaskDetailDto }) {
       <h3 id="tp-artifacts" className={styles.title}>
         Artifacts
       </h3>
-      {task.artifacts.length === 0 ? (
+      {artifacts.length === 0 ? (
         <p className={styles.note}>No artifacts yet.</p>
       ) : (
         <ul className={styles.chips}>
-          {task.artifacts.map((artifact) => (
+          {artifacts.map((artifact) => (
             <li key={artifact.name}>
               {artifact.exists ? (
                 <Link className={styles.chip} to={href(artifact.name)}>
@@ -304,18 +316,22 @@ function Limits({ task }: { task: TaskDetailDto }) {
         Limits
       </h3>
       <dl className={styles.facts}>
-        <dt>Checks</dt>
-        <dd className={styles.mono}>
-          {checks.used}/{checks.max}
-        </dd>
-        <dt>CI fixes</dt>
-        <dd className={styles.mono}>
-          {ciFixes.used}/{ciFixes.max}
-        </dd>
-        <dt>Reviews</dt>
-        <dd className={styles.mono}>
-          {reviews.used}/{reviews.max}
-        </dd>
+        {task.kind === 'research' ? null : (
+          <>
+            <dt>Checks</dt>
+            <dd className={styles.mono}>
+              {checks.used}/{checks.max}
+            </dd>
+            <dt>CI fixes</dt>
+            <dd className={styles.mono}>
+              {ciFixes.used}/{ciFixes.max}
+            </dd>
+            <dt>Reviews</dt>
+            <dd className={styles.mono}>
+              {reviews.used}/{reviews.max}
+            </dd>
+          </>
+        )}
         <dt>Turns</dt>
         <dd className={styles.mono}>
           {latest ? `${latest.turns}/${latest.maxTurns} (latest run)` : '—'}

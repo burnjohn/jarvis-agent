@@ -33,7 +33,7 @@ interface StatusCardProps extends Pick<CardProps<'status'>, 'message'> {
 
 /** GR-10. One card per task; the engine updates the same message, so the list key (message id) keeps it in place. */
 export function StatusCard({ message, activeRun = null }: StatusCardProps) {
-  const { taskId, stage, workerSessionId, startedAt, steps, checks, ciFixes, reviews } =
+  const { taskId, kind, stage, workerSessionId, startedAt, steps, checks, ciFixes, reviews } =
     message.body;
   const canMutate = useCanMutate();
   const stop = useStopTask();
@@ -61,7 +61,7 @@ export function StatusCard({ message, activeRun = null }: StatusCardProps) {
         </span>
         <div className={styles.headText}>
           <p className={styles.stage}>
-            <span className={styles.id}>{taskId}</span> <StageBadge stage={stage} />
+            <span className={styles.id}>{taskId}</span> <StageBadge stage={stage} kind={kind} />
           </p>
           {subLine ? <p className={styles.sub}>{subLine}</p> : null}
         </div>
@@ -72,19 +72,21 @@ export function StatusCard({ message, activeRun = null }: StatusCardProps) {
         ) : null}
       </div>
 
-      <SegmentBar stage={stage} />
+      <SegmentBar stage={stage} kind={kind} />
 
-      <div className={styles.counters}>
-        <span>
-          checks {checks.used}/{checks.max}
-        </span>
-        <span>
-          CI fixes {ciFixes.used}/{ciFixes.max}
-        </span>
-        <span>
-          reviews {reviews.used}/{reviews.max}
-        </span>
-      </div>
+      {kind === 'research' ? null : (
+        <div className={styles.counters}>
+          <span>
+            checks {checks.used}/{checks.max}
+          </span>
+          <span>
+            CI fixes {ciFixes.used}/{ciFixes.max}
+          </span>
+          <span>
+            reviews {reviews.used}/{reviews.max}
+          </span>
+        </div>
+      )}
 
       {HAS_TASKS_FILE.includes(stage) ? <Checklist taskId={taskId} /> : null}
 

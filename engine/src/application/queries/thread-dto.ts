@@ -15,6 +15,7 @@ export function toThreadDto(
     title: thread.title,
     taskId: task?.id ?? null,
     stage: task?.stage ?? null,
+    kind: task?.kind ?? null,
     working: task !== null && working.has(task.id),
     held: task?.held ?? false,
     model: task?.model ?? null,

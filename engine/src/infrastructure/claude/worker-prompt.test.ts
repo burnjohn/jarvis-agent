@@ -32,3 +32,28 @@ describe('agent/prompts/worker.md (ADR-0022)', () => {
     expect(mentioned.filter((name) => !worker.includes(name))).toEqual([]);
   });
 });
+
+describe('research tasks in the prompts (docs/specs/research-tasks.md)', () => {
+  const dispatcher = readFileSync(
+    fileURLToPath(new URL('../../../../agent/prompts/dispatcher.md', import.meta.url)),
+    'utf8',
+  );
+
+  it('routes reviews, audits and investigations to create_task kind research (RT-5)', () => {
+    expect(dispatcher).toContain('`create_task` with `kind: "research"`');
+    expect(dispatcher).toMatch(/audit/);
+    expect(dispatcher).toMatch(/find sources/);
+    expect(dispatcher).toMatch(/answer yourself/);
+  });
+
+  it('tells the research worker it is read-only and how to report (RT-10, RT-11, RT-13, RT-15)', () => {
+    const section = prompt.slice(prompt.indexOf('## Researching on demand'));
+    expect(section).toContain('`taskKind: research`');
+    expect(section).toMatch(/read-only/);
+    expect(section).toMatch(/ranked by severity/);
+    expect(section).toMatch(/\*\*Scope\*\*/);
+    expect(section).toContain('result.md');
+    expect(section).toContain('`report_stage Done`');
+    expect(section).toContain('`ask_owner`');
+  });
+});

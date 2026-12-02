@@ -36,6 +36,25 @@ const UI_CHECK_HIDDEN_MEMORY_TOOLS = [
   'remember_owner',
 ];
 
+/**
+ * docs/specs/research-tasks.md: a `research` worker is read-only. No shell (so no `git commit`,
+ * `git push`, `gh`, no repository checks and no `sed -i`), no editors, and no `Write` anywhere in
+ * its working directory — `Write` stays for `result.md`, which lives in the artifacts directory,
+ * outside the worktree. The Jarvis tools that would spec, commit, open a PR or comment on one are
+ * hidden too (the engine refuses them by stage as well), and so is the browser.
+ */
+const RESEARCH_DENIED_TOOLS = ['Bash', 'Edit', 'NotebookEdit', 'mcp__playwright'];
+const RESEARCH_HIDDEN_JARVIS_TOOLS = [
+  'submit_spec_for_approval',
+  'open_pr',
+  'start_dev_server',
+  'stop_dev_server',
+  'comment_on_pr',
+];
+
+/** `//` is how a permission rule names an absolute path. */
+const writeRuleFor = (dir: string): string => `Write(/${dir.replace(/\/+$/, '')}/**)`;
+
 export const mcpToolName = (tool: string): string => `mcp__jarvis__${tool}`;
 
 /** The argv of one `claude` process (ADR-0003, ADR-0009). The prompt itself goes over stdin. */
@@ -97,6 +116,16 @@ export function buildRunArgs(
     args.push(
       '--disallowedTools',
       [...UI_CHECK_DENIED_TOOLS, ...UI_CHECK_HIDDEN_MEMORY_TOOLS.map(mcpToolName)].join(','),
+    );
+  }
+  if (spec.role === 'worker' && spec.taskKind === 'research') {
+    args.push(
+      '--disallowedTools',
+      [
+        ...RESEARCH_DENIED_TOOLS,
+        ...RESEARCH_HIDDEN_JARVIS_TOOLS.map(mcpToolName),
+        writeRuleFor(spec.cwd),
+      ].join(','),
     );
   }
   if (spec.role === 'dispatcher') {

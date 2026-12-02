@@ -53,7 +53,8 @@ export const toolInputSchemas = {
       .optional(),
     /**
      * ADR-0018: `ui_check` only looks at a pull request that already exists — it writes no code and
-     * opens no PR. It requires `pr`; `build` (the default) forbids it.
+     * opens no PR. It requires `pr`; `build` (the default) forbids it. `research` investigates
+     * read-only and reports; its `repo` is optional and it takes no `pr`.
      */
     kind: TaskKindSchema.optional(),
     /** The model the task's worker runs on, when the owner names one; else `models.worker`. */
@@ -101,7 +102,8 @@ export const toolInputSchemas = {
 
   /**
    * The stage the worker is entering. `Done` is only reachable where the task kind's transition
-   * table allows it — a `ui_check` task closes itself from `Reviewing` (ADR-0018), while a `build`
+   * table allows it — a `ui_check` task closes itself from `Reviewing` (ADR-0018), a `research`
+   * task from `Context` (docs/specs/research-tasks.md), while a `build`
    * task reaches `Done` through the PR watcher and is refused here.
    */
   report_stage: z.strictObject({

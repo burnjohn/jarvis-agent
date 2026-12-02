@@ -1,3 +1,4 @@
+import type { TaskKind } from '@jarvis/shared';
 import { RelativeTime } from '../../components/RelativeTime';
 import { StageBadge } from '../../components/StageBadge';
 import { elapsedMs, formatDuration } from './format';
@@ -9,7 +10,15 @@ function spanDuration(span: StageSpan, now: Date): string {
   return formatDuration(elapsedMs(span.enteredAt, span.exitedAt, now));
 }
 
-export function Timeline({ stages, now }: { stages: StageSpan[]; now: Date }) {
+export function Timeline({
+  stages,
+  now,
+  kind = 'build',
+}: {
+  stages: StageSpan[];
+  now: Date;
+  kind?: TaskKind;
+}) {
   if (stages.length === 0) return <p className={styles.empty}>No stages yet.</p>;
   const seen = new Map<string, number>();
   return (
@@ -19,7 +28,7 @@ export function Timeline({ stages, now }: { stages: StageSpan[]; now: Date }) {
         seen.set(span.stage, visit);
         return (
           <li key={`${span.stage}-${span.enteredAt}`} className={styles.span}>
-            <StageBadge stage={span.stage} />
+            <StageBadge stage={span.stage} kind={kind} />
             <span className={styles.detail}>
               {visit > 1 ? <span className={styles.repeat}>again (×{visit})</span> : null}
               <span className={styles.times}>

@@ -71,4 +71,17 @@ describe('SegmentBar', () => {
     render(<SegmentBar stage="Done" />);
     for (const item of screen.getAllByRole('listitem')) expect(item).toHaveTextContent('(done)');
   });
+
+  it('shows only the research stages for a research task (RT-16)', () => {
+    render(<SegmentBar stage="Context" kind="research" />);
+    const items = within(screen.getByRole('list', { name: 'Task progress' })).getAllByRole(
+      'listitem',
+    );
+    expect(items.map((item) => item.textContent)).toEqual([
+      '✓Intake (done)',
+      '●Researching (in progress)',
+      '○Done (not started)',
+    ]);
+    expect(screen.getByText('1 of 3 stages done.')).toBeInTheDocument();
+  });
 });

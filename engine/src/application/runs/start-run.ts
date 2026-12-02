@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import {
+  acceptsFollowUp,
   assignWorkerSession,
-  isTerminal,
   startRun,
   type Message,
   type Run,
@@ -130,7 +130,7 @@ export class StartRun {
   ): Promise<Prepared | null> {
     const { writer, ids, clock, worktrees, artifacts, config } = this.deps;
     let task = await tx.tasks.get(taskId);
-    if (task === null || isTerminal(task.stage) || NOT_STARTABLE.includes(task.stage)) return null;
+    if (task === null || !acceptsFollowUp(task) || NOT_STARTABLE.includes(task.stage)) return null;
     // The task's first run moves it out of Intake.
     if (task.stage === 'Intake') {
       task = await writer.move(tx, outbox, task, 'Context', { cause: 'worker_started' });

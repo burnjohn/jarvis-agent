@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema, TaskIdSchema } from '../common.js';
-import { TaskStageSchema } from '../enums.js';
+import { TaskKindSchema, TaskStageSchema } from '../enums.js';
 import { CheckStatusSchema, ReviewStateSchema } from './tasks.js';
 
 export const UsageDtoSchema = z.object({
@@ -36,6 +36,7 @@ const WorkerSlotSchema = z.discriminatedUnion('state', [
     state: z.enum(['busy', 'stalled', 'waiting_for_permission', 'paused']),
     taskId: TaskIdSchema,
     title: z.string(),
+    kind: TaskKindSchema,
     stage: TaskStageSchema,
     action: z.string().nullable(),
     startedAt: IsoDateSchema,

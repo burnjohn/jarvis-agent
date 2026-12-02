@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CounterSchema, IsoDateSchema, TaskIdSchema, TextBodySchema } from '../common.js';
-import { RoleSchema, TaskModelSchema, TaskStageSchema } from '../enums.js';
+import { RoleSchema, TaskKindSchema, TaskModelSchema, TaskStageSchema } from '../enums.js';
 import { ArtifactNameSchema } from './tasks.js';
 
 /* Answers to cards (one answer per card). */
@@ -49,6 +49,8 @@ const MessageBodySchema = z.discriminatedUnion('kind', [
     kind: z.literal('status'),
     body: z.object({
       taskId: TaskIdSchema,
+      /** What the task is for. Cards written before research tasks read as `build`. */
+      kind: TaskKindSchema.default('build'),
       stage: TaskStageSchema,
       /** The worker session, for `Open console →`; null until the first run starts. */
       workerSessionId: z.string().nullable().default(null),
@@ -117,6 +119,8 @@ export const ThreadDtoSchema = z.object({
   title: z.string(),
   taskId: TaskIdSchema.nullable(),
   stage: TaskStageSchema.nullable(),
+  /** The thread's task kind; null when the thread has no task. */
+  kind: TaskKindSchema.nullable(),
   /** The task's worker is running right now. In `PR Open` the UI shows it as `Thinking`. */
   working: z.boolean(),
   /** The thread's task is on hold (no worker run starts until it is resumed). */

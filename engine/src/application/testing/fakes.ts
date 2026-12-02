@@ -147,6 +147,29 @@ export class FakeWorktreeManager implements WorktreeManager {
     return worktree;
   }
 
+  /** docs/specs/research-tasks.md: records the research worktrees; no branch under `jarvis/`. */
+  readonly researched: { taskId: string; targetRepo: { owner: string; name: string } | null }[] =
+    [];
+
+  async createForResearch(
+    taskId: string,
+    targetRepo: { owner: string; name: string } | null,
+  ): Promise<Worktree> {
+    if (this.failure !== null) {
+      const error = this.failure;
+      this.failure = null;
+      throw error;
+    }
+    this.researched.push({ taskId, targetRepo });
+    const path =
+      targetRepo === null
+        ? `/jarvis/worktrees/${taskId}`
+        : `/jarvis/repos/${targetRepo.owner}/${targetRepo.name}/worktrees/${taskId}`;
+    const worktree = { branch: targetRepo === null ? '' : 'main', path };
+    this.created.push(worktree);
+    return worktree;
+  }
+
   /** Files that exist, as `<worktree path>/<relative path>`; see `addFile`. */
   private readonly files = new Set<string>();
 

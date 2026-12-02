@@ -1172,6 +1172,17 @@ describe('OpenPr — refusals that need no gate', () => {
     });
   });
 
+  it('is not for a research task (RT-10)', async () => {
+    const app = buildTestApp();
+    const { task } = await app.seed.task({ stage: 'Context', kind: 'research' });
+
+    expect(await app.openPr.execute(app.identity.worker(task), TEXT)).toMatchObject({
+      ok: false,
+      reason: 'wrong_stage',
+    });
+    expectNothingPublished(app);
+  });
+
   it('needs both a title and a body for the first PR', async () => {
     const { app, worker } = await setup();
 

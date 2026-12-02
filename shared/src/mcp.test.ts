@@ -124,6 +124,14 @@ describe('create_task (ADR-0018)', () => {
     expect(toolInputSchemas.create_task.safeParse(base).success).toBe(true);
   });
 
+  it('accepts a research task with or without a repo (RT-1, RT-8)', () => {
+    for (const extra of [{}, { repo: 'o/r' }]) {
+      expect(
+        toolInputSchemas.create_task.safeParse({ ...base, kind: 'research', ...extra }).success,
+      ).toBe(true);
+    }
+  });
+
   it('rejects an unknown kind', () => {
     expect(toolInputSchemas.create_task.safeParse({ ...base, kind: 'ui-check' }).success).toBe(
       false,

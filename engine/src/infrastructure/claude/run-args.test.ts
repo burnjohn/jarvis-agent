@@ -94,6 +94,45 @@ describe('buildRunArgs', () => {
     );
   });
 
+  describe('research worker (docs/specs/research-tasks.md, RT-10)', () => {
+    const args = buildRunArgs(specOf({ taskKind: 'research' }), ctx);
+    const denied = valueOf(args, '--disallowedTools')?.split(',') ?? [];
+
+    it('has no shell and no editor, so it cannot edit, commit, push, run checks or use gh', () => {
+      expect(denied).toEqual(expect.arrayContaining(['Bash', 'Edit', 'NotebookEdit']));
+    });
+
+    it('may not write inside its working directory, but may write elsewhere (result.md)', () => {
+      expect(denied).toContain('Write(//home/worktrees/T-1/**)');
+      expect(denied).not.toContain('Write');
+    });
+
+    it('is told no way to open a PR, comment on one or spec, and has no browser', () => {
+      expect(denied).toEqual(
+        expect.arrayContaining([
+          'mcp__jarvis__open_pr',
+          'mcp__jarvis__comment_on_pr',
+          'mcp__jarvis__submit_spec_for_approval',
+          'mcp__jarvis__start_dev_server',
+          'mcp__playwright',
+        ]),
+      );
+    });
+
+    it('keeps the web and the memory tools, and reads project settings like a build task', () => {
+      expect(denied).not.toContain('WebSearch');
+      expect(denied).not.toContain('WebFetch');
+      expect(denied).not.toContain('mcp__jarvis__note_insight');
+      expect(valueOf(args, '--setting-sources')).toBe('project,local');
+      expect(args).not.toContain('--allowedTools');
+    });
+
+    it('is not a dispatcher-style allow list: only workers get the restriction', () => {
+      const dispatcher = buildRunArgs(specOf({ role: 'dispatcher', taskKind: 'research' }), ctx);
+      expect(valueOf(dispatcher, '--disallowedTools')).not.toContain('mcp__jarvis__open_pr');
+    });
+  });
+
   it('dispatcher: reads files and the web without asking', () => {
     const allowed = valueOf(buildRunArgs(specOf({ role: 'dispatcher' }), ctx), '--allowedTools');
     expect(allowed?.split(',')).toEqual(

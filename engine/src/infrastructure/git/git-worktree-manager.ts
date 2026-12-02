@@ -114,6 +114,30 @@ export class GitWorktreeManager implements WorktreeManager {
     return { branch, path };
   }
 
+  /** docs/specs/research-tasks.md: a detached worktree on the base branch, or an empty directory. */
+  async createForResearch(
+    taskId: string,
+    targetRepo: { owner: string; name: string } | null,
+  ): Promise<Worktree> {
+    if (!TASK_ID.test(taskId)) {
+      throw new Error(`Invalid task id: ${JSON.stringify(taskId)}`);
+    }
+    const { worktreesDir } = this.options;
+    const path = join(worktreesDir, taskId);
+    const branch = targetRepo === null ? '' : this.options.baseBranch;
+    if (existsSync(path)) return { branch, path };
+
+    if (targetRepo === null) {
+      await mkdir(path, { recursive: true });
+      return { branch, path };
+    }
+    await mkdir(worktreesDir, { recursive: true });
+    const source = await this.resolveSourceRepo(targetRepo);
+    const base = await this.resolveBase(source);
+    await runGit(['worktree', 'add', '--detach', path, base], { cwd: source.repoPath });
+    return { branch, path };
+  }
+
   /** ADR-0021: a cited file counts only if it is a regular file inside the worktree. */
   async hasFile(worktreePath: string, relativePath: string): Promise<boolean> {
     const root = resolve(worktreePath);

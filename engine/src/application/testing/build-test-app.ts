@@ -63,6 +63,13 @@ const UI_CHECK_PATH_TO: Readonly<Partial<Record<TaskStage, readonly TaskStage[]>
   Done: ['Context', 'Reviewing', 'Done'],
 };
 
+/** docs/specs/research-tasks.md: a `research` task goes Intake -> Context -> Done. */
+const RESEARCH_PATH_TO: Readonly<Partial<Record<TaskStage, readonly TaskStage[]>>> = {
+  Intake: [],
+  Context: ['Context'],
+  Done: ['Context', 'Done'],
+};
+
 export interface SeededTask {
   readonly thread: Thread;
   readonly task: Task;
@@ -234,13 +241,19 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
         id,
         threadId: thread.id,
         title: 'Seeded task',
-        branch: kind === 'ui_check' ? `jarvis-check/${id}` : `jarvis/${id}`,
+        branch:
+          kind === 'ui_check' ? `jarvis-check/${id}` : kind === 'research' ? '' : `jarvis/${id}`,
         at: clock.now(),
         targetRepo: options.targetRepo ?? null,
         kind,
         pr: options.pr ?? null,
       });
-      const path = kind === 'ui_check' ? UI_CHECK_PATH_TO[stage] : PATH_TO[stage];
+      const path =
+        kind === 'ui_check'
+          ? UI_CHECK_PATH_TO[stage]
+          : kind === 'research'
+            ? RESEARCH_PATH_TO[stage]
+            : PATH_TO[stage];
       if (path === undefined) {
         throw new Error(`seed: a ${kind} task cannot be seeded in ${stage}`);
       }

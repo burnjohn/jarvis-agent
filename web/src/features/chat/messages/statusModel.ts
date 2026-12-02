@@ -1,6 +1,14 @@
-import type { TaskStage } from '@jarvis/shared';
+import type { TaskKind, TaskStage } from '@jarvis/shared';
 
 export const SEGMENTS = ['Context', 'Spec', 'Plan', 'Impl', 'Verify', 'Review', 'PR'] as const;
+
+/** docs/specs/research-tasks.md: a research task has no spec, plan, code, checks or PR. */
+export const RESEARCH_SEGMENTS = ['Intake', 'Researching', 'Done'] as const;
+
+/** The segments a kind of task shows. */
+export function segmentsOf(kind: TaskKind = 'build'): readonly string[] {
+  return kind === 'research' ? RESEARCH_SEGMENTS : SEGMENTS;
+}
 
 export type SegmentState = 'done' | 'current' | 'pending';
 
@@ -9,7 +17,8 @@ export type SegmentState = 'done' | 'current' | 'pending';
  * are current while the task waits in `Spec Review`. A halted task (Blocked, Failed, Cancelled) does
  * not say where it stopped, so none of its segments is current.
  */
-export function segmentStates(stage: TaskStage): SegmentState[] {
+export function segmentStates(stage: TaskStage, kind: TaskKind = 'build'): SegmentState[] {
+  if (kind === 'research') return researchStates(stage);
   if (stage === 'Done') return SEGMENTS.map(() => 'done');
   const at = (current: number[]): SegmentState[] =>
     SEGMENTS.map((_, index) =>
@@ -35,6 +44,20 @@ export function segmentStates(stage: TaskStage): SegmentState[] {
     case 'Failed':
     case 'Cancelled':
       return SEGMENTS.map(() => 'pending');
+  }
+}
+
+/** Intake, Researching (the stored `Context` stage), Done. */
+function researchStates(stage: TaskStage): SegmentState[] {
+  switch (stage) {
+    case 'Intake':
+      return ['current', 'pending', 'pending'];
+    case 'Context':
+      return ['done', 'current', 'pending'];
+    case 'Done':
+      return ['done', 'done', 'done'];
+    default:
+      return ['pending', 'pending', 'pending'];
   }
 }
 

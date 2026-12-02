@@ -68,6 +68,16 @@ describe('GitWorktreeManager', () => {
     expect(git(b.path, 'status', '--porcelain')).toBe('');
   });
 
+  describe('createForResearch (docs/specs/research-tasks.md)', () => {
+    it('without a repo is an empty directory that is no repository and holds no branch', async () => {
+      const wt = await manager().createForResearch('T-5', null);
+      expect(wt).toEqual({ branch: '', path: join(worktreesDir, 'T-5') });
+      expect(existsSync(wt.path)).toBe(true);
+      expect(existsSync(join(wt.path, 'a.txt'))).toBe(false);
+      expect(git(repo, 'branch', '--list', 'jarvis/*')).toBe('');
+    });
+  });
+
   it('rejects invalid task ids', async () => {
     for (const id of ['', 'T-', '../evil', 'T-1; rm -rf', 'x/T-1', '--force']) {
       await expect(manager().create(id)).rejects.toThrow(/Invalid task id/);
@@ -121,6 +131,20 @@ describe('GitWorktreeManager', () => {
       expect(wt.path).toBe(join(worktreesDir, 'T-5'));
       expect(existsSync(join(wt.path, 'b.txt'))).toBe(true);
       expect(existsSync(join(reposRoot, 'owner', 'target'))).toBe(true);
+    });
+
+    it('createForResearch: a detached checkout of the base, with no jarvis/ branch (research)', async () => {
+      const wt = await managerWithTargetRepos().createForResearch('T-5', {
+        owner: 'owner',
+        name: 'target',
+      });
+      expect(wt).toEqual({ branch: 'main', path: join(worktreesDir, 'T-5') });
+      expect(existsSync(join(wt.path, 'b.txt'))).toBe(true);
+      expect(git(wt.path, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('HEAD');
+      expect(git(join(reposRoot, 'owner', 'target'), 'branch', '--list', 'jarvis/*')).toBe('');
+      expect(
+        await managerWithTargetRepos().createForResearch('T-5', { owner: 'owner', name: 'target' }),
+      ).toEqual(wt);
     });
 
     it('never touches the default repo.path when a target repo is given', async () => {

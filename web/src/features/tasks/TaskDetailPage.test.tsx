@@ -275,4 +275,38 @@ describe('TaskDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Task not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Tasks' })).toHaveAttribute('href', '/tasks');
   });
+
+  it('shows a research task with Researching, its report and no PR, spec or checks (RT-16)', async () => {
+    renderDetail({
+      'GET /api/tasks/T-12': taskDetail({
+        kind: 'research',
+        stage: 'Context',
+        branch: '',
+        prNumber: null,
+        prUrl: null,
+        pullRequest: null,
+        stages: [
+          {
+            stage: 'Intake',
+            enteredAt: '2026-10-26T10:00:00.000Z',
+            exitedAt: '2026-10-26T10:01:00.000Z',
+            reason: null,
+          },
+          { stage: 'Context', enteredAt: '2026-10-26T10:01:00.000Z', exitedAt: null, reason: null },
+        ],
+      }),
+    });
+
+    await screen.findByRole('heading', { name: 'Add the export page', level: 1 });
+    const timeline = screen.getByRole('list', { name: 'Stage timeline' });
+    expect(within(timeline).getByText('Researching')).toBeInTheDocument();
+    expect(within(timeline).queryByText('Context')).not.toBeInTheDocument();
+    expect(screen.getByText('Research')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'result.md' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'spec.md' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'plan.md' })).not.toBeInTheDocument();
+    expect(screen.queryByText('PR · CI · Review')).not.toBeInTheDocument();
+    expect(screen.queryByText('Branch')).not.toBeInTheDocument();
+    expect(screen.queryByText(/spec approval|approve the spec/i)).not.toBeInTheDocument();
+  });
 });

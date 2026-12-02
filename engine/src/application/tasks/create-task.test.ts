@@ -136,6 +136,82 @@ describe('CreateTask', () => {
     expect(app.events.published).toEqual([]);
   });
 });
+describe('CreateTask: research tasks (docs/specs/research-tasks.md)', () => {
+  const research = { title: 'Audit auth', description: 'Security audit of the auth code' };
+
+  it('defaults to build and accepts research (RT-1)', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+    await app.createTask.execute(app.identity.dispatcher(thread.id), input);
+    expect(app.task('T-1').kind).toBe('build');
+  });
+
+  it('creates a research task with no repository and a worker with no repo worktree (RT-8)', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+
+    const created = await app.createTask.execute(app.identity.dispatcher(thread.id), {
+      ...research,
+      kind: 'research',
+    });
+
+    expect(created.branch).toBe('');
+    expect(app.task('T-1')).toMatchObject({ kind: 'research', stage: 'Intake', targetRepo: null });
+    expect(app.worktrees.researched).toEqual([{ taskId: 'T-1', targetRepo: null }]);
+    expect(app.worktrees.targetRepos).toEqual([]);
+  });
+
+  it('puts the worker in a read-only worktree of an allow-listed repo, on no jarvis/ branch', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+    app.repos.allow('burnjohn/jarvis-sandbox');
+
+    const created = await app.createTask.execute(app.identity.dispatcher(thread.id), {
+      ...research,
+      kind: 'research',
+      repo: 'burnjohn/jarvis-sandbox',
+    });
+
+    expect(created.branch).not.toMatch(/^jarvis/);
+    expect(app.task('T-1')).toMatchObject({
+      kind: 'research',
+      targetRepo: { owner: 'burnjohn', name: 'jarvis-sandbox' },
+    });
+    expect(app.worktrees.researched).toEqual([
+      { taskId: 'T-1', targetRepo: { owner: 'burnjohn', name: 'jarvis-sandbox' } },
+    ]);
+  });
+
+  it('creates no task for a repo outside the allow-list and returns the reason (RT-9)', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+
+    await expect(
+      app.createTask.execute(app.identity.dispatcher(thread.id), {
+        ...research,
+        kind: 'research',
+        repo: 'someone/else',
+      }),
+    ).rejects.toThrowError(InvalidInputError);
+    expect(app.db.tables.tasks.size).toBe(0);
+    expect(app.worktrees.researched).toEqual([]);
+  });
+
+  it('refuses `pr` on a research task', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+
+    await expect(
+      app.createTask.execute(app.identity.dispatcher(thread.id), {
+        ...research,
+        kind: 'research',
+        pr: 'burnjohn/jarvis-sandbox#41',
+      }),
+    ).rejects.toThrowError(/needs kind "ui_check"/);
+    expect(app.db.tables.tasks.size).toBe(0);
+  });
+});
+
 describe('CreateTask: ui_check tasks (ADR-0018)', () => {
   const pr = { title: 'Check PR 41', description: 'Walk the UI of pull request 41' };
 

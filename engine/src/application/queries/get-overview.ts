@@ -78,6 +78,7 @@ export class GetOverview {
                 : 'busy',
             taskId: task.id,
             title: task.title,
+            kind: task.kind,
             stage: task.stage,
             action: activity(run),
             startedAt: run.startedAt,

@@ -41,9 +41,10 @@ export function TaskDetailPage() {
   const now = new Date();
   const runTokens = task.runs.reduce((sum, run) => sum + totalTokens(run.usage), 0);
   const runCost = task.runs.reduce((sum, run) => sum + run.costUsd, 0);
+  const research = task.kind === 'research';
   const sections: NavSection[] = [
-    { id: 'task-artifacts', label: 'Spec & artifacts' },
-    { id: 'task-pr', label: 'PR · CI · Review' },
+    { id: 'task-artifacts', label: research ? 'Report & artifacts' : 'Spec & artifacts' },
+    ...(research ? [] : [{ id: 'task-pr', label: 'PR · CI · Review' }]),
     ...(task.runs.length > 0
       ? [
           {
@@ -63,14 +64,16 @@ export function TaskDetailPage() {
       <TaskHeader task={task} now={now} />
       <SectionNav sections={sections} />
       <Block title="Stage timeline">
-        <Timeline stages={task.stages} now={now} />
+        <Timeline stages={task.stages} now={now} kind={task.kind} />
       </Block>
       <Block id="task-artifacts" title="Artifacts">
-        <ArtifactTabs taskId={task.id} artifacts={task.artifacts} />
+        <ArtifactTabs taskId={task.id} artifacts={task.artifacts} kind={task.kind} />
       </Block>
-      <Block id="task-pr" title="PR · CI · Review">
-        <PullRequestBlock task={task} />
-      </Block>
+      {research ? null : (
+        <Block id="task-pr" title="PR · CI · Review">
+          <PullRequestBlock task={task} />
+        </Block>
+      )}
       <Block
         id="task-runs"
         title="Runs"

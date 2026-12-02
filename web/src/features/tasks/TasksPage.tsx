@@ -112,7 +112,7 @@ function TasksTable({ tasks }: { tasks: TaskDto[] }) {
                 </span>
               </td>
               <td>
-                <StageBadge stage={task.stage} working={task.working} />
+                <StageBadge stage={task.stage} working={task.working} kind={task.kind} />
               </td>
               <td className={table.nowrap}>{task.waitingFor}</td>
               <td className={table.mono}>{task.branch}</td>

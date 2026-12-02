@@ -436,6 +436,55 @@ describe('ui_check tasks (ADR-0018)', () => {
   });
 });
 
+describe('research tasks (docs/specs/research-tasks.md)', () => {
+  const research = createTask({
+    id: 'T-10',
+    threadId: 'th-10',
+    title: 'Audit the auth code',
+    branch: '',
+    at: T0,
+    kind: 'research',
+  });
+  const researchAt = (stage: TaskStage): Task => ({ ...research, stage });
+  const EXIT_STAGES = ['Blocked', 'Failed', 'Cancelled'] as const;
+
+  it('allows only Context from Intake, besides the exits (RT-2)', () => {
+    for (const to of TASK_STAGES) {
+      if (to === 'Intake') continue;
+      const expected = to === 'Context' || (EXIT_STAGES as readonly string[]).includes(to);
+      expect(canTransition(researchAt('Intake'), to), `Intake -> ${to}`).toBe(expected);
+    }
+  });
+
+  it('goes Context -> Done and refuses every spec, code and PR stage (RT-3)', () => {
+    expect(canTransition(researchAt('Context'), 'Done')).toBe(true);
+    expect(move(researchAt('Context'), 'Done').task.stage).toBe('Done');
+    for (const to of [
+      'Spec Review',
+      'Implementing',
+      'Verifying',
+      'Reviewing',
+      'PR Open',
+      'Fixing',
+    ] as const) {
+      expect(canTransition(researchAt('Context'), to), `Context -> ${to}`).toBe(false);
+    }
+    expect(() => move(researchAt('Context'), 'Spec Review')).toThrowError(DomainError);
+  });
+
+  it('refuses Done from Context for a build task (RT-4)', () => {
+    expect(canTransition(at('Context'), 'Done')).toBe(false);
+  });
+
+  it('can be blocked, failed or cancelled from its own stages', () => {
+    for (const stage of ['Intake', 'Context'] as const) {
+      for (const exit of EXIT_STAGES) {
+        expect(canTransition(researchAt(stage), exit), `${stage} -> ${exit}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe('recordCheckPass (ADR-0022)', () => {
   const withRetries = (checkRetries: number): Task => ({
     ...at('Verifying'),
