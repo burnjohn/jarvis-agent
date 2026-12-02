@@ -1,6 +1,7 @@
 import type { TokenUsage } from '@jarvis/shared';
 import {
   finishRun,
+  ownModelUsage,
   mergeSubscriptionLimits,
   type Run,
   type RunOutcome,
@@ -109,14 +110,23 @@ export class RunSink implements RunListener {
         const run = await tx.runs.get(this.live.runId);
         if (run === null || run.status !== 'running') return null;
         const finished = finishRun(run, outcome, clock.now());
-        // The CLI reports the cost of the whole session, earlier runs included: a resumed worker
-        // that answers in one turn would otherwise be recorded at the session's full price again.
-        const earlier = (await tx.runs.listBySession(run.sessionId))
-          .filter((other) => other.id !== run.id)
-          .reduce((sum, other) => sum + other.costUsd, 0);
+        // The CLI reports the cost and the per-model usage of the whole session, earlier runs
+        // included: a resumed worker that answers in one turn would otherwise be recorded at the
+        // session's full price again.
+        const earlierRuns = (await tx.runs.listBySession(run.sessionId)).filter(
+          (other) => other.id !== run.id,
+        );
+        const earlierCost = earlierRuns.reduce((sum, other) => sum + other.costUsd, 0);
         const done =
           outcome.type === 'result'
-            ? { ...finished, costUsd: Math.max(0, finished.costUsd - earlier) }
+            ? {
+                ...finished,
+                costUsd: Math.max(0, finished.costUsd - earlierCost),
+                modelUsage: ownModelUsage(
+                  finished.modelUsage,
+                  earlierRuns.map((other) => other.modelUsage),
+                ),
+              }
             : finished;
         await tx.runs.save(done);
         return done;

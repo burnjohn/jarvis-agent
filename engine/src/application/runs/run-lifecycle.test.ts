@@ -261,6 +261,28 @@ describe('run exit', () => {
     expect(costs).toEqual([0.5, 0.3]);
   });
 
+  it('records each run its own share of the per-model usage, not the session total', async () => {
+    const a = app();
+    const { taskId } = await createTaskInNewThread(a);
+    const usage = (cacheRead: number, costUsd: number) => ({
+      'claude-opus-5-5': { input: 1, output: 10, cacheRead, cacheWrite: 0, costUsd },
+    });
+    await a.runner
+      .forTask(taskId)
+      ?.exit({ ...result('success'), costUsd: 0.5, modelUsage: usage(1000, 0.5) });
+
+    await a.scheduler.requestWorkerRun(taskId);
+    await a.runner
+      .forTask(taskId)
+      ?.exit({ ...result('success'), costUsd: 0.8, modelUsage: usage(1600, 0.8) });
+
+    const own = [...a.db.tables.runs.values()].map((run) => run.modelUsage['claude-opus-5-5']);
+    expect(own.map((u) => u?.cacheRead)).toEqual([1000, 600]);
+    expect(own.map((u) => Number(u?.costUsd.toFixed(2)))).toEqual([0.5, 0.3]);
+    // Input and output did not grow between the two results: nothing of them is this run's.
+    expect(own[1]).toMatchObject({ input: 0, output: 0 });
+  });
+
   it('tells the thread why a run failed', async () => {
     const a = app();
     const { taskId, thread } = await createTaskInNewThread(a);
