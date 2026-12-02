@@ -241,7 +241,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
     );
   }
   const allowedRepoResolver = new AllowedRepoResolver(
-    config.repos,
+    () => provider.current().repos,
     github ?? unconfiguredCodeHost,
     selfRepo,
   );
