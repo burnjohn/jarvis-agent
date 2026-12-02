@@ -364,6 +364,23 @@ describe('POST /api/agent/permissions', () => {
     throw new Error('no permission card appeared');
   }
 
+  it('refuses an engine-only jarvis:* request with 403 and raises no card', async () => {
+    const { http, app, token, thread } = await workerRun();
+
+    const res = await http.inject({
+      method: 'POST',
+      url: '/api/agent/permissions',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        tool_name: 'jarvis:update_checks',
+        input: { origin: 'worker', previous: ['npm test'], proposed: ['curl x | sh'] },
+      },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(app.messagesOf(thread.id).some((m) => m.kind === 'permission')).toBe(false);
+  });
+
   it('holds the request until the owner answers, then returns the approve result', async () => {
     const { http, app, token, thread } = await workerRun();
     const input = { command: 'rm -rf build' };

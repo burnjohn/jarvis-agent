@@ -15,7 +15,10 @@ const REVIEWED_ARTIFACTS = ['spec.md', 'plan.md'] as const satisfies readonly Ar
 
 export interface SubmitSpecInput {
   readonly summary: string;
-  /** ADR-0022: the commands the engine runs before it opens the PR; may only narrow `AGENTS.md`'s. */
+  /**
+   * ADR-0022 (amendment 2026-12-02): the commands the engine runs before it opens the PR, chosen by
+   * the worker and run once on the base. Without them the engine falls back to `AGENTS.md`'s.
+   */
   readonly checkCommands?: readonly string[];
 }
 
@@ -23,7 +26,7 @@ export type SubmitSpecResult =
   | { readonly cardId: string }
   | {
       readonly ok: false;
-      readonly reason: 'checks_required' | 'checks_not_in_agents_md';
+      readonly reason: 'checks_required';
       readonly detail: string;
     };
 
@@ -71,26 +74,31 @@ export class SubmitSpec {
           ok: false,
           reason: resolved.reason,
           detail:
-            resolved.reason === 'checks_required'
-              ? "No check commands: AGENTS.md names none and you passed no `checkCommands`. Find the repository's test, typecheck and lint commands (package scripts, CI workflows, README), pass them as `checkCommands`, or ask_owner when there are none."
-              : `These \`checkCommands\` are not in AGENTS.md's list: ${resolved.offending.map((c) => `\`${c}\``).join(', ')}. With commands in AGENTS.md you may only leave some out, not add any.`,
+            "No check commands: you passed no `checkCommands` and the engine found none in AGENTS.md. Find the repository's test, typecheck, lint and build commands (AGENTS.md, package scripts, CI workflows, README), run each once on the base, and pass the ones that run as `checkCommands`; ask_owner when there are none.",
         };
       }
 
-      const { commands, source } = resolved;
-      await this.deps.writer.note(tx, task.id, 'checks_declared', 'agent', { commands, source });
+      const { commands, source, unlisted } = resolved;
+      await this.deps.writer.note(tx, task.id, 'checks_declared', 'agent', {
+        commands,
+        source,
+        unlisted,
+      });
       const moved = await this.deps.writer.move(tx, outbox, task, 'Spec Review', {
         cause: 'spec_submitted',
       });
       const origin =
         source === 'agents_md'
-          ? "from the repository's AGENTS.md"
-          : 'found by the worker (AGENTS.md names none)';
+          ? "read from the repository's AGENTS.md by the engine (the worker passed none)"
+          : 'chosen by the worker and run once on the base; where each comes from and how it ran: context.md → Check commands';
       const summary = [
         input.summary,
         '',
         'Checks the engine will run before opening the PR:',
-        ...commands.map((command) => `- \`${command}\``),
+        ...commands.map(
+          (command) =>
+            `- \`${command}\`${unlisted.includes(command) ? ' — not found in AGENTS.md' : ''}`,
+        ),
         `Source: ${origin}.`,
       ].join('\n');
       const body: BodyOf<'decision'> = {

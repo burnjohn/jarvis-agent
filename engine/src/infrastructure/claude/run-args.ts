@@ -46,6 +46,7 @@ const UI_CHECK_HIDDEN_MEMORY_TOOLS = [
 const RESEARCH_DENIED_TOOLS = ['Bash', 'Edit', 'NotebookEdit', 'mcp__playwright'];
 const RESEARCH_HIDDEN_JARVIS_TOOLS = [
   'submit_spec_for_approval',
+  'propose_checks',
   'open_pr',
   'start_dev_server',
   'stop_dev_server',

@@ -81,6 +81,7 @@ import { CreateTask } from './tasks/create-task.js';
 import { LogNote } from './tasks/log-note.js';
 import { PostUpdate } from './tasks/post-update.js';
 import { OpenPr } from './tasks/open-pr.js';
+import { ProposeChecks } from './tasks/propose-checks.js';
 import { ReportStage } from './tasks/report-stage.js';
 import { RetryStage } from './tasks/retry-stage.js';
 import { SetTaskTargetRepo } from './tasks/set-task-target-repo.js';
@@ -158,6 +159,7 @@ export interface Application {
   readonly postUpdate: PostUpdate;
   /** ADR-0022: the engine runs the checks, pushes the branch and opens the draft PR. */
   readonly openPr: OpenPr;
+  readonly proposeChecks: ProposeChecks;
   readonly cancelTask: CancelTask;
   readonly retryStage: RetryStage;
   readonly setTaskTargetRepo: SetTaskTargetRepo;
@@ -317,6 +319,10 @@ export function createApplication(ports: ApplicationPorts): Application {
       eventLog,
       liveRuns,
       ...(ports.hostConfigured === undefined ? {} : { hostConfigured: ports.hostConfigured }),
+    }),
+    proposeChecks: new ProposeChecks({
+      ...deps,
+      permissions: { request: requestPermission, await: awaitPermission },
     }),
     cancelTask: new CancelTask(deps),
     retryStage: new RetryStage(deps),

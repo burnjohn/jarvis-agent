@@ -45,7 +45,7 @@ base: <commit> # written when Implementing starts; owned paths and the reviewer'
 
 ## Verification
 
-- `<check command from AGENTS.md, verbatim>`
+- `<check command from context.md → Check commands, as it ran on the base>`
 
 ## Risks
 

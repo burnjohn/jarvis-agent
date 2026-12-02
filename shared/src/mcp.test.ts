@@ -21,6 +21,10 @@ const validInputs: Record<ToolName, Record<string, unknown>> = {
   report_stage: { stage: 'Reviewing' },
   ask_owner: { question: 'Which one?', options: ['a', 'b'] },
   submit_spec_for_approval: { summary: 'spec ready' },
+  propose_checks: {
+    commands: ['cd server && npm test'],
+    reason: 'npm test at the root has no package.json',
+  },
   open_pr: { title: 'Add page', body: '## What\nA page.' },
   report_checks: { passed: true, summary: 'all green' },
   report_pr: { number: 3, url: 'https://github.com/o/r/pull/3' },

@@ -52,7 +52,8 @@ No implementation detail (the "how") belongs here.
   one part of the code one implementer runs; two lanes never own the same file.
 - **Contracts**: every shape that crosses a boundary (schema, API, shared type) as a file written in L0.
 - **AC coverage**: every acceptance criterion maps to a task and a test.
-- **Verification**: check commands from the repository's `AGENTS.md`, verbatim.
+- **Verification**: the check commands from `context.md` → Check commands, exactly as they ran on the base
+  (the list passed as `checkCommands` to `submit_spec_for_approval`).
 - **Risks**: what could go wrong and what is assumed.
 
 ## tasks.md

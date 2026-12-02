@@ -115,12 +115,20 @@ export const toolInputSchemas = {
     options: z.array(z.string().min(1)).min(1).optional(),
   }),
   /**
-   * ADR-0022: `checkCommands` is the list the engine will run before it opens the PR. When
-   * `AGENTS.md` names commands it may only narrow them; otherwise it is the list.
+   * ADR-0022 (amendment 2026-12-02): `checkCommands` is the list the engine will run before it
+   * opens the PR, chosen by the worker; without it the engine falls back to `AGENTS.md`'s.
    */
   submit_spec_for_approval: z.strictObject({
     summary: z.string().min(1),
     checkCommands: z.array(CheckCommandSchema).max(8).optional(),
+  }),
+  /**
+   * ADR-0022, amendment 2026-12-02: a corrected check list for the owner to approve after the spec,
+   * when an approved command cannot run as written. Waits for the owner's answer.
+   */
+  propose_checks: z.strictObject({
+    commands: z.array(CheckCommandSchema).min(1).max(8),
+    reason: z.string().min(10).max(1000),
   }),
   /**
    * ADR-0022: the engine runs the approved checks in the worktree, pushes `jarvis/<task-id>` and
@@ -241,6 +249,7 @@ export const toolsByRole = {
     'report_stage',
     'ask_owner',
     'submit_spec_for_approval',
+    'propose_checks',
     'open_pr',
     'log_note',
     'post_update',
