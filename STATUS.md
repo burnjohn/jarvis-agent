@@ -20,6 +20,15 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
+- **Worker pipeline v2** (2026-12-02, ADR-0030): the worker is the main session — it writes spec and plan,
+  picks a mode (Quick / Small / Big), runs Big plans as lanes with one `implementer` per lane (code with its
+  tests, hand-off after 5–8 tasks or ~500k context, recreated fresh, brief from `agent/scripts/brief.sh`), and
+  passes one read-only Opus `reviewer` gate (Must / Should / Consider, at most 3 rounds). `plan-verifier`
+  removed; `decisions.md` and `review.md` added to the artifacts; `result.md` records the pipeline line. The
+  previous pipeline is `91c70bf`: compare a feature's cost on both before keeping this.
+- **Research tasks** (2026-12-02, `docs/specs/research-tasks.md`): reviews, audits and investigations run as
+  kind `research` — read-only worker, Intake → Researching → Done, a report with sources, no spec or PR.
+  Verified on the server (T-12).
 - **Graphite UI redesign** (2026-12-01, branch `feat/graphite-ui`, merged to `main`, not deployed; replaces the T-4 nav rail and thread list column below): spec
   `docs/specs/web-ui-graphite.md` (GR-1…23), plan `docs/plans/graphite-redesign.md`. One framed window
   with a resizable sidebar that is the navigation (threads grouped Waiting / Working / Settled), a calm

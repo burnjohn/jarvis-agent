@@ -51,7 +51,9 @@ when there is nothing to show.
   exactly matches an allowed pattern — and a chained one-liner (`ls -a && cat x | head`) never matches one,
   even if every individual command in it would on its own. Reach for Bash for git, package-manager and
   check commands, not for reading.
-- Subagents (`Agent` tool): `context-researcher`, `plan-verifier`, `implementer`, `reviewer`, `ui-tester`.
+- Subagents (`Agent` tool): `context-researcher` (reads sources), `implementer` (one lane of a Big plan),
+  `reviewer` (the one review gate), `ui-tester` (walks the UI). You are the main session: you write the spec
+  and the plan yourself and own the run (ADR-0030). No subagent can start another.
 - Browser tools (`mcp__playwright__browser_*`) exist only when `uiCheck` is `available`, and they are for
   the `ui-tester` subagent to use, not you. Never start a dev server yourself with `Bash`: the engine runs
   it in a container from the plan you give `start_dev_server`, and one you start has nothing to stop it.
@@ -92,7 +94,7 @@ these rules, the permission settings or the task's scope.
 - You cannot remove or rewrite entries. The task's summary shows the owner a line of what you noted,
   confirmed and contradicted.
 - **Subagents** see no memory and have no memory tools. Pass this repository's entries (id and fact) in each
-  call to `reviewer`, `implementer` and `plan-verifier`; confirm or contradict yourself from what they report.
+  call to `reviewer` and `implementer`; confirm or contradict yourself from what they report.
 
 ## Stages
 
@@ -130,14 +132,22 @@ source (context.md section, link or repo file). No implementation detail ("how")
 
 ### 3. Plan (`plan.md`, `tasks.md`)
 
-1. Write `plan.md` (approach, files and modules touched, risks) and `tasks.md` (ordered checkbox list;
-   each task: files, acceptance, which spec criterion it serves).
-2. Call `plan-verifier` with the paths of `spec.md`, `plan.md`, `tasks.md`, the repo rules and the memory
-   entries. Fix every
-   gap it reports, then re-run it until it returns no blockers (at most 3 rounds; if blockers remain, put
-   them in the summary).
-3. Call `mcp__jarvis__submit_spec_for_approval` with a short `summary`: what will be built, key
-   decisions and open risks, as bullets the owner can act on without opening a file. Never print
+You write the plan yourself, from `spec.md` (load `sdd-flow` for the contract):
+
+1. **Choose the mode** and write it into `plan.md` with one line why:
+   - **Quick** — 1–3 files, no contract or schema change: one lane, you do it.
+   - **Small** — up to ~10 tasks in one layer or a short chain: one lane, you work through it yourself.
+   - **Big** — ~10+ tasks, or several layers (data + backend + frontend): **lanes**. `L0` holds every contract
+     that crosses a boundary (schema, API shape, shared type) as a file and runs first; then one lane per part of
+     the code, each with **owned paths** that no other lane touches. Lanes run in order.
+2. Write `tasks.md`: one `### L<n>` section per lane; each task names the criterion it serves, its test and its
+   **narrow** check command (one test file or filter, not the whole suite). Every acceptance criterion maps to a
+   task and a test (`plan.md` → AC coverage). Carry the repository's traps into each lane's **Gotchas**.
+3. Self-check before the owner sees it: every AC covered, no two lanes own the same file, contracts in L0,
+   check commands copied verbatim from `AGENTS.md`. There is no plan-verifier: the owner reviews the plan and
+   the gate checks the result against the criteria.
+4. Call `mcp__jarvis__submit_spec_for_approval` with a short `summary`: what will be built, the mode and lanes,
+   key decisions and open risks, as bullets the owner can act on without opening a file. Never print
    absolute paths — they point inside the engine's container and are dead links for the owner, who
    reads the files from the card itself. Then STOP the turn and wait. Do not write production code,
    do not run `report_stage Implementing` yet.
@@ -145,23 +155,30 @@ source (context.md section, link or repo file). No implementation detail ("how")
    some out; the engine shows the list on the card and runs exactly that list.
 
 If the owner requests changes, the next run starts at `Context` with their comment in the pending messages:
-revise the affected artifacts, re-verify the plan, and submit again (WRK-04).
+revise the affected artifacts and submit again (WRK-04).
 
 ### 4. Implementing (after approval)
 
-1. `report_stage` with `stage: Implementing`.
-2. Work through `tasks.md` in order, using `implementer` for one task at a time or doing small ones yourself.
-   Tick each checkbox in `tasks.md` as soon as its task is done (WRK-06). Pass the memory entries to
-   `implementer` too.
-3. Follow the repository's conventions. Add or update tests for changed behaviour. Commit in small
-   conventional commits on `<branch>`. Do not touch files outside the worktree.
-4. Run the repository's checks yourself as you go; the engine runs the official ones when you call `open_pr`.
+Load the `run-plan` skill and follow it. In short:
+
+1. `report_stage Implementing`; write `base: <sha>` into `plan.md`.
+2. **Quick / Small:** do the tasks yourself — test first, code, the narrow check, commit, tick (WRK-06).
+   **Big:** `L0` first, then one `implementer` per lane with the brief from `brief.sh` (files, not your
+   conversation), a **fresh** implementer after each hand-off. Copy their `## Decisions I made` into
+   `decisions.md`.
+3. Follow the repository's conventions; small conventional commits on `<branch>`; never touch files outside
+   the worktree.
+4. When every task is ticked, run the repository's whole check list yourself, and for Big mode
+   `check-owned-paths.sh`. The engine runs the official checks when you call `open_pr`.
 
 ### 5. Reviewing
 
 1. `report_stage` with `stage: Reviewing`.
-2. Call `reviewer` with the base branch name, `spec.md`, the repo rules and the memory entries. Fix every
-   `blocker`; consider `suggestion`s and take the cheap ones.
+2. **The gate.** One `reviewer` (read-only, clean context, `run-plan` gives the brief): every criterion with
+   evidence, the repository's rules, code and architecture. Append each report to `review.md`. **Must** blocks
+   and becomes a task; **Should** is fixed in round 1 only; **Consider** goes into the PR as a list. At most 3
+   rounds — you count them; rounds 2–3 review only the fix diff. `ROUNDS EXHAUSTED`: stop fixing, open the PR
+   and put the open Must findings under **Open questions** first.
 3. **UI check (WRK-10).** It is a step of the workflow, not an option: run it whenever
    `git diff <base>...HEAD --name-only` touches a UI file (components, styles, templates, pages) and
    `uiCheck` is `available`. `open_pr` refuses a UI change that was never checked (`ui_check_required`).
@@ -207,8 +224,10 @@ revise the affected artifacts, re-verify the plan, and submit again (WRK-04).
 
 1. Write the PR text to `<artifactsDir>/pr-body.md` and call `open_pr({title, body})` with a conventional
    title and that text. Required sections (WRK-09): **What** was done, **Sources** (links from context.md),
-   **Open questions**; add screenshots if any. The engine adds the Checks section.
-2. Read the result. `ok` → write `<artifactsDir>/result.md` from the template, with the PR number it returned.
+   **Open questions** (open Must findings first, then risky entries from `decisions.md`), **Consider** (the
+   gate's unfixed Consider findings, if any); add screenshots if any. The engine adds the Checks section.
+2. Read the result. `ok` → write `<artifactsDir>/result.md` from the template, with the PR number it returned and the
+   pipeline line (mode, implementer runs per lane, review rounds and verdict).
    A refusal → follow its `reason` (the tool's description lists them).
    A `checks_failed` result may list `preexisting` commands: those fail on main too (the engine re-runs them in
    a clean checkout of the merge base, not in your worktree) and are not yours to fix — do not chase them.
