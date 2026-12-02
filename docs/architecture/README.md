@@ -88,6 +88,12 @@ sequenceDiagram
     E->>K: resume: implement, check, review, PR
     K->>E: open_pr
     E->>E: run the checks fixed at spec approval
+    opt a frozen command cannot run as written
+        K->>E: propose_checks (new list, reason)
+        E-->>W: permission card: old list → new list
+        O->>W: Allow (the new list is frozen)
+        K->>E: open_pr
+    end
     E->>G: push jarvis/T-1, open draft PR
     Note over E: task PR Open, worker process exits
     loop every pollSeconds

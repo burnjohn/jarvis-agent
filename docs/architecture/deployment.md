@@ -166,6 +166,12 @@ fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
+**Stopping.** On SIGTERM the engine closes its HTTP server with `forceCloseConnections`, so the UI's event
+stream and a worker's waiting permission long-poll are cut instead of holding the stop open (both reconnect
+to the next engine), and it exits by itself after 15 s at the latest, well inside systemd's 90 s stop
+timeout. Before 2026-12-02 a pending permission card made every redeploy end in a SIGKILL. The unit still
+logs `status=1/FAILURE` on a stop: `infisical run`, the main process, exits 1 when it gets SIGTERM.
+
 Then `systemctl enable --now jarvis-engine jarvis-web` and `tailscale serve --bg 5180`. Open
 `https://<host>.<tailnet>.ts.net` from any device in your tailnet.
 

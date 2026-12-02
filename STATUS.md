@@ -2,8 +2,8 @@
 
 Where Jarvis stands, what is done, what is next. Updated as work lands — see the rules at the bottom.
 
-**Last updated:** 2026-11-11 · **Branch:** `main` ·
-**uncommitted:** the ui_check hardening below (config gate, disarmed worker, precomputed diff, ADR-0019 rewrite)
+**Last updated:** 2026-12-02 · **Branch:** `main` ·
+**uncommitted:** nothing
 
 Registers this file deliberately does not duplicate:
 [`docs/plans/server-readiness-open-questions.md`](docs/plans/server-readiness-open-questions.md) (findings,
@@ -19,6 +19,21 @@ once the watcher was taught which repo to look in (below). Still missing: the se
 and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is still ahead.
 
 ## Done
+
+- **The worker chooses the check commands** (2026-12-02, ADR-0022 amendment): the AGENTS.md parser read
+  "`npm test` in `client/` or `server/`" as a root `npm test`, so T-14 finished its work and could not open
+  its PR. Now the worker works the commands out in Context, runs each once on the base and passes them as
+  `checkCommands`; the card marks commands not found in AGENTS.md; `propose_checks` corrects an approved list
+  through a permission card. The generic `approve` route refuses forged `jarvis:*` requests. Deployed
+  `bb6a356`; T-14 raised the first real `propose_checks` card.
+- **`repos.allow` reads the live config** (2026-12-02): a hand edit applied only after a restart. `9122a8f`.
+- **The engine stops within seconds** (2026-12-02): a pending permission long-poll held `server.close()`
+  open, so every redeploy waited 90 s and SIGKILLed the engine. `forceCloseConnections` plus a 15 s exit
+  deadline.
+- **Trial tasks on prod** (2026-12-02): a question answered without a task; research T-17 (lint, $0.62) and
+  ui_check T-15 ($1.16) took the short routes; build T-16 stopped in Context to ask (the footer line exists).
+  Found, not fixed: Overview "Waiting for you" disagrees with the sidebar; idle threads sit in the Working
+  group; the event log shows a research task's whole report; a ui_check answered in English to Ukrainian.
 
 - **Worker pipeline v2** (2026-12-02, ADR-0030): the worker is the main session — it writes spec and plan,
   picks a mode (Quick / Small / Big), runs Big plans as lanes with one `implementer` per lane (code with its
