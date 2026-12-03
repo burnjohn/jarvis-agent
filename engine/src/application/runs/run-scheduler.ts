@@ -21,6 +21,14 @@ export interface RunSchedulerDeps extends Omit<StartRunDeps, 'notifiers'> {
   readonly devServers: Pick<DevServerManager, 'stop'>;
 }
 
+/** Stages where a worker that ended its run has work left and nobody to wait for. */
+const AUTO_CONTINUE_STAGES: readonly Task['stage'][] = [
+  'Context',
+  'Implementing',
+  'Reviewing',
+  'Fixing',
+];
+
 type FillResult = 'idle' | 'budget_reached' | 'login_expired';
 
 /**
@@ -43,6 +51,12 @@ export class RunScheduler implements RunCoordinator {
   private readonly loginNoticeDay = new Map<string, string>();
   /** Task id -> the last transient start error said in its thread; the same error is said once. */
   private readonly startErrorSaid = new Map<string, string>();
+  /**
+   * Task id -> the auto-continued runs in a row at one stage. In memory on purpose: a restart
+   * forgets it, which only grants a few more continuations. Reset when the stage changes or the
+   * owner writes to the task (`deliverToWorker`).
+   */
+  private readonly autoContinued = new Map<string, { stage: Task['stage']; count: number }>();
   private readonly startRun: StartRun;
   private readonly notifiers: Notifiers;
   private tail: Promise<unknown> = Promise.resolve();
@@ -131,6 +145,7 @@ export class RunScheduler implements RunCoordinator {
    */
   deliverToWorker(taskId: string): Promise<void> {
     return this.exclusive(async () => {
+      this.autoContinued.delete(taskId);
       const live = this.deps.liveRuns.workerOf(taskId);
       if (live?.handle == null) {
         const waiting = await this.deps.uow.run((tx) => tx.messages.queuedWorkerInput(taskId));
@@ -196,7 +211,67 @@ export class RunScheduler implements RunCoordinator {
       // Messages that arrived during a dispatcher turn wait for the next one.
       if (run.role === 'dispatcher') this.dispatcherPending.add(run.threadId);
       await this.fill();
+      if (run.role === 'worker' && run.taskId !== null) {
+        await this.autoContinue(run.runId, run.taskId).catch((error: unknown) => {
+          this.notifiers.logger.error('could not auto-continue a task', {
+            taskId: run.taskId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
     });
+  }
+
+  /**
+   * A worker that ended its run at a working stage, waiting on nobody, leaves the task with no
+   * live run and nothing to start the next one (the CLI caps a run by turns or budget). So the
+   * next run is queued here, up to `limits.autoContinueRuns` in a row. A stop, a failure, a held
+   * task, a waiting stage, an unread owner message or an open permission all mean someone else
+   * decides. Goes through the normal queue, so the slot, daily budget and task timeout apply.
+   */
+  private async autoContinue(runId: string, taskId: string): Promise<void> {
+    const cap = this.deps.config.current().limits.autoContinueRuns;
+    if (cap <= 0) return;
+    const task = await this.deps.uow.run(async (tx) => {
+      const run = await tx.runs.get(runId);
+      const found = await tx.tasks.get(taskId);
+      if (run === null || found === null || found.held) return null;
+      if (run.status !== 'completed' && run.status !== 'limit_reached') return null;
+      if (!AUTO_CONTINUE_STAGES.includes(found.stage)) return null;
+      if ((await tx.messages.queuedWorkerInput(taskId)).length > 0) return null;
+      if ((await tx.permissions.listPending()).some((p) => p.taskId === taskId)) return null;
+      return found;
+    });
+    if (task === null) return;
+    const before = this.autoContinued.get(taskId);
+    const used = before?.stage === task.stage ? before.count : 0;
+    if (used >= cap) {
+      await this.postSystem(
+        task.threadId,
+        taskId,
+        `${task.id} stopped at stage ${task.stage} and auto-continue is used up (${used}/${cap}): write to the thread to continue.`,
+      );
+      return;
+    }
+    const count = used + 1;
+    this.autoContinued.set(taskId, { stage: task.stage, count });
+    await transact(this.tx(), async (tx, outbox) => {
+      await this.deps.writer.note(tx, taskId, 'auto_continued', 'system', {
+        stage: task.stage,
+        count,
+        cap,
+        runId,
+      });
+      await this.deps.messages.post(tx, outbox, {
+        threadId: task.threadId,
+        taskId,
+        kind: 'system',
+        body: {
+          text: `Continuing ${task.id} in a new run: the worker ended its run at stage ${task.stage} without waiting on anyone (auto-continue ${count}/${cap}).`,
+        },
+      });
+    });
+    await this.enqueueWorker(taskId, 'resume', true);
   }
 
   private async fill(): Promise<FillResult> {

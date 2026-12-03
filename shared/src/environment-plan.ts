@@ -101,7 +101,12 @@ export const EnvironmentServiceSchema = z.strictObject({
    * container, reachable on 127.0.0.1.
    */
   image: image.optional(),
-  /** Required without `image`; with `image` it replaces the image's default command. */
+  /**
+   * Required without `image` (then a shell command run as a background process). With `image` it
+   * is the image's arguments, like `command:` in compose: split into words, not run through a
+   * shell, so the image's ENTRYPOINT still starts and receives them (mysql:8.0 with
+   * `--skip-log-bin`).
+   */
   command: command.optional(),
   cwd: cwd.optional(),
   /** The engine waits until this TCP port accepts a connection before the next step. */

@@ -16,6 +16,7 @@
     "ciFixRounds": 2,
     "reviewRounds": 3,
     "taskTimeoutMinutes": 60,
+    "autoContinueRuns": 3,
     "maxTurnsPerRun": 60,
     "maxBudgetUsdPerRun": 3,
     "dailyBudgetTokens": 50000000,

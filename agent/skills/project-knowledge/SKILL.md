@@ -41,6 +41,8 @@ For another stack (Python, Ruby, Go, …) the same order applies with its own fi
   "services": [
     // with "image": its own container, reachable from the app BY ITS NAME (db:27017)
     { "name": "db", "image": "mongo:7", "ready": { "tcp": 27017 } },
+    // with "image", "command" is the image's ARGUMENTS (like compose), not a shell command:
+    //   { "name": "mysql", "image": "mysql:8.0", "command": "--skip-log-bin", "ready": { "tcp": 3306 } }
     // without "image": a background process next to the app, reachable on 127.0.0.1
     { "name": "api", "command": "node server.js", "cwd": "server", "ready": { "tcp": 5001 } },
   ],

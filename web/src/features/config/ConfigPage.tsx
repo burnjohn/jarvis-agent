@@ -64,6 +64,11 @@ function limitRows(config: JarvisConfig): [string, string, string][] {
     ['ciFixRounds', String(limits.ciFixRounds), 'Rounds of fixing a failing CI run on an open PR'],
     ['reviewRounds', String(limits.reviewRounds), 'Rounds of addressing review comments'],
     ['taskTimeout', `${limits.taskTimeoutMinutes} min`, 'Wall-clock limit for one task'],
+    [
+      'autoContinueRuns',
+      String(limits.autoContinueRuns),
+      'Runs started automatically in a row when a worker ends one mid-task (0 = off)',
+    ],
     ['maxTurnsPerRun', String(limits.maxTurnsPerRun), 'Agent turns allowed in one run'],
     [
       'maxBudgetUsdPerRun',
