@@ -519,6 +519,15 @@ describe('RunScheduler auto-continue', () => {
     expect(journalOf(a, taskId)).toHaveLength(1);
   });
 
+  it('does not continue a run of one turn: the worker had nothing left to do', async () => {
+    const { a, thread, taskId } = await setup();
+
+    await a.runner.forTask(taskId)?.exit({ ...MAX_TURNS, subtype: 'success', turns: 1 });
+
+    expect(a.runner.processes).toHaveLength(1);
+    expect(continuing(a, thread.id)).toEqual([]);
+  });
+
   it('continues after a run that hit its turn limit', async () => {
     const { a, taskId } = await setup('Reviewing');
 
