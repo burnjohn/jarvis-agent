@@ -29,6 +29,26 @@ const AUTO_CONTINUE_STAGES: readonly Task['stage'][] = [
   'Fixing',
 ];
 
+/** Stages where the task still belongs to a run or waits on someone; any other stage is the end of it. */
+const WAITING_OR_WORKING: readonly Task['stage'][] = [
+  ...AUTO_CONTINUE_STAGES,
+  'Intake',
+  'Blocked',
+  'Spec Review',
+  'Verifying',
+  'PR Open',
+];
+
+/**
+ * Only an ending the worker chose (a result) or a cap it ran into (turns, budget) is continued. A
+ * subscription rate limit is not: an immediate retry would be limited again, and the owner resumes
+ * once the window resets.
+ */
+function continuable(status: string, stopReason: string | null): boolean {
+  if (status === 'completed') return true;
+  return status === 'limit_reached' && (stopReason === 'max_turns' || stopReason === 'budget');
+}
+
 type FillResult = 'idle' | 'budget_reached' | 'login_expired';
 
 /**
@@ -78,7 +98,11 @@ export class RunScheduler implements RunCoordinator {
 
   /** Start, resume and retry all mean "run this task when a slot is free"; the task's stage tells the worker which. */
   requestWorkerRun(taskId: string, reason: WorkerRunReason = 'start'): Promise<void> {
-    return this.exclusive(() => this.enqueueWorker(taskId, reason));
+    return this.exclusive(() => {
+      // An owner answer, a decision or a retry is fresh input: auto-continue starts over.
+      this.autoContinued.delete(taskId);
+      return this.enqueueWorker(taskId, reason);
+    });
   }
 
   /**
@@ -232,12 +256,17 @@ export class RunScheduler implements RunCoordinator {
   private async autoContinue(runId: string, taskId: string): Promise<void> {
     const cap = this.deps.config.current().limits.autoContinueRuns;
     if (cap <= 0) return;
+    // Someone else already started or queued the next run (an owner message during the dev-server stop).
+    if (this.positionOf(taskId) >= 0 || this.deps.liveRuns.workerOf(taskId)) return;
     const task = await this.deps.uow.run(async (tx) => {
       const run = await tx.runs.get(runId);
       const found = await tx.tasks.get(taskId);
       if (run === null || found === null || found.held) return null;
-      if (run.status !== 'completed' && run.status !== 'limit_reached') return null;
-      if (!AUTO_CONTINUE_STAGES.includes(found.stage)) return null;
+      if (!continuable(run.status, run.stopReason)) return null;
+      if (!AUTO_CONTINUE_STAGES.includes(found.stage)) {
+        if (!WAITING_OR_WORKING.includes(found.stage)) this.autoContinued.delete(taskId);
+        return null;
+      }
       if ((await tx.messages.queuedWorkerInput(taskId)).length > 0) return null;
       if ((await tx.permissions.listPending()).some((p) => p.taskId === taskId)) return null;
       return found;
@@ -255,6 +284,8 @@ export class RunScheduler implements RunCoordinator {
     }
     const count = used + 1;
     this.autoContinued.set(taskId, { stage: task.stage, count });
+    await this.enqueueWorker(taskId, 'resume', true);
+    const queued = this.positionOf(taskId) >= 0;
     await transact(this.tx(), async (tx, outbox) => {
       await this.deps.writer.note(tx, taskId, 'auto_continued', 'system', {
         stage: task.stage,
@@ -267,11 +298,12 @@ export class RunScheduler implements RunCoordinator {
         taskId,
         kind: 'system',
         body: {
-          text: `Continuing ${task.id} in a new run: the worker ended its run at stage ${task.stage} without waiting on anyone (auto-continue ${count}/${cap}).`,
+          text: queued
+            ? `${task.id} will continue in a new run once a worker slot or the daily budget allows: the worker ended its run at stage ${task.stage} without waiting on anyone (auto-continue ${count}/${cap}).`
+            : `Continuing ${task.id} in a new run: the worker ended its run at stage ${task.stage} without waiting on anyone (auto-continue ${count}/${cap}).`,
         },
       });
     });
-    await this.enqueueWorker(taskId, 'resume', true);
   }
 
   private async fill(): Promise<FillResult> {

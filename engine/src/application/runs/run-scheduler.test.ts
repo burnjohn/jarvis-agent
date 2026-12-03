@@ -531,6 +531,7 @@ describe('RunScheduler auto-continue', () => {
   it.each([
     ['failed', { type: 'exit', code: 1 } as const],
     ['stopped', { type: 'stopped' } as const],
+    ['subscription rate-limited', { type: 'rate_limited', message: 'usage limit reached' } as const],
   ])('does not continue after a %s run', async (_name, outcome) => {
     const { a, taskId } = await setup();
 
@@ -605,6 +606,18 @@ describe('RunScheduler auto-continue', () => {
     await a.runner.forTask(taskId)?.succeed();
 
     expect(a.runner.processes).toHaveLength(3);
+    expect(journalOf(a, taskId)).toHaveLength(2);
+  });
+
+  it('counts again from zero when the owner retries or answers (requestWorkerRun)', async () => {
+    const { a, taskId } = await setup('Implementing', 1);
+
+    await a.runner.forTask(taskId)?.succeed();
+    await a.runner.forTask(taskId)?.succeed();
+    expect(a.runner.live).toEqual([]);
+    await a.scheduler.requestWorkerRun(taskId, 'retry');
+    await a.runner.forTask(taskId)?.succeed();
+
     expect(journalOf(a, taskId)).toHaveLength(2);
   });
 
