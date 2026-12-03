@@ -3,6 +3,7 @@ import { useCanMutate, useSendNow } from '../../../api/queries';
 import { Icon } from '../../../components/Icon';
 import { Markdown } from '../../../components/Markdown';
 import styles from './Card.module.css';
+import { DeleteMessageButton } from './DeleteMessageButton';
 import { DecisionCard } from './DecisionCard';
 import { PermissionCard } from './PermissionCard';
 import { QuestionCard } from './QuestionCard';
@@ -122,6 +123,10 @@ export function MessageItem(props: MessageItemProps) {
       <time className={styles.time} dateTime={message.createdAt} title={time.full}>
         {time.short}
       </time>
+      <DeleteMessageButton
+        message={message}
+        className={own ? styles.deleteOwn : styles.deleteOther}
+      />
     </div>
   );
 }

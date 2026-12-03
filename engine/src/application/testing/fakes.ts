@@ -236,6 +236,12 @@ export class InMemoryArtifactStore implements ArtifactStore {
     }));
   }
 
+  async remove(taskId: string): Promise<void> {
+    for (const files of [this.files, this.images, this.engineFiles]) {
+      for (const key of [...files.keys()]) if (key.startsWith(`${taskId}/`)) files.delete(key);
+    }
+  }
+
   /** ADR-0022: mirrors `FileArtifactStore.writeEngineFile`, including the refusals. */
   async writeEngineFile(taskId: string, relativePath: string, content: string): Promise<void> {
     if (
@@ -433,7 +439,10 @@ export class StaticConfigProvider implements ConfigProvider {
  * off so that a test that ends a run sees only what it drives; the auto-continue tests turn it on.
  */
 export function defaultTestConfig(): JarvisConfig {
-  return JarvisConfigSchema.parse({ repo: { path: '/jarvis/repo' }, limits: { autoContinueRuns: 0 } });
+  return JarvisConfigSchema.parse({
+    repo: { path: '/jarvis/repo' },
+    limits: { autoContinueRuns: 0 },
+  });
 }
 
 /** USER.md in memory; tests change `text` between runs. */

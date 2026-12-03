@@ -33,6 +33,22 @@ is not configured`. Run local smoke tests against the default repo (`~/projects/
 
 ## Codebase Patterns
 
+### 2026-12-03 — deleting a thread: FK order, and the journals' triggers need a transaction-local opt-in
+
+`ThreadRepository.deleteWithContents` removes children first because no FK has `on delete`: run events,
+permission requests, runs, sessions, watches, task events, messages, tasks, then the thread. `runs.session_id`
+points at `sessions`, and `permission_requests.run_id` at `runs`, so sessions go after runs.
+- `task_events` and `run_events` have `BEFORE UPDATE OR DELETE` triggers (ADR-0008). Migration 0011 lets a
+  DELETE through only when `current_setting('jarvis.purge_journals', true) = 'on'`; the repository sets it with
+  `set_config(..., true)`, which is transaction-local. UPDATE is still refused, and the append-only int test holds.
+  Outside a transaction (autocommit) that flag dies after its own `select`, and the next DELETE hits the trigger:
+  the in-memory fakes passed, only the Postgres contract test caught it. So `deleteWithContents` opens its own
+  `db.transaction(...)`, which becomes a savepoint when the caller already has one.
+- `architecture.test.ts` bans `delete(taskEvents)`; `infrastructure/db/thread-repository.ts` is its only exemption.
+- A new table with a FK to threads, tasks, runs or sessions must be added to `deleteWithContents`, to the
+  in-memory fake in `in-memory-repositories.ts`, and to the contract test, or deleting a thread fails on the FK.
+- Artifact folders are removed after the commit (`ArtifactStore.remove`), best-effort: a failure is logged only.
+
 ### 2026-12-01 — a run's resolved model id is already stored, in the keys of `runs.model_usage`
 
 `runs.model_usage` is a jsonb object, and its keys are the resolved ids (e.g. `claude-sonnet-5-5`). They

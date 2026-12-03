@@ -37,5 +37,7 @@ export interface ArtifactStore {
    * task's artifacts directory — never in the worktree. Creates directories, replaces atomically,
    * rejects an absolute path and any `..` segment.
    */
+  /** Remove the task's whole artifacts directory (its thread was deleted). Nothing there is fine. */
+  remove(taskId: string): Promise<void>;
   writeEngineFile(taskId: string, relativePath: string, content: string): Promise<void>;
 }

@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -281,6 +281,86 @@ describe('composer', () => {
     expect(postCount(spy, '/api/threads/th-1/unarchive')).toBe(1);
   });
 
+  it('deletes the open thread after a confirmation and returns to the new chat', async () => {
+    const user = userEvent.setup();
+    const spy = renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([]),
+      // Response.json cannot carry a 204, so the fake answers 200; `del` ignores the body.
+      'DELETE /api/threads/th-1': { status: 200, body: null },
+    }).spy;
+    const deletes = () => spy.mock.calls.filter(([, init]) => init?.method === 'DELETE').length;
+
+    await screen.findByRole('button', { name: 'Thread actions' });
+    await user.click(screen.getByRole('button', { name: 'Thread actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete thread' }));
+    expect(deletes()).toBe(0);
+    expect(
+      screen.getByText(/permanently removes the chat, its tasks and runs/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete thread' }));
+
+    await waitFor(() => expect(deletes()).toBe(1));
+    expect(
+      await screen.findByRole('heading', { name: 'Опишіть задачу або поставте питання' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the dialog open and shows the engine message when the delete is refused', async () => {
+    const user = userEvent.setup();
+    renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([]),
+      'DELETE /api/threads/th-1': {
+        status: 409,
+        body: { code: 'thread_busy', message: 'Thread has an active task T-12 — cancel it first' },
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Thread actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete thread' }));
+    await user.click(screen.getByRole('button', { name: 'Delete thread' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('cancel it first');
+  });
+
+  it('deletes one message after a confirmation, and keeps the dialog with the refusal on a 409', async () => {
+    const user = userEvent.setup();
+    let refuse = true;
+    const spy = renderChat('/chat/th-1', {
+      'GET /api/threads/th-1': detail([
+        msg({ id: 'm-j', kind: 'jarvis', body: { text: 'Hello there' } }),
+        msg({ id: 'm-s', kind: 'system', body: { text: 'Task started' } }),
+        msg({
+          id: 'm-card',
+          kind: 'question',
+          body: { taskId: 'T-12', question: 'Which?', options: [] },
+        }),
+      ]),
+      'DELETE /api/threads/th-1/messages/m-j': () =>
+        refuse
+          ? {
+              status: 409,
+              body: { code: 'card_open', message: 'Answer or dismiss this card first' },
+            }
+          : { status: 200, body: null },
+    }).spy;
+    const deletes = () => spy.mock.calls.filter(([, init]) => init?.method === 'DELETE').length;
+
+    await screen.findByText('Hello there');
+    // One button for the Jarvis message and one for the system line; none for the open card.
+    expect(screen.getAllByRole('button', { name: 'Delete message' })).toHaveLength(2);
+
+    await user.click(screen.getAllByRole('button', { name: 'Delete message' })[0]!);
+    expect(deletes()).toBe(0);
+    expect(screen.getByText('It is removed permanently.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Answer or dismiss this card first');
+
+    refuse = false;
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByText('It is removed permanently.')).toBeNull());
+    expect(deletes()).toBe(2);
+  });
+
   it('holds and resumes the task from the thread menu', async () => {
     const user = userEvent.setup();
     const spy = renderChat('/chat/th-1', {
@@ -451,7 +531,9 @@ describe('message kinds', () => {
     const toggle = first.getByRole('button', { name: /3 system updates/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // A lone line is shown as it is.
-    expect(within(groups[1]!).queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(groups[1]!).queryByRole('button', { name: /system updates/ }),
+    ).not.toBeInTheDocument();
     expect(within(groups[1]!).getByText('lone line')).toBeInTheDocument();
 
     await user.click(toggle);

@@ -72,6 +72,14 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
   now stores the model on the task (the named one, else `models.worker` when it is an alias), so the
   header selector shows a real model instead of `Default model`; tasks created earlier show
   `<configured> (default)`, and the selector stays, read-only, once the task is over.
+- **Deleting threads** (2026-12-03, branch `feat/delete-threads`, not yet deployed): `⋯` → `Delete thread`
+  removes a chat for good (THR-DEL-01, `DELETE /api/threads/:id`, `DeleteThread`). 409 while a task is not
+  terminal or a run is running; otherwise one transaction removes messages, tasks, sessions, runs, run events,
+  permission requests, watches and journal rows, then the artifact folders. Migration 0011 lets the
+  append-only journal triggers pass a delete inside that transaction. Branches, worktrees and PRs are left.
+  Single messages can be deleted too (THR-DEL-02, `DELETE /api/threads/:threadId/messages/:messageId`,
+  `DeleteMessage`): a trash button on every message and system line, a confirmation, 409 for an
+  unanswered card; a queued owner message is never delivered once deleted.
 - **Checks judged against main** (on branch feat/checks-judged-against-main, not yet deployed): the engine
   refreshes a task's frozen check list from the remote base's `AGENTS.md` unless its source is `worker`
   (`checks_fixed {source: 'base_refresh'}`); a red command is re-run on the merge base and, red on both, is

@@ -42,6 +42,24 @@ export function threadRoutes(app: Application): FastifyPluginAsync {
       return reply.code(204).send();
     });
 
+    // One message of a thread, for good; 409 while it is a card the owner has not answered.
+    http.delete<{ Params: IdParams & { messageId: string } }>(
+      '/threads/:id/messages/:messageId',
+      async (request, reply) => {
+        await app.deleteMessage.execute({
+          threadId: request.params.id,
+          messageId: request.params.messageId,
+        });
+        return reply.code(204).send();
+      },
+    );
+
+    // Permanent: the thread, its tasks, runs and messages. 409 while a task or run is still going.
+    http.delete<{ Params: IdParams }>('/threads/:id', async (request, reply) => {
+      await app.deleteThread.execute(request.params.id);
+      return reply.code(204).send();
+    });
+
     // "Send now": a message waiting for a task's worker goes to the thread's dispatcher instead.
     http.post<{ Params: IdParams }>('/messages/:id/send-now', async (request, reply) => {
       await app.sendNow.execute(request.params.id);

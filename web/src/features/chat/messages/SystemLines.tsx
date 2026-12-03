@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { MessageDto } from '@jarvis/shared';
 import { Icon } from '../../../components/Icon';
+import { DeleteMessageButton } from './DeleteMessageButton';
 import { formatMessageTime } from './messageTime';
 import { collapseRepeats, isErrorLine, systemLineText } from './groupSystem';
 import styles from './SystemLines.module.css';
@@ -24,6 +25,7 @@ export function SystemLine({ message, count = 1 }: { message: MessageDto; count?
       <time className={styles.time} dateTime={message.createdAt} title={time.full}>
         {time.short}
       </time>
+      <DeleteMessageButton message={message} className={styles.delete} />
     </article>
   );
 }

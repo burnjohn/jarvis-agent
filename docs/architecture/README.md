@@ -120,6 +120,18 @@ sequenceDiagram
 Postgres tables (indicative): `threads`, `messages`, `tasks`, `task_events`, `runs`, `run_events`,
 `permission_requests`, `watches`, `usage`. Artifacts: `<dataDir>/tasks/<task-id>/*.md`.
 
+`DELETE /api/threads/:id` (`DeleteThread`, THR-DEL-01) is the only way rows leave these tables. It refuses
+(409) while a task of the thread is not terminal or a run is `running`; otherwise one transaction removes the
+thread's run events, permission requests, runs, sessions, watches, journal rows, messages, tasks and the
+thread, children first (`ThreadRepository.deleteWithContents`), and the tasks' artifact folders go after the
+commit. The append-only triggers on `task_events` and `run_events` let a `DELETE` through only in a
+transaction that set `jarvis.purge_journals` (migration 0011). Branches, worktrees and PRs stay.
+
+`DELETE /api/threads/:threadId/messages/:messageId` (`DeleteMessage`, THR-DEL-02) deletes one `messages` row.
+It is 404 for a message of another thread and 409 for a card with no answer. Nothing references a message by
+key and the journals are not touched; queued owner input is read from `messages` when a run starts, so a
+deleted queued message is never delivered.
+
 ## Where agent data lives (ADR-0009)
 
 | What | Where | In git |

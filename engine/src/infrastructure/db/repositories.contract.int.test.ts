@@ -107,6 +107,48 @@ function contract(name: string, make: () => Repositories): void {
       });
     });
 
+    describe('deleting a message', () => {
+      it('removes exactly that row, so a queued owner message leaves the worker queue', async () => {
+        const repos = make();
+        await seedThread(repos);
+        const task = await seedTask(repos, 'T-1');
+        const queued = { text: 'go', delivery: 'queued' };
+        await repos.messages.add(message('m-1', { kind: 'owner', taskId: task.id, body: queued }));
+        await repos.messages.add(message('m-2', { kind: 'owner', taskId: task.id, body: queued }));
+
+        await repos.messages.delete('m-1');
+        await repos.messages.delete('m-missing');
+
+        expect(await repos.messages.get('m-1')).toBeNull();
+        expect((await repos.messages.queuedWorkerInput(task.id)).map((m) => m.id)).toEqual(['m-2']);
+      });
+    });
+
+    describe('deleting a thread', () => {
+      it('removes the thread with its tasks, runs, events, journal, permissions, watches and messages, and nothing else', async () => {
+        const repos = make();
+        await seedThread(repos);
+        await seedThread(repos, 'th-2');
+        const task = await seedTask(repos, 'T-1');
+        await seedTask(repos, 'T-2', {}, 'th-2');
+        await repos.journal.append(taskEvent(task.id, 'created', at(0), 'system'));
+        await repos.messages.add(message('m-1', { taskId: task.id }));
+        await seedRun(repos, 'r-1', { taskId: task.id });
+        await repos.runs.appendEvent('r-1', text('hi'), at(1));
+
+        await repos.threads.deleteWithContents(THREAD);
+
+        expect(await repos.threads.get(THREAD)).toBeNull();
+        expect(await repos.tasks.get(task.id)).toBeNull();
+        expect(await repos.journal.list(task.id)).toEqual([]);
+        expect(await repos.messages.listByThread(THREAD)).toEqual([]);
+        expect(await repos.runs.get('r-1')).toBeNull();
+        expect(await repos.runs.events('r-1')).toEqual([]);
+        expect(await repos.threads.get('th-2')).not.toBeNull();
+        expect(await repos.tasks.get('T-2')).not.toBeNull();
+      });
+    });
+
     describe('tasks', () => {
       it('hands out sequential T-<n> ids', async () => {
         const repos = make();

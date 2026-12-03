@@ -149,3 +149,13 @@ These override GR-1 (framed window), GR-17 (dots and aurora behind the panes) an
   strongly highlighted element in the feed: wait-tinted surface, wait-coloured edge, clear title and one
   filled action. Everything else in the feed is light: Jarvis text without a box, system and service
   lines as quiet text, and the status and result blocks as light, borderless surfaces.
+
+### Task page width (2026-12-03)
+
+- **GR-28** The task page (`/tasks/:id`) grows with the window up to 120 rem (`pageWide` in
+  `components/Page.module.css`) instead of the shared 72 rem frame, so its wide tables (tokens by agent,
+  runs and tokens) use the space. Prose (artifacts, Markdown) keeps its own 72ch measure. Other pages
+  keep the 72 rem frame.
+- **GR-29** In the runs table, the first column (run, subagent or skill name) is at least 16 rem wide
+  and its name line never wraps; only a step's description may wrap under it. The `Started` cell never
+  wraps. Narrow windows scroll the table horizontally inside its box.

@@ -450,6 +450,28 @@
   opacity: 1;
 }
 
+/* THR-DEL-02: the delete button sits at the opposite end of the line under the message. */
+.deleteOther,
+.deleteOwn {
+  position: absolute;
+  inset-block-start: 100%;
+}
+
+.deleteOther {
+  inset-inline-end: 0;
+}
+
+.deleteOwn {
+  inset-inline-start: 0;
+}
+
+.entry:hover > [data-delete-message],
+.entry:focus-within > [data-delete-message],
+.entryOwn:hover > [data-delete-message],
+.entryOwn:focus-within > [data-delete-message] {
+  opacity: 1;
+}
+
 @media (hover: none) {
   .time {
     opacity: 0.7;

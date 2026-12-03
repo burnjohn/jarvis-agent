@@ -26,6 +26,17 @@
   min-width: 0;
 }
 
+/* THR-DEL-02: shown with the time, on hover and focus; always faint on touch (the button's own rule). */
+.delete {
+  flex: none;
+  align-self: center;
+}
+
+.line:hover > .delete,
+.line:focus-within > .delete {
+  opacity: 1;
+}
+
 .text {
   min-width: 0;
   overflow-wrap: anywhere;

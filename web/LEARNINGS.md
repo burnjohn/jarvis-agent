@@ -33,6 +33,15 @@ describes `--color-text-faint-decor`, which is a different token.
 
 ## Codebase Patterns
 
+### 2026-12-03 — a wide-table page opts out of the 72 rem frame with `pageWide`, not by overriding `max-width`
+
+The task page's runs table has twelve columns; in the shared 72 rem frame its name and `Started` cells
+wrapped into 4–5 lines on a wide screen. `Page.module.css` has a `pageWide` variant (`composes: page`,
+120 rem) that a page module composes instead of `page`, so padding and title position stay identical.
+Prose is safe there because `Markdown.module.css` caps itself at 72ch. Inside a table cell, `white-space:
+nowrap` must sit on the `td` (with `normal` on the wrapping child): nowrap on each inline child alone still
+lets the line break *between* them.
+
 ### 2026-12-03 — a `run_event` push updates only an already loaded run-events cache
 
 `applyStreamEvent` appends a `run_event` to `keys.runs.events(runId)` only when something fetched that run

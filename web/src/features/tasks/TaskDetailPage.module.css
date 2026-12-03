@@ -1,5 +1,5 @@
 .page {
-  composes: page from '../../components/Page.module.css';
+  composes: pageWide from '../../components/Page.module.css';
 }
 
 .back {

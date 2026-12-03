@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { ThreadDetailDto } from '@jarvis/shared';
 import {
   useArchiveThread,
   useCancelTask,
   useCanMutate,
+  useDeleteThread,
   useHoldTask,
   useResumeTask,
 } from '../../api/queries';
@@ -27,8 +28,11 @@ export function ThreadMenu({ thread, onStatus, extraLinks = null }: ThreadMenuPr
   const hold = useHoldTask();
   const resume = useResumeTask();
   const archive = useArchiveThread();
+  const deleteThread = useDeleteThread();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { taskId } = thread;
   const canCancel = taskId !== null && !isTerminalStage(thread.stage) && canMutate;
 
@@ -91,6 +95,18 @@ export function ThreadMenu({ thread, onStatus, extraLinks = null }: ThreadMenuPr
           >
             {thread.archived ? 'Unarchive thread' : 'Archive thread'}
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!canMutate}
+            onClick={() => {
+              setOpen(false);
+              deleteThread.reset();
+              setDeleting(true);
+            }}
+          >
+            Delete thread
+          </button>
           {extraLinks}
           {taskId ? (
             <Link role="menuitem" to={`/tasks/${encodeURIComponent(taskId)}`}>
@@ -127,6 +143,23 @@ export function ThreadMenu({ thread, onStatus, extraLinks = null }: ThreadMenuPr
           if (taskId) cancel.mutate(taskId);
         }}
         onCancel={() => setConfirming(false)}
+      />
+      <ConfirmDialog
+        open={deleting}
+        title="Delete this thread?"
+        description="This permanently removes the chat, its tasks and runs. Branches and pull requests on GitHub stay."
+        confirmLabel="Delete thread"
+        destructive
+        error={deleteThread.error?.message}
+        onConfirm={() =>
+          deleteThread.mutate(thread.id, {
+            onSuccess: () => {
+              setDeleting(false);
+              void navigate('/chat');
+            },
+          })
+        }
+        onCancel={() => setDeleting(false)}
       />
     </div>
   );

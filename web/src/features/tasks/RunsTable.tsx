@@ -224,12 +224,12 @@ export function RunsTable({ runs, now }: { runs: RunDto[]; now: Date }) {
             return (
               <Fragment key={run.id}>
                 <tr className={table.clickable} onClick={open(consoleHref(run))}>
-                  <td>
+                  <td className={table.name}>
                     <Link to={consoleHref(run)}>{run.role}</Link>
                     {model ? <span className={table.muted}> · {model}</span> : null}
                   </td>
                   <td>{run.stage ?? '—'}</td>
-                  <td>
+                  <td className={table.nowrap}>
                     <RelativeTime at={run.startedAt} />
                   </td>
                   <td className={table.numeric}>
@@ -306,7 +306,7 @@ function StepCells({
   const timed = step.endedAt !== undefined || step.status === 'running';
   return (
     <>
-      <td className={depth === 1 ? table.depth1 : table.depth2}>
+      <td className={`${table.name} ${depth === 1 ? table.depth1 : table.depth2}`}>
         <span className={table.muted}>{depth === 1 ? '└ ' : '· '}</span>
         {name}
         <span className={table.muted}> · {step.kind}</span>

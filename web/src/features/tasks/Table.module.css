@@ -107,3 +107,13 @@
 .table td.depth2 {
   padding-inline-start: calc(var(--space-4) * 3);
 }
+
+/* The runs table's first column: names stay on one line; a step's description may wrap under it. */
+.table td.name {
+  min-width: 16rem;
+  white-space: nowrap;
+}
+
+.table td.name > div {
+  white-space: normal;
+}

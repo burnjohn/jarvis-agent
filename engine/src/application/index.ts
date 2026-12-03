@@ -73,6 +73,8 @@ export type { ReportStageInput } from './tasks/report-stage.js';
 export { RetryStage } from './tasks/retry-stage.js';
 export { SetTaskTargetRepo } from './tasks/set-task-target-repo.js';
 export { HoldTask, ResumeTask, SetTaskModel } from './tasks/hold-task.js';
+export { DeleteMessage } from './conversation/delete-message.js';
+export { DeleteThread } from './conversation/delete-thread.js';
 export { ArchiveThread } from './conversation/archive-thread.js';
 export { SendNow } from './conversation/send-now.js';
 export type { SetTaskTargetRepoInput } from './tasks/set-task-target-repo.js';

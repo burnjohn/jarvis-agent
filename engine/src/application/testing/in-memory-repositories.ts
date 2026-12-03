@@ -50,6 +50,26 @@ class InMemoryThreadRepository implements ThreadRepository {
     [...this.db.tables.threads.values()].sort(
       (a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id),
     );
+  deleteWithContents = async (threadId: string) => {
+    const t = this.db.tables;
+    const taskIds = new Set(
+      [...t.tasks.values()].filter((x) => x.threadId === threadId).map((x) => x.id),
+    );
+    const runIds = new Set(
+      [...t.runs.values()].filter((r) => r.threadId === threadId).map((r) => r.id),
+    );
+    for (const id of runIds) {
+      t.runEvents.delete(id);
+      t.runs.delete(id);
+    }
+    for (const [id, p] of t.permissions) if (p.threadId === threadId) t.permissions.delete(id);
+    for (const [id, s] of t.sessions) if (s.threadId === threadId) t.sessions.delete(id);
+    for (const id of taskIds) t.watches.delete(id);
+    t.journal = t.journal.filter((e) => !taskIds.has(e.taskId));
+    for (const [id, m] of t.messages) if (m.threadId === threadId) t.messages.delete(id);
+    for (const id of taskIds) t.tasks.delete(id);
+    t.threads.delete(threadId);
+  };
 }
 
 const isOwnerQueued = (m: Message): boolean => m.kind === 'owner' && m.body.delivery === 'queued';
@@ -62,6 +82,9 @@ class InMemoryMessageRepository implements MessageRepository {
   }
 
   get = async (id: string) => this.db.tables.messages.get(id) ?? null;
+  delete = async (id: string) => {
+    this.db.tables.messages.delete(id);
+  };
   add = async (message: Message) => {
     this.db.tables.messages.set(message.id, message);
   };

@@ -65,6 +65,10 @@ export class PgMessageRepository implements MessageRepository {
     await this.save(message);
   }
 
+  async delete(id: string): Promise<void> {
+    await this.db.delete(messages).where(eq(messages.id, id));
+  }
+
   async save(message: Message): Promise<void> {
     const values = toValues(message);
     await this.db.insert(messages).values(values).onConflictDoUpdate({

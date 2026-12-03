@@ -217,6 +217,33 @@ export function useArchiveThread() {
   });
 }
 
+/** Permanently deletes a thread with its tasks and runs; the engine refuses (409) while any is going. */
+export function useDeleteThread() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (threadId: string) => del(`/threads/${encodeURIComponent(threadId)}`),
+    onSuccess: (_, threadId) => {
+      // The open page still observes the detail; drop it instead of refetching a 404.
+      queryClient.removeQueries({ queryKey: keys.threads.detail(threadId) });
+      // Not awaited: the caller navigates away as soon as the delete is acknowledged.
+      void queryClient.invalidateQueries({ queryKey: keys.threads.list() });
+      void queryClient.invalidateQueries({ queryKey: keys.tasks.all });
+      void queryClient.invalidateQueries({ queryKey: keys.overview });
+    },
+  });
+}
+
+/** Permanently deletes one message of a thread; the engine refuses (409) a card still waiting for an answer. */
+export function useDeleteMessage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ threadId, messageId }: { threadId: string; messageId: string }) =>
+      del(`/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}`),
+    onSuccess: (_, { threadId }) =>
+      queryClient.invalidateQueries({ queryKey: keys.threads.detail(threadId) }),
+  });
+}
+
 /** "Send now": hands a message that waits for a task's worker to the thread's dispatcher. */
 export function useSendNow() {
   const queryClient = useQueryClient();

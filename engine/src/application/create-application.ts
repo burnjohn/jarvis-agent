@@ -86,6 +86,8 @@ import { ReportStage } from './tasks/report-stage.js';
 import { RetryStage } from './tasks/retry-stage.js';
 import { SetTaskTargetRepo } from './tasks/set-task-target-repo.js';
 import { HoldTask, ResumeTask, SetTaskModel } from './tasks/hold-task.js';
+import { DeleteMessage } from './conversation/delete-message.js';
+import { DeleteThread } from './conversation/delete-thread.js';
 import { ArchiveThread } from './conversation/archive-thread.js';
 import { SendNow } from './conversation/send-now.js';
 import { StatusCard } from './tasks/status-card.js';
@@ -167,6 +169,8 @@ export interface Application {
   readonly resumeTask: ResumeTask;
   readonly setTaskModel: SetTaskModel;
   readonly archiveThread: ArchiveThread;
+  readonly deleteThread: DeleteThread;
+  readonly deleteMessage: DeleteMessage;
   readonly sendNow: SendNow;
   readonly remember: Remember;
   /** ADR-0021: the rest of the memory tools. */
@@ -331,6 +335,8 @@ export function createApplication(ports: ApplicationPorts): Application {
     resumeTask: new ResumeTask(deps),
     setTaskModel: new SetTaskModel(deps),
     archiveThread: new ArchiveThread(deps),
+    deleteMessage: new DeleteMessage(deps),
+    deleteThread: new DeleteThread({ ...deps, artifacts }),
     sendNow: new SendNow(deps),
     remember: new Remember({ profile: ports.profile, clock }),
     forget: new Forget({ profile: ports.profile, logger: ports.logger }),

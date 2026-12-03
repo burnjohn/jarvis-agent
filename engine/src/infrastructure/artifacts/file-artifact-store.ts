@@ -37,6 +37,11 @@ export class FileArtifactStore implements ArtifactStore {
     return dir;
   }
 
+  async remove(taskId: string): Promise<void> {
+    if (!TASK_ID.test(taskId)) throw new Error(`Invalid task id: ${JSON.stringify(taskId)}`);
+    await rm(join(this.tasksDir, taskId), { recursive: true, force: true });
+  }
+
   async read(taskId: string, name: ArtifactName): Promise<ArtifactFile> {
     const known = ArtifactNameSchema.parse(name);
     const file = join(this.dirFor(taskId), known);
