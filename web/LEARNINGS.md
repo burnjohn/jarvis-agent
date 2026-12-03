@@ -33,6 +33,13 @@ describes `--color-text-faint-decor`, which is a different token.
 
 ## Codebase Patterns
 
+### 2026-12-03 — a `run_event` push updates only an already loaded run-events cache
+
+`applyStreamEvent` appends a `run_event` to `keys.runs.events(runId)` only when something fetched that run
+before, and invalidates nothing else. A view built from another query (task detail, e.g. the run steps in
+`TaskPanel`) changes mid-run only if that query polls: `useTask` has a `refetchInterval` while a run is
+`running`, like `useThread`.
+
 ### 2026-12-01 — the page frame lives in `components/Page.module.css`; feature modules `composes` it
 
 All non-chat pages (Overview, Tasks, Task detail, Session, Usage, Config, Connections, Capabilities) take

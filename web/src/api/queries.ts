@@ -66,6 +66,9 @@ export const useTask = (id: string | undefined) =>
     queryKey: keys.tasks.detail(id ?? ''),
     queryFn: () => get(`/tasks/${encodeURIComponent(id ?? '')}`, TaskDetailDtoSchema),
     enabled: id !== undefined,
+    // A live run's steps come with the task, and run events do not invalidate it: poll while one runs.
+    refetchInterval: (query) =>
+      query.state.data?.runs.some((run) => run.status === 'running') ? ACTIVE_RUN_POLL_MS : false,
   });
 
 export const useArtifact = (taskId: string, name: ArtifactName) =>

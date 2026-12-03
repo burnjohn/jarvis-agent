@@ -13,6 +13,7 @@ import { Icon } from '../../components/Icon';
 import { elapsedMs, formatDuration, formatUsd } from '../tasks/format';
 import { artifactNamesOf } from '../tasks/ArtifactTabs';
 import { segmentsOf, segmentStates } from './messages/statusModel';
+import { RunSteps } from './RunSteps';
 import styles from './TaskPanel.module.css';
 import { useTaskPanel } from './useTaskPanel';
 
@@ -302,6 +303,7 @@ function RunRow({ run, now }: { run: RunDto; now: Date }) {
           {formatDuration(elapsedMs(run.startedAt, run.endedAt, now))}
         </span>
       </Link>
+      <RunSteps steps={run.steps ?? []} now={now} />
     </li>
   );
 }

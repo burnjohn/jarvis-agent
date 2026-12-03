@@ -64,7 +64,10 @@ describe('TaskPanel', () => {
     window.localStorage.clear();
     viewport(1440);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('shows facts, artifacts, runs with the total, and limits for a task thread', async () => {
     await open(detail());
@@ -166,6 +169,102 @@ describe('TaskPanel', () => {
     await within(slot()).findByRole('heading', { name: 'Facts' });
     await user.keyboard('{Escape}');
     expect(within(slot()).getByRole('heading', { name: 'Facts' })).toBeInTheDocument();
+  });
+
+  it('lists the subagents and skills a run used, nested under their subagent', async () => {
+    const startedAt = '2026-10-26T10:00:00.000Z';
+    await open(
+      detail(),
+      taskDetail({
+        runs: [
+          run({
+            steps: [
+              {
+                toolUseId: 's1',
+                kind: 'skill',
+                name: 'sdd-flow',
+                startedAt,
+                endedAt: startedAt,
+                status: 'done',
+                children: [],
+              },
+              {
+                toolUseId: 'a1',
+                kind: 'subagent',
+                name: 'implementer',
+                description: 'Lane A: engine',
+                startedAt,
+                endedAt: '2026-10-26T10:02:05.000Z',
+                status: 'failed',
+                children: [
+                  {
+                    toolUseId: 's2',
+                    kind: 'skill',
+                    name: 'drizzle',
+                    startedAt,
+                    status: 'interrupted',
+                  },
+                ],
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+    const list = within(await within(slot()).findByRole('list', { name: 'Subagents and skills' }));
+    expect(list.getByText('sdd-flow')).toBeInTheDocument();
+    expect(list.getByText('Lane A: engine')).toBeInTheDocument();
+    expect(list.getByText(/2m 05s/)).toBeInTheDocument();
+    expect(list.getByRole('img', { name: 'subagent' })).toBeInTheDocument();
+    expect(list.getByText('failed')).toBeInTheDocument();
+    const nested = within(list.getByRole('list', { name: 'Used by implementer' }));
+    expect(nested.getByText('drizzle')).toBeInTheDocument();
+    expect(nested.getByRole('img', { name: 'skill' })).toBeInTheDocument();
+    expect(nested.getByText('interrupted')).toBeInTheDocument();
+    expect(nested.getByText(/—/)).toBeInTheDocument();
+  });
+
+  it('refetches the task while a run is going, so new steps show up', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const startedAt = new Date().toISOString();
+    const live = run({ status: 'running', endedAt: null, startedAt, steps: [] });
+    let task = taskDetail({ runs: [live] });
+    stubFetch({
+      'GET /api/overview': overview(),
+      'GET /api/threads': [detail()],
+      'GET /api/threads/th-1': detail(),
+      'GET /api/tasks/T-12': () => task,
+      'GET /api/connections': {
+        billingEnvDetected: false,
+        claudeSubscription: true,
+        connections: [],
+      },
+    });
+    renderApp({ route: '/chat/th-1' });
+    const panel = within(await screen.findByRole('complementary', { name: 'Task panel' }));
+    await panel.findByText('· running');
+    expect(panel.queryByText('reviewer')).not.toBeInTheDocument();
+
+    task = taskDetail({
+      runs: [
+        {
+          ...live,
+          steps: [
+            {
+              toolUseId: 'a1',
+              kind: 'subagent',
+              name: 'reviewer',
+              startedAt,
+              status: 'running',
+              children: [],
+            },
+          ],
+        },
+      ],
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(await panel.findByText('reviewer')).toBeInTheDocument();
   });
 
   it('lists a run that is still going with its elapsed time', async () => {
