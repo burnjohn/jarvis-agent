@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { isPhone } from '../../components/useIsPhone';
 
 const KEY = 'jarvis.taskPanel';
 /** Below this width the task panel is an overlay (GR-3), so it starts closed there. */
@@ -9,6 +10,8 @@ const listeners = new Set<() => void>();
 let memory: boolean | null = null;
 
 function read(): boolean {
+  // MB-6: on a phone the panel covers the screen, so it starts closed and the desktop choice is not applied.
+  if (isPhone()) return memory ?? false;
   try {
     const stored = window.localStorage.getItem(KEY);
     if (stored === '1') return true;
@@ -38,6 +41,11 @@ const subscribe = (listener: () => void) => {
 export function useTaskPanel(): [boolean, (open: boolean) => void] {
   const open = useSyncExternalStore(subscribe, read, () => true);
   const set = useCallback((next: boolean) => {
+    if (isPhone()) {
+      memory = next; // this page view only: the stored choice belongs to the desktop layout
+      listeners.forEach((listener) => listener());
+      return;
+    }
     try {
       window.localStorage.setItem(KEY, next ? '1' : '0');
       memory = null;

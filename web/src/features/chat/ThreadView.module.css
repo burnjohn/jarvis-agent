@@ -52,3 +52,10 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+/* MB-8: a phone feed uses the width. */
+@media (max-width: 719px) {
+  .feed {
+    padding-inline: var(--space-3);
+  }
+}

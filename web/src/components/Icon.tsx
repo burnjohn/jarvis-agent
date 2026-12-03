@@ -232,6 +232,13 @@ const PATHS = {
   ),
   stop: <rect width="14" height="14" x="5" y="5" rx="2" />,
   check: <path d="M20 6 9 17l-5-5" />,
+  menu: (
+    <>
+      <path d="M4 5h16" />
+      <path d="M4 12h16" />
+      <path d="M4 19h16" />
+    </>
+  ),
   chevronUp: <path d="m18 15-6-6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
   chevronRight: <path d="m9 18 6-6-6-6" />,

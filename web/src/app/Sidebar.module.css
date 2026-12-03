@@ -221,37 +221,20 @@
   flex-direction: column;
 }
 
-/* Below 720 px the sidebar sits above the main column (GR-3). */
-@media (max-width: 719px) {
-  .sidebar,
-  .sidebar[data-collapsed] {
-    width: auto;
-    max-height: 42dvh;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--color-line);
-  }
+/* MB-2, MB-11: inside the phone drawer. It fills the drawer; controls are 44 px; the top and bottom keep clear of the notch and the home indicator. */
+.sidebar[data-phone] {
+  width: 100%;
+  height: 100%;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  border-inline-end: 0;
+}
 
-  .sidebar[data-collapsed] .brand {
-    flex-direction: row;
-    height: var(--header-height);
-    padding: 0 var(--space-3);
-  }
+.sidebar[data-phone] .iconButton,
+.sidebar[data-phone] .navLink {
+  width: 2.75rem;
+  height: 2.75rem;
+}
 
-  .sidebar[data-collapsed] .product,
-  .sidebar[data-collapsed] .deployment {
-    display: inline;
-  }
-
-  .sidebar[data-collapsed] .footer {
-    flex: none;
-    flex-direction: row;
-    justify-content: space-between;
-    padding-inline: var(--space-3);
-    border-top: 1px solid var(--color-line);
-  }
-
-  .sidebar[data-collapsed] .footerRow,
-  .sidebar[data-collapsed] .nav {
-    flex-direction: row;
-  }
+.sidebar[data-phone] .footerRow {
+  flex-wrap: wrap;
 }

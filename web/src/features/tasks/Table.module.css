@@ -90,3 +90,11 @@
   min-width: 10rem;
   max-width: 24rem;
 }
+
+/* MB-9: the ID, title and stage columns lead and stay readable; the rest scrolls inside the box. */
+@media (max-width: 719px) {
+  .clamp {
+    min-width: 8rem;
+    max-width: 14rem;
+  }
+}

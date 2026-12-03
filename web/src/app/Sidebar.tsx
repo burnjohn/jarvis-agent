@@ -36,14 +36,24 @@ interface SidebarProps {
   width: number;
   onWidthPreview: (width: number) => void;
   onWidthCommit: (width: number) => void;
+  /** MB-2: rendered inside the phone drawer: no collapse toggle, no resizer, a close button, never collapsed. */
+  phone?: boolean;
+  onClose?: () => void;
 }
 
 /** The sidebar on every route (GR-4..7): brand row, thread list, then usage, admin links and engine state. */
-export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) {
+export function Sidebar({
+  width,
+  onWidthPreview,
+  onWidthCommit,
+  phone = false,
+  onClose,
+}: SidebarProps) {
   const threads = useThreads();
   const overview = useOverview();
   const { theme, toggleTheme } = useTheme();
-  const [collapsed, setCollapsed] = usePersistentFlag(SIDEBAR_COLLAPSED_KEY, false);
+  const [storedCollapsed, setCollapsed] = usePersistentFlag(SIDEBAR_COLLAPSED_KEY, false);
+  const collapsed = storedCollapsed && !phone;
   const open = useMatch('/chat/:threadId');
   const deployment = currentDeploymentLabel();
   const dark = theme === 'dark';
@@ -51,18 +61,35 @@ export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) 
   const badgeRest = badgeTail.join(' · ');
 
   return (
-    <aside className={styles.sidebar} data-collapsed={collapsed || undefined} aria-label="Sidebar">
+    <aside
+      className={styles.sidebar}
+      data-collapsed={collapsed || undefined}
+      data-phone={phone || undefined}
+      aria-label="Sidebar"
+    >
       <div className={styles.brand}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed(!collapsed)}
-        >
-          <Icon name="sidebar" />
-        </button>
+        {phone ? (
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Close menu"
+            title="Close menu"
+            onClick={onClose}
+          >
+            <Icon name="close" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            <Icon name="sidebar" />
+          </button>
+        )}
         <span className={styles.product}>Jarvis</span>
         <span className={styles.deployment} title={deployment.title}>
           {badgeHead}
@@ -110,12 +137,14 @@ export function Sidebar({ width, onWidthPreview, onWidthCommit }: SidebarProps) 
           <ConnectionIndicator compact={collapsed} />
         </div>
       </footer>
-      <SidebarResizer
-        width={width}
-        disabled={collapsed}
-        onPreview={onWidthPreview}
-        onCommit={onWidthCommit}
-      />
+      {phone ? null : (
+        <SidebarResizer
+          width={width}
+          disabled={collapsed}
+          onPreview={onWidthPreview}
+          onCommit={onWidthCommit}
+        />
+      )}
     </aside>
   );
 }

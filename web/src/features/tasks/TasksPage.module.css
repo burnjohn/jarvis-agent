@@ -33,3 +33,11 @@
   border: 1px solid var(--color-line-2);
   border-radius: var(--radius-control);
 }
+
+@media (max-width: 719px) {
+  .search {
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: 1rem;
+  }
+}

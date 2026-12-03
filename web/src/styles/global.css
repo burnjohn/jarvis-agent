@@ -10,6 +10,11 @@ body,
   height: 100%;
 }
 
+/* MB-4: the dynamic viewport, so the composer stays above the browser bars and the keyboard. */
+#root {
+  height: 100dvh;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--color-scrollbar) transparent;

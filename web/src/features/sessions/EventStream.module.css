@@ -107,3 +107,16 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+
+/* MB-8: the filter chips stay on one line and scroll inside it on a phone. */
+@media (max-width: 719px) {
+  .filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters > * {
+    flex: none;
+  }
+}
