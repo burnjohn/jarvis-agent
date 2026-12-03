@@ -295,6 +295,35 @@ From a security review of the 2026-11-10/11 changes (three High, five Medium, th
     `docs/plans/watch-sources.md`), in that order.
 11. **Telemetry for real**: log `stopReason` on `run.finished`, enable `telemetry`, and verify the Claude Code
     metric names against an actual export instead of the documentation.
+12. **Show subagents and skills under each run in the task's right panel** _(owner request, 2026-12-02)_.
+    Today the Runs list shows only `Worker completed` / `Worker running`, so the owner cannot see that
+    `context-researcher`, `implementer` (one per lane), `reviewer` or `ui-tester` ran, nor which skills
+    (`sdd-flow`, `run-plan`, …) the worker loaded. The data is already recorded: run events hold each
+    `Agent` `tool_use` (`subagent_type`, `description`) with its matching `tool_result`, and each `Skill`
+    `tool_use` (`skill`) — seen live on T-19, e.g. `jarvis:implementer` "L0 contracts lane" 22:28:54 →
+    22:30:35. Wanted: nested rows under each run — subagent or skill, its description, start, duration,
+    and a live `running` → `done`/`failed` state over SSE — so it is clear who is working now and who
+    worked before. Derived from the stored events (no migration); the contract goes in `shared`. Cost per
+    subagent stays out of reach (Known gaps).
+13. **A worker that stops itself to stay within `maxBudgetUsdPerRun` is never resumed** _(owner request,
+    2026-12-02)_. On T-19 the worker twice ended its run on purpose at a lane boundary ("Stopped to stay
+    within per-run budget", ~$5 left of $10) expecting a fresh run to carry on — but a worker run starts
+    only on an event (owner message, card answer, CI, review), so the task sat in `Implementing` with
+    `working: false` and `waitingFor: —` until the owner wrote "continue". Nothing in
+    `agent/prompts/worker.md` describes this stop, and the UI does not show the task is waiting on anyone.
+    Wanted: a supported way to end a run and continue in a fresh one on the same session (a tool such as
+    `continue_in_new_run`, or the engine starting the next run when a worker run of an unfinished
+    `Implementing` task ends cleanly), bounded by the task timeout and the daily budget; until then
+    `waitingFor` must not read `—`. **Done in #13 and #14** (`limits.autoContinueRuns`); the remaining
+    stops (a subscription rate limit, a crashed run, an idle task showing `waitingFor: —`) follow in
+    `fix/worker-never-stalls`.
+14. **The daily token budget counts cache reads at full weight** _(owner request, 2026-12-02)_.
+    `RunRepository.tokensSince` sums `input + output + cacheWrite + cacheRead`, and `canStartRun` compares
+    that with `limits.dailyBudgetTokens`. Cache reads dominate a long task (T-19's first implementing run:
+    16.3M cache read vs 0.2M output on sonnet, ~97% hit rate), so one ~$20 task uses 40–50M of a 100M
+    "day" and the budget stops work long before real spend justifies it. Decide how the budget weighs
+    token kinds (e.g. cache reads at their price ratio, or a USD/plan-window budget instead) and make the
+    sidebar "today N / 100M" figure use the same measure.
 
 ## Known gaps
 
