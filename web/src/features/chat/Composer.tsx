@@ -82,7 +82,7 @@ export function Composer({
           onKeyDown={onKeyDown}
         />
         <div className={styles.bar}>
-          <p className={styles.hint} title={hint}>
+          <p className={styles.hint} data-queue={queueHint !== null || undefined} title={hint}>
             {hint}
           </p>
           {tools}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ThreadDetailDto } from '@jarvis/shared';
 import {
@@ -16,10 +16,12 @@ interface ThreadMenuProps {
   thread: ThreadDetailDto;
   /** Shows the task status locally, or asks the dispatcher when the thread has no task. */
   onStatus: () => void;
+  /** MB-5: links the header has no room for on a phone (the PR). */
+  extraLinks?: ReactNode;
 }
 
 /** The `⋯` actions of a thread. */
-export function ThreadMenu({ thread, onStatus }: ThreadMenuProps) {
+export function ThreadMenu({ thread, onStatus, extraLinks = null }: ThreadMenuProps) {
   const canMutate = useCanMutate();
   const cancel = useCancelTask();
   const hold = useHoldTask();
@@ -89,6 +91,7 @@ export function ThreadMenu({ thread, onStatus }: ThreadMenuProps) {
           >
             {thread.archived ? 'Unarchive thread' : 'Archive thread'}
           </button>
+          {extraLinks}
           {taskId ? (
             <Link role="menuitem" to={`/tasks/${encodeURIComponent(taskId)}`}>
               Open task

@@ -10,7 +10,8 @@ function viewport(width: number) {
     'matchMedia',
     vi.fn((query: string) => {
       const min = Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0);
-      return { matches: width >= min, media: query } as MediaQueryList;
+      const max = Number(/max-width:\s*(\d+)px/.exec(query)?.[1] ?? Infinity);
+      return { matches: width >= min && width <= max, media: query } as MediaQueryList;
     }),
   );
 }
@@ -35,9 +36,21 @@ describe('useTaskPanel', () => {
     viewport(1400);
     window.localStorage.setItem(KEY, '0');
     expect(renderHook(() => useTaskPanel()).result.current[0]).toBe(false);
-    viewport(600);
+    viewport(800);
     window.localStorage.setItem(KEY, '1');
     expect(renderHook(() => useTaskPanel()).result.current[0]).toBe(true);
+  });
+
+  it('on a phone starts closed whatever the desktop choice, and does not store a change (MB-6)', () => {
+    viewport(390);
+    window.localStorage.setItem(KEY, '1');
+    const { result } = renderHook(() => useTaskPanel());
+    expect(result.current[0]).toBe(false);
+    act(() => result.current[1](true));
+    expect(result.current[0]).toBe(true);
+    expect(window.localStorage.getItem(KEY)).toBe('1');
+    act(() => result.current[1](false));
+    expect(window.localStorage.getItem(KEY)).toBe('1');
   });
 
   it('persists a change and tells every caller at once', () => {

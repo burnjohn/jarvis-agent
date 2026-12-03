@@ -93,10 +93,31 @@
   }
 }
 
-/* Below 720 px the sidebar stacks above the main column (GR-3). */
+/* Wraps the top bar so the shell can make it inert with the rest while the drawer is open. */
+.barSlot {
+  display: contents;
+}
+
+/*
+ * Below 720 px (MB-1, MB-4): a top bar over the main column; the sidebar lives in the drawer. The
+ * task panel (MB-6) covers the whole screen. Safe-area insets keep the notch and the home indicator clear.
+ */
 @media (max-width: 719px) {
   .window {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+
+  .panelSlot:not(:empty) {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    width: 100%;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-inline-start: 0;
+    box-shadow: none;
   }
 }

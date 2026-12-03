@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { ThreadDetailDto } from '@jarvis/shared';
 import { useTask } from '../../api/queries';
 import { Icon } from '../../components/Icon';
+import { useIsPhone } from '../../components/useIsPhone';
 import { repoBadgeStyle } from '../../components/repoBadge';
 import { HoldMark } from './TaskControls';
 import { ThreadMenu } from './ThreadMenu';
@@ -18,6 +19,9 @@ export function ThreadHeader({ thread, onStatus }: ThreadHeaderProps) {
   const [panelOpen, setPanelOpen] = useTaskPanel();
   const task = useTask(thread.taskId ?? undefined);
   const sessionId = consoleSession(task.data);
+  // MB-5: on a phone the task and PR links leave the header; the menu has `Open task` and the PR link.
+  const phone = useIsPhone();
+  const hasPr = thread.prNumber !== null && thread.prUrl !== null;
 
   return (
     <header className={styles.header}>
@@ -40,13 +44,18 @@ export function ThreadHeader({ thread, onStatus }: ThreadHeaderProps) {
         </h1>
       </div>
       <div className={styles.marks}>
-        {thread.taskId ? (
+        {thread.taskId && !phone ? (
           <Link className={styles.chip} to={`/tasks/${encodeURIComponent(thread.taskId)}`}>
             {thread.taskId} →
           </Link>
         ) : null}
-        {thread.prNumber !== null && thread.prUrl ? (
-          <a className={styles.chip} href={thread.prUrl} target="_blank" rel="noreferrer">
+        {hasPr && !phone ? (
+          <a
+            className={styles.chip}
+            href={thread.prUrl ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+          >
             PR #{thread.prNumber} ↗
           </a>
         ) : null}
@@ -89,7 +98,17 @@ export function ThreadHeader({ thread, onStatus }: ThreadHeaderProps) {
             <Icon name="panelRight" />
           </button>
         ) : null}
-        <ThreadMenu thread={thread} onStatus={onStatus} />
+        <ThreadMenu
+          thread={thread}
+          onStatus={onStatus}
+          extraLinks={
+            phone && hasPr ? (
+              <a role="menuitem" href={thread.prUrl ?? undefined} target="_blank" rel="noreferrer">
+                PR #{thread.prNumber} ↗
+              </a>
+            ) : null
+          }
+        />
       </div>
     </header>
   );

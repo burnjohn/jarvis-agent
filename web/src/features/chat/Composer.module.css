@@ -127,3 +127,44 @@
     white-space: normal;
   }
 }
+
+/*
+ * MB-7: full width with small side margins, a 16 px field (iOS does not zoom on focus), no key hint,
+ * the model selector on the left and the send button on the right of one row. A queue note (DSP-10)
+ * is not a key hint, so it stays, on a row of its own.
+ */
+@media (max-width: 719px) {
+  .composer {
+    max-width: none;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .large {
+    padding-inline: 0;
+  }
+
+  .input {
+    font-size: 1rem;
+  }
+
+  .bar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .bar .hint {
+    display: none;
+  }
+
+  .bar .hint[data-queue] {
+    display: block;
+    flex: 1 0 100%;
+    white-space: normal;
+  }
+
+  .send {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-start: auto;
+  }
+}
