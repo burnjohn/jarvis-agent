@@ -3,6 +3,7 @@ export * from './enums.js';
 export * from './config.js';
 export * from './environment-plan.js';
 export * from './run-event.js';
+export * from './run-step.js';
 export * from './stream.js';
 export * from './mcp.js';
 export * from './api/errors.js';
