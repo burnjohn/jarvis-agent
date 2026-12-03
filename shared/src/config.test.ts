@@ -141,7 +141,7 @@ describe('JarvisConfigSchema', () => {
     const config = JarvisConfigSchema.parse(minimal);
     expect(config.ui.enabled).toBe(true);
     expect(config.ui.defaultImage).toBe('node:22-bookworm');
-    expect(config.ui.maxStartAttempts).toBe(3);
+    expect(config.ui.maxStartAttempts).toBe(5);
     expect(config.ui.leaseMinutes).toBe(15);
     expect(config.ui.maxScenarios).toBe(8);
     expect(config.ui.attachToPr).toBe(true);

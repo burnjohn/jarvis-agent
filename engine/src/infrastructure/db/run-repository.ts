@@ -19,7 +19,7 @@ import type {
   UsageGroup,
   UsageWindow,
 } from '../../application/ports/run-repository.js';
-import type { IsoTime, Run } from '../../domain/index.js';
+import { CACHE_READ_BUDGET_WEIGHT, type IsoTime, type Run } from '../../domain/index.js';
 import type { Executor } from './client.js';
 import { runEvents, runs } from './schema.js';
 import { toDate, toDateOrNull, toIso, toIsoOrNull } from './time.js';
@@ -343,10 +343,11 @@ export class PgRunRepository implements RunRepository {
     return rows.map(eventToDomain);
   }
 
+  /** Weighted like `budgetTokens`: cache reads count `CACHE_READ_BUDGET_WEIGHT`. */
   async tokensSince(since: IsoTime): Promise<number> {
     const [row] = await this.db
       .select({
-        total: sql<number>`coalesce(sum(${runs.tokensInput} + ${runs.tokensOutput} + ${runs.tokensCacheWrite} + ${runs.tokensCacheRead}), 0)::float8`,
+        total: sql<number>`coalesce(sum(${runs.tokensInput} + ${runs.tokensOutput} + ${runs.tokensCacheWrite} + ${runs.tokensCacheRead} * ${CACHE_READ_BUDGET_WEIGHT}::float8), 0)::float8`,
       })
       .from(runs)
       .where(gte(runs.startedAt, toDate(since)));

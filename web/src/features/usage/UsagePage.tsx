@@ -82,8 +82,8 @@ function BudgetLine() {
           {data?.valid ? <ResetUsageButton /> : null}
         </div>
         <p className={styles.lede}>
-          Input, output, cache writes and cache reads together, counted from local midnight and
-          reset then. Day rows below use UTC dates, so “today” there can be a different window.
+          Input, output and cache writes in full, cache reads at a tenth (their price ratio),
+          counted from local midnight and reset then. Day rows below use UTC dates, so “today” there can be a different window.
         </p>
       </div>
     </section>

@@ -701,7 +701,7 @@ function contract(name: string, make: () => Repositories): void {
         });
       });
 
-      it('sums the tokens of runs started at or after a moment', async () => {
+      it('sums the tokens of runs started at or after a moment, cache reads at a tenth', async () => {
         const repos = make();
         await seedThread(repos);
         const tokens = (input: number, output: number, cacheWrite: number, cacheRead: number) => ({
@@ -714,8 +714,8 @@ function contract(name: string, make: () => Repositories): void {
         await seedRun(repos, 'r-1', { startedAt: at(0), usage: tokens(100, 200, 300, 400) });
         await seedRun(repos, 'r-2', { startedAt: at(10), usage: tokens(1, 2, 3, 4) });
         await seedRun(repos, 'r-3', { startedAt: at(20), usage: tokens(10, 20, 30, 40) });
-        expect(await repos.runs.tokensSince(at(10))).toBe(110);
-        expect(await repos.runs.tokensSince(at(0))).toBe(1110);
+        expect(await repos.runs.tokensSince(at(10))).toBeCloseTo(70.4);
+        expect(await repos.runs.tokensSince(at(0))).toBeCloseTo(710.4);
         expect(await repos.runs.tokensSince(at(21))).toBe(0);
       });
 

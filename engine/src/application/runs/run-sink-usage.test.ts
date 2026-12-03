@@ -27,7 +27,7 @@ describe('usage of a run that ends without a result line', () => {
       costUsd: 0,
     });
     // The daily total reads the run rows, so it includes these tokens.
-    expect((await a.getOverview.execute()).usage.todayTokens).toBe(7 + 43 + 200 + 20);
+    expect((await a.getOverview.execute()).usage.todayTokens).toBe(7 + 43 + 200 * 0.1 + 20);
   });
 
   it('keeps the running total on a stopped or rate-limited run, and a result line wins', async () => {

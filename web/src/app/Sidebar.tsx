@@ -126,7 +126,7 @@ function UsageLink({ usage }: { usage: UsageDto }) {
   const state =
     level === 'paused' ? 'Paused' : level === 'warning' ? `Near limit (${percent}%)` : null;
   return (
-    <Link to="/usage" className={styles.usage}>
+    <Link to="/usage" className={styles.usage} title="Cache reads count at a tenth">
       <span className={styles.usageText}>
         <span className={styles.usageLabel}>
           {formatTokenCount(usage.todayTokens)} / {formatTokenCount(usage.budgetTokens)} tokens

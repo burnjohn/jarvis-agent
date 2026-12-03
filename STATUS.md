@@ -229,8 +229,8 @@ From a security review of the 2026-11-10/11 changes (three High, five Medium, th
   real worker composing a plan for a real repository; the integration tests (no test database
   password on the laptop).
 - **After the deploy, same day**: a worker's closing text is posted to the thread (it used to flash in
-  the live view and vanish); the daily budget is counted in tokens (`limits.dailyBudgetTokens`, all
-  token kinds together) because the CLI's dollar figure is a session total, not a run's — a run now
+  the live view and vanish); the daily budget is counted in tokens (`limits.dailyBudgetTokens`; cache
+  reads count at a tenth since 2026-12-03) because the CLI's dollar figure is a session total, not a run's — a run now
   records only what it added; three worker slots on the server (2 CPU / 3 GB: watch the memory).
 - **Autonomy with daily brakes**: PR comments are posted without a permission card by default
   (`ui.autoApproveComments`), bounded by `limits.maxPrCommentsPerDay` (100); pushes are bounded by
@@ -324,6 +324,9 @@ From a security review of the 2026-11-10/11 changes (three High, five Medium, th
     "day" and the budget stops work long before real spend justifies it. Decide how the budget weighs
     token kinds (e.g. cache reads at their price ratio, or a USD/plan-window budget instead) and make the
     sidebar "today N / 100M" figure use the same measure.
+    **Done 2026-12-03**: cache reads count at a tenth (`CACHE_READ_BUDGET_WEIGHT` in
+    `engine/src/domain/limits.ts`), in the budget check and in every "today" figure; `ui.maxStartAttempts`
+    defaults to 5.
 
 ## Known gaps
 

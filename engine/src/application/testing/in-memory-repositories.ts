@@ -7,6 +7,7 @@ import {
   type UsageGroupBy,
 } from '@jarvis/shared';
 import {
+  budgetTokens,
   isActive,
   isAnswered,
   isCard,
@@ -194,10 +195,7 @@ class InMemoryRunRepository implements RunRepository {
   tokensSince = async (since: string) =>
     [...this.db.tables.runs.values()]
       .filter((r) => r.startedAt >= since)
-      .reduce(
-        (sum, r) => sum + r.usage.input + r.usage.output + r.usage.cacheWrite + r.usage.cacheRead,
-        0,
-      );
+      .reduce((sum, r) => sum + budgetTokens(r.usage), 0);
   usageSince = async (since: string): Promise<UsageBreakdown> => {
     const byRole = Object.fromEntries(ROLES.map((role) => [role, 0])) as Record<Role, number>;
     const byTask = new Map<string, number>();

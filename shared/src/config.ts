@@ -72,8 +72,8 @@ export const JarvisConfigSchema = z.strictObject({
       maxTurnsPerRun: positiveInt(60),
       maxBudgetUsdPerRun: positiveNumber(3),
       /**
-       * Tokens all runs may use between two local midnights (input, output, cache writes and cache
-       * reads together); new runs wait once it is reached. Tokens, not dollars: on a subscription
+       * Tokens all runs may use between two local midnights (input, output and cache writes in full,
+       * cache reads at a tenth, their price ratio); new runs wait once it is reached. Tokens, not dollars: on a subscription
        * the CLI's dollar figure is notional and is reported per session, not per run.
        */
       dailyBudgetTokens: positiveInt(50_000_000),
@@ -135,7 +135,7 @@ export const JarvisConfigSchema = z.strictObject({
       /** How long one `prepare` command or one image pull may run. */
       prepareTimeoutSeconds: positiveInt(600),
       /** How many plans one run may try before it must report that the app does not come up. */
-      maxStartAttempts: positiveInt(3),
+      maxStartAttempts: positiveInt(5),
       /** How long one environment may live before the engine removes its containers. */
       leaseMinutes: positiveInt(15),
       /**

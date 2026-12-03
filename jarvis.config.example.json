@@ -53,7 +53,7 @@
     "defaultImage": "node:22-bookworm",
     "readyTimeoutSeconds": 90,
     "prepareTimeoutSeconds": 600,
-    "maxStartAttempts": 3,
+    "maxStartAttempts": 5,
     "leaseMinutes": 15,
     "maxScenarios": 8,
     "maxScreenshots": 12,
