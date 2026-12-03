@@ -92,6 +92,11 @@ export interface RunRepository {
   ): Promise<readonly RunEvent[]>;
   /** Events of the run with `seq` greater than `afterSeq` (all when omitted), in `seq` order. */
   events(runId: string, afterSeq?: number): Promise<readonly RunEvent[]>;
+  /**
+   * Per run, in `seq` order: the `tool_use` events of `RUN_STEP_TOOLS` and the `tool_result` events
+   * that answer them, with `content` emptied (it can be huge). Runs without any are absent.
+   */
+  stepEvents(runIds: readonly string[]): Promise<ReadonlyMap<string, readonly RunEvent[]>>;
   /** Store an event under the run's next `seq` (0, 1, 2, ...) and return it. */
   appendEvent(runId: string, body: RunEventBody, at: IsoTime): Promise<RunEvent>;
 }

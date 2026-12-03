@@ -143,6 +143,44 @@ describe('GetTask', () => {
     ]);
   });
 
+  it('lists the subagents and skills each run used', async () => {
+    const app = buildTestApp({ realRuns: true });
+    const { taskId } = await taskInPrOpen(app);
+    await app.uow.run(async (tx) => {
+      // r-1 has ended, r-2 is still going: neither call below ever returned.
+      for (const runId of ['r-1', 'r-2']) {
+        await tx.runs.appendEvent(
+          runId,
+          {
+            kind: 'tool_use',
+            payload: {
+              toolUseId: `a-${runId}`,
+              name: 'Agent',
+              input: { subagent_type: 'reviewer', description: 'Review the diff' },
+            },
+          },
+          app.clock.now(),
+        );
+      }
+      await tx.runs.appendEvent(
+        'r-2',
+        {
+          kind: 'tool_use',
+          parentToolUseId: 'a-r-2',
+          payload: { toolUseId: 's-1', name: 'Skill', input: { skill: 'zod' } },
+        },
+        app.clock.now(),
+      );
+    });
+
+    const { runs } = TaskDetailDtoSchema.parse(await app.getTask.execute(taskId));
+
+    expect(runs.map((run) => run.steps)).toMatchObject([
+      [{ name: 'reviewer', status: 'interrupted', children: [] }],
+      [{ name: 'reviewer', status: 'running', children: [{ name: 'zod', kind: 'skill' }] }],
+    ]);
+  });
+
   it('writes a readable sentence and the actor for every journal entry', async () => {
     const app = buildTestApp({ realRuns: true });
     const { taskId } = await taskInPrOpen(app);

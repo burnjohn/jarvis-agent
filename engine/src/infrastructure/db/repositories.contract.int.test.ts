@@ -783,6 +783,49 @@ function contract(name: string, make: () => Repositories): void {
         expect(await seqs(['error'], 1)).toEqual([]);
         expect(await seqs([], 1)).toEqual([]);
       });
+
+      it('returns only the step calls and their results, without the result content', async () => {
+        const repos = make();
+        await seedThread(repos);
+        await seedRun(repos, 'r-1');
+        await seedRun(repos, 'r-2');
+        await seedRun(repos, 'r-3');
+        const use = (toolUseId: string, name: string, parentToolUseId?: string): RunEventBody => ({
+          kind: 'tool_use',
+          payload: { toolUseId, name, input: { skill: 'zod' } },
+          ...(parentToolUseId === undefined ? {} : { parentToolUseId }),
+        });
+        const answer = (toolUseId: string, isError = false): RunEventBody => ({
+          kind: 'tool_result',
+          payload: { toolUseId, content: 'long output', isError },
+        });
+        await repos.runs.appendEvent('r-1', use('a1', 'Agent'), at(1));
+        await repos.runs.appendEvent('r-1', use('b1', 'Bash'), at(2));
+        await repos.runs.appendEvent('r-1', use('s1', 'Skill', 'a1'), at(3));
+        await repos.runs.appendEvent('r-1', answer('b1'), at(4));
+        await repos.runs.appendEvent('r-1', answer('s1'), at(5));
+        await repos.runs.appendEvent('r-1', text('a'), at(6));
+        await repos.runs.appendEvent('r-1', answer('a1', true), at(7));
+        // The same tool use id in another run is not a step call there.
+        await repos.runs.appendEvent('r-2', use('a1', 'Bash'), at(8));
+        await repos.runs.appendEvent('r-2', answer('a1'), at(9));
+        await repos.runs.appendEvent('r-3', use('t1', 'Task'), at(10));
+
+        const found = await repos.runs.stepEvents(['r-1', 'r-2', 'r-3']);
+
+        expect([...found.keys()].sort()).toEqual(['r-1', 'r-3']);
+        expect(found.get('r-1')?.map((e) => e.seq)).toEqual([0, 2, 4, 6]);
+        expect(found.get('r-1')?.[1]).toMatchObject({ parentToolUseId: 'a1', at: at(3) });
+        expect(found.get('r-1')?.[3]).toEqual({
+          kind: 'tool_result',
+          payload: { toolUseId: 'a1', content: '', isError: true },
+          seq: 6,
+          runId: 'r-1',
+          at: at(7),
+        });
+        expect(found.get('r-3')?.map((e) => e.seq)).toEqual([0]);
+        expect((await repos.runs.stepEvents([])).size).toBe(0);
+      });
     });
 
     describe('permissions', () => {

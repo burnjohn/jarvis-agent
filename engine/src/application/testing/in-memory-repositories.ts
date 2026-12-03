@@ -1,4 +1,11 @@
-import { ROLES, type Role, type RunEvent, type TaskStage, type UsageGroupBy } from '@jarvis/shared';
+import {
+  ROLES,
+  RUN_STEP_TOOLS,
+  type Role,
+  type RunEvent,
+  type TaskStage,
+  type UsageGroupBy,
+} from '@jarvis/shared';
 import {
   isActive,
   isAnswered,
@@ -313,6 +320,23 @@ class InMemoryRunRepository implements RunRepository {
       .slice(0, limit);
   events = async (runId: string, afterSeq = -1) =>
     (this.db.tables.runEvents.get(runId) ?? []).filter((e) => e.seq > afterSeq);
+  stepEvents = async (runIds: readonly string[]) => {
+    const tools: readonly string[] = RUN_STEP_TOOLS;
+    const found = new Map<string, readonly RunEvent[]>();
+    for (const runId of runIds) {
+      const calls = new Set<string>();
+      const events = (this.db.tables.runEvents.get(runId) ?? []).flatMap((e): RunEvent[] => {
+        if (e.kind === 'tool_use' && tools.includes(e.payload.name)) {
+          calls.add(e.payload.toolUseId);
+          return [e];
+        }
+        if (e.kind !== 'tool_result' || !calls.has(e.payload.toolUseId)) return [];
+        return [{ ...e, payload: { ...e.payload, content: '' } }];
+      });
+      if (events.length > 0) found.set(runId, events);
+    }
+    return found;
+  };
   appendEvent = async (runId: string, body: RunEventBody, at: string): Promise<RunEvent> => {
     const events = this.db.tables.runEvents.get(runId) ?? [];
     const stored: RunEvent = { ...body, seq: events.length, runId, at };

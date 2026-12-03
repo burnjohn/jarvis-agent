@@ -1,5 +1,6 @@
 import {
   ROLES,
+  RUN_STEP_TOOLS,
   type Role,
   type RunEvent,
   type RunStatus,
@@ -7,7 +8,7 @@ import {
   type TaskStage,
   type UsageGroupBy,
 } from '@jarvis/shared';
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import type { RunEventBody } from '../../application/ports/agent-runner.js';
 import type {
   RunRepository,
@@ -375,6 +376,52 @@ export class PgRunRepository implements RunRepository {
       .orderBy(desc(runEvents.seq))
       .limit(limit);
     return rows.map(eventToDomain);
+  }
+
+  async stepEvents(runIds: readonly string[]): Promise<ReadonlyMap<string, readonly RunEvent[]>> {
+    const found = new Map<string, RunEvent[]>();
+    if (runIds.length === 0) return found;
+    const toolUseId = sql<string>`${runEvents.payload}->>'toolUseId'`;
+    const isStepCall = and(
+      inArray(runEvents.runId, [...runIds]),
+      eq(runEvents.kind, 'tool_use'),
+      inArray(sql<string>`${runEvents.payload}->>'name'`, [...RUN_STEP_TOOLS]),
+    );
+    const calls = this.db
+      .select({ runId: runEvents.runId, toolUseId })
+      .from(runEvents)
+      .where(isStepCall);
+    const rows = await this.db
+      .select({
+        id: runEvents.id,
+        runId: runEvents.runId,
+        seq: runEvents.seq,
+        kind: runEvents.kind,
+        // A result's content never leaves the database: it can be tens of kilobytes per row.
+        payload: sql<Record<string, unknown>>`case when ${runEvents.kind} = 'tool_result'
+          then jsonb_set(${runEvents.payload}, '{content}', '""'::jsonb)
+          else ${runEvents.payload} end`,
+        parentToolUseId: runEvents.parentToolUseId,
+        at: runEvents.at,
+      })
+      .from(runEvents)
+      .where(
+        or(
+          isStepCall,
+          and(
+            inArray(runEvents.runId, [...runIds]),
+            eq(runEvents.kind, 'tool_result'),
+            sql`(${runEvents.runId}, ${toolUseId}) in ${calls}`,
+          ),
+        ),
+      )
+      .orderBy(asc(runEvents.runId), asc(runEvents.seq));
+    for (const row of rows) {
+      const events = found.get(row.runId);
+      if (events === undefined) found.set(row.runId, [eventToDomain(row)]);
+      else events.push(eventToDomain(row));
+    }
+    return found;
   }
 
   /**
