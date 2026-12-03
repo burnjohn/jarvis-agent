@@ -1,4 +1,5 @@
 import { JarvisConfigSchema } from '@jarvis/shared';
+import type { TaskStage } from '@jarvis/shared';
 import { describe, expect, it } from 'vitest';
 import { NonRetryableStartError } from '../errors.js';
 import {
@@ -9,7 +10,10 @@ import {
 } from '../testing/index.js';
 
 function configWith(limits: Record<string, number>) {
-  return JarvisConfigSchema.parse({ repo: { path: '/jarvis/repo' }, limits });
+  return JarvisConfigSchema.parse({
+    repo: { path: '/jarvis/repo' },
+    limits: { autoContinueRuns: 0, ...limits },
+  });
 }
 
 const app = (): TestApp => buildTestApp({ realRuns: true });
@@ -475,5 +479,156 @@ describe('RunScheduler start failures', () => {
     expect(
       systemTexts(a, thread.id).filter((t) => t === 'Could not start the run: disk is busy'),
     ).toHaveLength(1);
+  });
+});
+
+describe('RunScheduler auto-continue', () => {
+  const MAX_TURNS = {
+    type: 'result',
+    subtype: 'error_max_turns',
+    costUsd: 0.1,
+    turns: 60,
+    usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 },
+  } as const;
+
+  async function setup(stage: TaskStage = 'Implementing', cap = 3) {
+    const a = app();
+    a.config.set(configWith({ autoContinueRuns: cap }));
+    const { thread, taskId } = await createTaskInNewThread(a);
+    setStage(a, taskId, stage);
+    return { a, thread, taskId };
+  }
+  function setStage(a: TestApp, taskId: string, stage: TaskStage): void {
+    a.db.tables.tasks.set(taskId, { ...a.task(taskId), stage });
+  }
+  const continuing = (a: TestApp, threadId: string) =>
+    systemTexts(a, threadId).filter((t) => t.startsWith('Continuing'));
+  const journalOf = (a: TestApp, taskId: string) =>
+    a.db.tables.journal.filter((e) => e.taskId === taskId && e.type === 'auto_continued');
+
+  it('starts the next run after a completed run in Implementing and says so', async () => {
+    const { a, thread, taskId } = await setup();
+
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(a.runner.live.map((p) => p.spec.taskId)).toEqual([taskId]);
+    expect(a.runner.processes).toHaveLength(2);
+    expect(continuing(a, thread.id)).toEqual([
+      `Continuing ${taskId} in a new run: the worker ended its run at stage Implementing without waiting on anyone (auto-continue 1/3).`,
+    ]);
+    expect(journalOf(a, taskId)).toHaveLength(1);
+  });
+
+  it('continues after a run that hit its turn limit', async () => {
+    const { a, taskId } = await setup('Reviewing');
+
+    await a.runner.forTask(taskId)?.exit(MAX_TURNS);
+
+    expect(a.runner.processes).toHaveLength(2);
+    expect(a.runner.live).toHaveLength(1);
+  });
+
+  it.each([
+    ['failed', { type: 'exit', code: 1 } as const],
+    ['stopped', { type: 'stopped' } as const],
+    ['subscription rate-limited', { type: 'rate_limited', message: 'usage limit reached' } as const],
+  ])('does not continue after a %s run', async (_name, outcome) => {
+    const { a, taskId } = await setup();
+
+    await a.runner.forTask(taskId)?.exit(outcome);
+
+    expect(a.runner.processes).toHaveLength(1);
+    expect(a.runner.live).toEqual([]);
+  });
+
+  it.each<TaskStage>(['Blocked', 'PR Open', 'Spec Review'])(
+    'does not continue in %s',
+    async (stage) => {
+      const { a, taskId } = await setup();
+      setStage(a, taskId, stage);
+
+      await a.runner.forTask(taskId)?.succeed();
+
+      expect(a.runner.processes).toHaveLength(1);
+    },
+  );
+
+  it('does not continue while a permission of the task is pending', async () => {
+    const { a, thread, taskId } = await setup();
+    const now = a.clock.now();
+    a.db.tables.permissions.set('perm-1', {
+      id: 'perm-1',
+      runId: 'r',
+      threadId: thread.id,
+      taskId,
+      tool: 'Bash',
+      description: 'x',
+      input: {},
+      status: 'pending',
+      requestedAt: now,
+      expiresAt: now,
+      decidedAt: null,
+    });
+
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(a.runner.processes).toHaveLength(1);
+  });
+
+  it('does not continue when the limit is 0', async () => {
+    const { a, taskId } = await setup('Implementing', 0);
+
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(a.runner.processes).toHaveLength(1);
+  });
+
+  it('stops at the cap and tells the owner to write to the thread', async () => {
+    const { a, thread, taskId } = await setup('Implementing', 2);
+
+    await a.runner.forTask(taskId)?.succeed();
+    await a.runner.forTask(taskId)?.succeed();
+    expect(a.runner.processes).toHaveLength(3);
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(a.runner.processes).toHaveLength(3);
+    expect(a.runner.live).toEqual([]);
+    expect(systemTexts(a, thread.id).at(-1)).toBe(
+      `${taskId} stopped at stage Implementing and auto-continue is used up (2/2): write to the thread to continue.`,
+    );
+  });
+
+  it('counts again from zero when the stage changed', async () => {
+    const { a, taskId } = await setup('Implementing', 1);
+
+    await a.runner.forTask(taskId)?.succeed();
+    setStage(a, taskId, 'Reviewing');
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(a.runner.processes).toHaveLength(3);
+    expect(journalOf(a, taskId)).toHaveLength(2);
+  });
+
+  it('counts again from zero when the owner retries or answers (requestWorkerRun)', async () => {
+    const { a, taskId } = await setup('Implementing', 1);
+
+    await a.runner.forTask(taskId)?.succeed();
+    await a.runner.forTask(taskId)?.succeed();
+    expect(a.runner.live).toEqual([]);
+    await a.scheduler.requestWorkerRun(taskId, 'retry');
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(journalOf(a, taskId)).toHaveLength(2);
+  });
+
+  it('counts again from zero after an owner message', async () => {
+    const { a, thread, taskId } = await setup('Implementing', 1);
+
+    await a.runner.forTask(taskId)?.succeed();
+    await a.postOwnerMessage.execute({ threadId: thread.id, text: 'carry on' });
+    await a.runner.forTask(taskId)?.succeed();
+    await a.runner.forTask(taskId)?.succeed();
+
+    expect(journalOf(a, taskId)).toHaveLength(2);
   });
 });

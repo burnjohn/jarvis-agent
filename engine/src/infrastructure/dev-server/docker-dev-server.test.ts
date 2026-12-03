@@ -5,7 +5,7 @@ import {
 } from '@jarvis/shared';
 import { describe, expect, it } from 'vitest';
 import type { Logger } from '../../application/index.js';
-import { DockerDevServer, type DockerResult } from './docker-dev-server.js';
+import { DockerDevServer, splitCommandArgs, type DockerResult } from './docker-dev-server.js';
 
 const logger: Logger = { debug() {}, info() {}, warn() {}, error() {} } as unknown as Logger;
 const OK: DockerResult = { code: 0, output: '', timedOut: false };
@@ -276,5 +276,27 @@ describe('DockerDevServer (ADR-0026)', () => {
 
     expect(lines()).toContain('rm --force --volumes c1 c2');
     expect(lines()).toContain('network rm n1');
+  });
+});
+
+describe('splitCommandArgs', () => {
+  it('splits the mysql arguments of an image service into separate words', () => {
+    expect(
+      splitCommandArgs('--default-authentication-plugin=mysql_native_password --skip-log-bin'),
+    ).toEqual(['--default-authentication-plugin=mysql_native_password', '--skip-log-bin']);
+  });
+
+  it('keeps quoted words together and drops the quotes', () => {
+    expect(splitCommandArgs(`--name "two words" --flag='a  b' plain\\ space`)).toEqual([
+      '--name',
+      'two words',
+      '--flag=a  b',
+      'plain space',
+    ]);
+  });
+
+  it('keeps an empty quoted argument and ignores extra whitespace', () => {
+    expect(splitCommandArgs('  a   ""  b ')).toEqual(['a', '', 'b']);
+    expect(splitCommandArgs('')).toEqual([]);
   });
 });

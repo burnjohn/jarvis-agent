@@ -428,9 +428,12 @@ export class StaticConfigProvider implements ConfigProvider {
   }
 }
 
-/** The schema defaults for everything but the required repo path. */
+/**
+ * The schema defaults for everything but the required repo path and `autoContinueRuns`, which is
+ * off so that a test that ends a run sees only what it drives; the auto-continue tests turn it on.
+ */
 export function defaultTestConfig(): JarvisConfig {
-  return JarvisConfigSchema.parse({ repo: { path: '/jarvis/repo' } });
+  return JarvisConfigSchema.parse({ repo: { path: '/jarvis/repo' }, limits: { autoContinueRuns: 0 } });
 }
 
 /** USER.md in memory; tests change `text` between runs. */

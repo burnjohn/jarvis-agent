@@ -64,6 +64,11 @@ export const JarvisConfigSchema = z.strictObject({
       ciFixRounds: positiveInt(2),
       reviewRounds: positiveInt(3),
       taskTimeoutMinutes: positiveInt(60),
+      /**
+       * Runs the engine starts by itself, in a row, when a worker ends its run (turn or budget cap)
+       * at a working stage without waiting on anyone. 0 turns it off.
+       */
+      autoContinueRuns: z.number().int().min(0).default(3),
       maxTurnsPerRun: positiveInt(60),
       maxBudgetUsdPerRun: positiveNumber(3),
       /**

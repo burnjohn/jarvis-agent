@@ -107,6 +107,44 @@ interface Running {
   timer: NodeJS.Timeout | undefined;
 }
 
+/**
+ * The arguments of an image service's `command`, split like a shell would split words (single and
+ * double quotes group, a backslash escapes in double quotes and outside quotes) but without running
+ * a shell: the image's ENTRYPOINT still starts and receives them, as with compose.
+ */
+export function splitCommandArgs(command: string): string[] {
+  const args: string[] = [];
+  let current = '';
+  let started = false;
+  let quote: '"' | "'" | null = null;
+  for (let i = 0; i < command.length; i++) {
+    const char = command[i] as string;
+    if (quote === "'") {
+      if (char === "'") quote = null;
+      else current += char;
+    } else if (quote === '"') {
+      if (char === '"') quote = null;
+      else if (char === '\\' && i + 1 < command.length && '"\\$`'.includes(command[i + 1] as string)) {
+        current += command[++i];
+      } else current += char;
+    } else if (char === "'" || char === '"') {
+      quote = char;
+      started = true;
+    } else if (char === '\\' && i + 1 < command.length) {
+      current += command[++i];
+      started = true;
+    } else if (/\s/.test(char)) {
+      if (started || current !== '') args.push(current);
+      current = '';
+      started = false;
+    } else {
+      current += char;
+    }
+  }
+  if (started || current !== '') args.push(current);
+  return args;
+}
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const tail = (text: string): string => {
@@ -416,7 +454,7 @@ export class DockerDevServer implements DevServerManager {
             '--network-alias',
             service.name,
             service.image,
-            ...(service.command === undefined ? [] : ['sh', '-c', service.command]),
+            ...(service.command === undefined ? [] : splitCommandArgs(service.command)),
           ],
           QUICK_MS * 2,
         );
