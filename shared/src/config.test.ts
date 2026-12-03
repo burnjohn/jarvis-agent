@@ -28,7 +28,7 @@ describe('JarvisConfigSchema', () => {
       ciFixRounds: 2,
       reviewRounds: 3,
       taskTimeoutMinutes: 60,
-      autoContinueRuns: 3,
+      autoContinueRuns: 5,
       maxTurnsPerRun: 60,
       maxBudgetUsdPerRun: 3,
       dailyBudgetTokens: 50_000_000,

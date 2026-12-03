@@ -314,9 +314,11 @@ From a security review of the 2026-11-10/11 changes (three High, five Medium, th
     Wanted: a supported way to end a run and continue in a fresh one on the same session (a tool such as
     `continue_in_new_run`, or the engine starting the next run when a worker run of an unfinished
     `Implementing` task ends cleanly), bounded by the task timeout and the daily budget; until then
-    `waitingFor` must not read `—`. **Done in #13 and #14** (`limits.autoContinueRuns`); the remaining
-    stops (a subscription rate limit, a crashed run, an idle task showing `waitingFor: —`) follow in
-    `fix/worker-never-stalls`.
+    `waitingFor` must not read `—`. **Done in #13 and #14** (`limits.autoContinueRuns`); on 2026-12-03 the
+    remaining stops closed too: a run cut by the subscription rate limit continues by itself after the
+    window resets (up to 3 in a row), a run that crashed after its first minute is retried within
+    `autoContinueRuns` (default now 5), and a working stage with no run live or queued reads
+    `waitingFor: owner`. Still bounded by `taskTimeoutMinutes` (active worker time; T-19 needed 113 min).
 14. **The daily token budget counts cache reads at full weight** _(owner request, 2026-12-02)_.
     `RunRepository.tokensSince` sums `input + output + cacheWrite + cacheRead`, and `canStartRun` compares
     that with `limits.dailyBudgetTokens`. Cache reads dominate a long task (T-19's first implementing run:

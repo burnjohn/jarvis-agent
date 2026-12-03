@@ -537,17 +537,92 @@ describe('RunScheduler auto-continue', () => {
     expect(a.runner.live).toHaveLength(1);
   });
 
-  it.each([
-    ['failed', { type: 'exit', code: 1 } as const],
-    ['stopped', { type: 'stopped' } as const],
-    ['subscription rate-limited', { type: 'rate_limited', message: 'usage limit reached' } as const],
-  ])('does not continue after a %s run', async (_name, outcome) => {
+  it('does not continue after a stopped run', async () => {
     const { a, taskId } = await setup();
 
-    await a.runner.forTask(taskId)?.exit(outcome);
+    await a.runner.forTask(taskId)?.exit({ type: 'stopped' });
 
     expect(a.runner.processes).toHaveLength(1);
     expect(a.runner.live).toEqual([]);
+  });
+
+  it('retries a run that crashed after it got going', async () => {
+    const { a, taskId } = await setup();
+
+    a.clock.advanceMinutes(5);
+    await a.runner.forTask(taskId)?.exit({ type: 'exit', code: 137 });
+
+    expect(a.runner.processes).toHaveLength(2);
+    expect(a.runner.live).toHaveLength(1);
+  });
+
+  it('does not retry a run that crashed at once: it would crash again', async () => {
+    const { a, taskId } = await setup();
+
+    await a.runner.forTask(taskId)?.exit({ type: 'exit', code: 1 });
+
+    expect(a.runner.processes).toHaveLength(1);
+    expect(a.runner.live).toEqual([]);
+  });
+
+  describe('after a subscription rate limit', () => {
+    const RATE_LIMITED = { type: 'rate_limited', message: 'usage limit reached' } as const;
+
+    it('waits for the window to reset, says when, then continues by itself', async () => {
+      const { a, thread, taskId } = await setup();
+      const resetsAt = new Date(Date.parse(a.clock.now()) + 60 * 60_000).toISOString();
+      a.db.tables.subscriptionLimits = {
+        fiveHour: { utilization: 1, resetsAt, status: 'rejected' },
+        sevenDay: null,
+        observedAt: a.clock.now(),
+      };
+
+      await a.runner.forTask(taskId)?.exit(RATE_LIMITED);
+
+      expect(a.runner.live).toEqual([]);
+      expect(await a.scheduler.isQueued(taskId)).toBe(true);
+      expect(systemTexts(a, thread.id).some((t) => t.includes('continues by itself after the limit resets'))).toBe(
+        true,
+      );
+
+      a.clock.advanceMinutes(30);
+      await a.scheduler.resumeQueued();
+      expect(a.runner.live).toEqual([]);
+
+      a.clock.advanceMinutes(33);
+      await a.scheduler.resumeQueued();
+      expect(a.runner.live.map((p) => p.spec.taskId)).toEqual([taskId]);
+      expect(await a.scheduler.isQueued(taskId)).toBe(false);
+    });
+
+    it('stops for the owner after three rate-limited runs in a row', async () => {
+      const { a, thread, taskId } = await setup();
+
+      for (let i = 0; i < 3; i++) {
+        await a.runner.forTask(taskId)?.exit(RATE_LIMITED);
+        a.clock.advanceMinutes(40);
+        await a.scheduler.resumeQueued();
+      }
+      await a.runner.forTask(taskId)?.exit(RATE_LIMITED);
+      a.clock.advanceMinutes(40);
+      await a.scheduler.resumeQueued();
+
+      expect(a.runner.processes).toHaveLength(4);
+      expect(a.runner.live).toEqual([]);
+      expect(systemTexts(a, thread.id).at(-1)).toContain('hit the subscription limit 3 times in a row');
+    });
+
+    it('an owner message cancels the wait and starts the run now', async () => {
+      const { a, taskId } = await setup();
+
+      await a.runner.forTask(taskId)?.exit(RATE_LIMITED);
+      await a.scheduler.requestWorkerRun(taskId, 'resume');
+
+      expect(a.runner.live).toHaveLength(1);
+      a.clock.advanceMinutes(40);
+      await a.scheduler.resumeQueued();
+      expect(a.runner.processes).toHaveLength(2);
+    });
   });
 
   it.each<TaskStage>(['Blocked', 'PR Open', 'Spec Review'])(

@@ -1,4 +1,4 @@
-import { canStartRun, canTransition, type Task } from '../../domain/index.js';
+import { canStartRun, canTransition, elapsedMs, type Task } from '../../domain/index.js';
 import { NonRetryableStartError } from '../errors.js';
 import type { BodyOf } from '../conversation/message-bodies.js';
 import type { ThreadMessages } from '../conversation/thread-messages.js';
@@ -40,14 +40,22 @@ const WAITING_OR_WORKING: readonly Task['stage'][] = [
 ];
 
 /**
- * Only an ending the worker chose (a result) or a cap it ran into (turns, budget) is continued. A
- * subscription rate limit is not: an immediate retry would be limited again, and the owner resumes
- * once the window resets.
+ * An ending the worker chose (a result), a cap it ran into (turns, budget) or a crash (the process
+ * died, or the CLI ended with an error) is continued at once. A subscription rate limit is
+ * continued too, but only once the window resets (`deferUntilReset`).
  */
 function continuable(status: string, stopReason: string | null): boolean {
   if (status === 'completed') return true;
+  if (status === 'failed') return stopReason === 'killed' || stopReason === 'error';
   return status === 'limit_reached' && (stopReason === 'max_turns' || stopReason === 'budget');
 }
+
+/** Rate-limited runs resumed in a row before the owner decides: the reset time may be wrong. */
+const RATE_LIMIT_RESUMES = 3;
+/** When the CLI gave no reset time for the exhausted window. */
+const RATE_LIMIT_FALLBACK_MS = 30 * 60_000;
+/** After the reset, so the first request lands in the new window. */
+const RATE_LIMIT_MARGIN_MS = 2 * 60_000;
 
 type FillResult = 'idle' | 'budget_reached' | 'login_expired';
 
@@ -77,6 +85,13 @@ export class RunScheduler implements RunCoordinator {
    * owner writes to the task (`deliverToWorker`).
    */
   private readonly autoContinued = new Map<string, { stage: Task['stage']; count: number }>();
+  /**
+   * Task id -> when its rate-limited worker continues. In memory: a restart forgets it, and `ResumeAfterRestart` picks the task up instead.
+   * Dropped by any owner input, a stop, or a run that is not rate limited.
+   */
+  private readonly deferred = new Map<string, string>();
+  /** Task id -> rate-limited worker runs in a row, so a limit that keeps coming back stops for the owner. */
+  private readonly rateLimitStreak = new Map<string, number>();
   private readonly startRun: StartRun;
   private readonly notifiers: Notifiers;
   private tail: Promise<unknown> = Promise.resolve();
@@ -101,6 +116,7 @@ export class RunScheduler implements RunCoordinator {
     return this.exclusive(() => {
       // An owner answer, a decision or a retry is fresh input: auto-continue starts over.
       this.autoContinued.delete(taskId);
+      this.forgetRateLimit(taskId);
       return this.enqueueWorker(taskId, reason);
     });
   }
@@ -149,6 +165,7 @@ export class RunScheduler implements RunCoordinator {
   /** Start whatever fits now. Called after a run exits and by the timer that watches the budget. */
   resumeQueued(): Promise<void> {
     return this.exclusive(async () => {
+      await this.releaseDeferred();
       await this.fill();
     });
   }
@@ -170,6 +187,7 @@ export class RunScheduler implements RunCoordinator {
   deliverToWorker(taskId: string): Promise<void> {
     return this.exclusive(async () => {
       this.autoContinued.delete(taskId);
+      this.forgetRateLimit(taskId);
       const live = this.deps.liveRuns.workerOf(taskId);
       if (live?.handle == null) {
         const waiting = await this.deps.uow.run((tx) => tx.messages.queuedWorkerInput(taskId));
@@ -203,13 +221,15 @@ export class RunScheduler implements RunCoordinator {
     await this.exclusive(async () => {
       const at = this.positionOf(taskId);
       if (at >= 0) this.workerQueue.splice(at, 1);
+      this.forgetRateLimit(taskId);
     });
     // Outside the exclusive section: stopping ends in the run's exit handling, which uses it.
     await this.deps.liveRuns.workerOf(taskId)?.handle?.stop();
   }
 
+  /** Queued, or waiting for the subscription window to reset before it continues. */
   async isQueued(taskId: string): Promise<boolean> {
-    return this.positionOf(taskId) >= 0;
+    return this.positionOf(taskId) >= 0 || this.deferred.has(taskId);
   }
 
   async queueSnapshot(): Promise<readonly QueuedWorkerRun[]> {
@@ -249,7 +269,7 @@ export class RunScheduler implements RunCoordinator {
   /**
    * A worker that ended its run at a working stage, waiting on nobody, leaves the task with no
    * live run and nothing to start the next one (the CLI caps a run by turns or budget). So the
-   * next run is queued here, up to `limits.autoContinueRuns` in a row. A stop, a failure, a held
+   * next run is queued here, up to `limits.autoContinueRuns` in a row. A stop, a held
    * task, a waiting stage, an unread owner message or an open permission all mean someone else
    * decides. Goes through the normal queue, so the slot, daily budget and task timeout apply.
    */
@@ -258,14 +278,23 @@ export class RunScheduler implements RunCoordinator {
     if (cap <= 0) return;
     // Someone else already started or queued the next run (an owner message during the dev-server stop).
     if (this.positionOf(taskId) >= 0 || this.deps.liveRuns.workerOf(taskId)) return;
+    let rateLimited = false;
     const task = await this.deps.uow.run(async (tx) => {
       const run = await tx.runs.get(runId);
       const found = await tx.tasks.get(taskId);
       if (run === null || found === null || found.held) return null;
-      if (!continuable(run.status, run.stopReason)) return null;
+      rateLimited = run.stopReason === 'rate_limited';
+      if (!rateLimited) this.forgetRateLimit(taskId);
+      if (!rateLimited && !continuable(run.status, run.stopReason)) return null;
       // A run of one turn did no work: the worker has nothing left to do at this stage (a task
-      // parked in a working stage, resumed after a restart). Another run would do the same.
-      if (run.turns <= 1) return null;
+      // parked in a working stage, resumed after a restart). Another run would do the same. A
+      // rate-limited run is cut by the subscription, not by the worker, so its turns say nothing.
+      if (!rateLimited && run.status !== 'failed' && run.turns <= 1) return null;
+      // A crash records no turns; one within a minute of the start (a bad flag, a broken binary)
+      // would crash again, so only a run that got going is retried.
+      if (run.status === 'failed' && elapsedMs(run.startedAt, run.finishedAt ?? run.startedAt) < 60_000) {
+        return null;
+      }
       if (!AUTO_CONTINUE_STAGES.includes(found.stage)) {
         if (!WAITING_OR_WORKING.includes(found.stage)) this.autoContinued.delete(taskId);
         return null;
@@ -275,6 +304,10 @@ export class RunScheduler implements RunCoordinator {
       return found;
     });
     if (task === null) return;
+    if (rateLimited) {
+      await this.deferUntilReset(runId, task);
+      return;
+    }
     const before = this.autoContinued.get(taskId);
     const used = before?.stage === task.stage ? before.count : 0;
     if (used >= cap) {
@@ -307,6 +340,73 @@ export class RunScheduler implements RunCoordinator {
         },
       });
     });
+  }
+
+  /**
+   * A worker cut by the subscription's rate limit continues by itself shortly after the exhausted
+   * window resets (the next `resumeQueued` tick after that moment), up to `RATE_LIMIT_RESUMES` in a
+   * row. Owner input, a stop or a run that is not rate limited cancels the wait.
+   */
+  private async deferUntilReset(runId: string, task: Task): Promise<void> {
+    const count = (this.rateLimitStreak.get(task.id) ?? 0) + 1;
+    if (count > RATE_LIMIT_RESUMES) {
+      this.forgetRateLimit(task.id);
+      await this.postSystem(
+        task.threadId,
+        task.id,
+        `${task.id} hit the subscription limit ${count - 1} times in a row: write to the thread to continue.`,
+      );
+      return;
+    }
+    const now = this.deps.clock.now();
+    const limits = await this.deps.uow.run((tx) => tx.subscriptionLimits.get());
+    const resets = [limits?.fiveHour, limits?.sevenDay]
+      .filter((w) => w != null && w.resetsAt > now && (w.utilization >= 1 || w.status === 'rejected'))
+      .map((w) => Date.parse(w!.resetsAt));
+    const base = resets.length > 0 ? Math.max(...resets) : Date.parse(now) + RATE_LIMIT_FALLBACK_MS;
+    const at = new Date(base + RATE_LIMIT_MARGIN_MS).toISOString();
+    this.deferred.set(task.id, at);
+    this.rateLimitStreak.set(task.id, count);
+    const time = new Date(at).toISOString().slice(11, 16);
+    await transact(this.tx(), async (tx, outbox) => {
+      await this.deps.writer.note(tx, task.id, 'auto_continued', 'system', {
+        stage: task.stage,
+        runId,
+        rateLimited: true,
+        at,
+        count,
+      });
+      await this.deps.messages.post(tx, outbox, {
+        threadId: task.threadId,
+        taskId: task.id,
+        kind: 'system',
+        body: {
+          text: `${task.id} hit the subscription limit at stage ${task.stage}; it continues by itself after the limit resets, at ${time} UTC (${count}/${RATE_LIMIT_RESUMES}). Writing to the thread starts it sooner.`,
+        },
+      });
+    });
+  }
+
+  private forgetRateLimit(taskId: string): void {
+    this.deferred.delete(taskId);
+    this.rateLimitStreak.delete(taskId);
+  }
+
+  /** Queue every rate-limited task whose window has reset. Runs under the lock. */
+  private async releaseDeferred(): Promise<void> {
+    const now = this.deps.clock.now();
+    for (const [taskId, at] of [...this.deferred]) {
+      if (at > now) continue;
+      // The streak stays, so a limit that comes back at once is not resumed forever.
+      this.deferred.delete(taskId);
+      const task = await this.deps.uow.run((tx) => tx.tasks.get(taskId));
+      if (task === null || task.held || !AUTO_CONTINUE_STAGES.includes(task.stage)) {
+        this.forgetRateLimit(taskId);
+        continue;
+      }
+      if (this.deps.liveRuns.workerOf(taskId)) continue;
+      await this.enqueueWorker(taskId, 'resume', true);
+    }
   }
 
   private async fill(): Promise<FillResult> {
