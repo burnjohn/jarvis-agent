@@ -155,7 +155,12 @@ You write the plan yourself, from `spec.md` (load `sdd-flow` for the contract):
      the code, each with **owned paths** that no other lane touches. Lanes run in order.
 2. Write `tasks.md`: one `### L<n>` section per lane; each task names the criterion it serves, its test and its
    **narrow** check command (one test file or filter, not the whole suite). Every acceptance criterion maps to a
-   task and a test (`plan.md` → AC coverage). Carry the repository's traps into each lane's **Gotchas**.
+   task and a test (`plan.md` → AC coverage), except a **visible** criterion (what a person sees in the
+   running app): it maps to a scenario of the UI check (WRK-10) instead. **Never plan end-to-end tests**: no
+   e2e lane, task or test file (Playwright, Cypress or similar suites in the repository), even when the
+   repository's own plan or docs ask for one. The UI check is the one step that walks the running app; say in
+   the approval `summary` that you replaced the repository's e2e work with it. Carry the repository's traps
+   into each lane's **Gotchas**.
 3. Self-check before the owner sees it: every AC covered, no two lanes own the same file, contracts in L0,
    the plan's Verification lists the check commands from `context.md` that ran on the base. There is no plan-verifier: the owner reviews the plan and
    the gate checks the result against the criteria.

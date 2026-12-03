@@ -51,7 +51,9 @@ No implementation detail (the "how") belongs here.
   **Gotchas** (from `AGENTS.md` or memory) and **Tasks**. `L0` holds the contracts and runs first. A lane is
   one part of the code one implementer runs; two lanes never own the same file.
 - **Contracts**: every shape that crosses a boundary (schema, API, shared type) as a file written in L0.
-- **AC coverage**: every acceptance criterion maps to a task and a test.
+- **AC coverage**: every acceptance criterion maps to a task and a test; a visible criterion (what a person
+  sees in the running app) may map to a UI check scenario (WRK-10) instead. No end-to-end lane, task or test
+  file: the UI check walks the running app.
 - **Verification**: the check commands from `context.md` → Check commands, exactly as they ran on the base
   (the list passed as `checkCommands` to `submit_spec_for_approval`).
 - **Risks**: what could go wrong and what is assumed.

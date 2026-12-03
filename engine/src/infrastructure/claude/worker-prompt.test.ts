@@ -18,6 +18,13 @@ describe('agent/prompts/worker.md (ADR-0022)', () => {
     },
   );
 
+  // A repository's plan asked for an e2e lane, the worker kept it, and the task ran out of time on it
+  // (exchange-demo T-22). Visible criteria go to the UI check (WRK-10); no e2e suite is ever planned.
+  it('maps visible criteria to the UI check and never plans end-to-end tests', () => {
+    expect(prompt).toContain('Never plan end-to-end tests');
+    expect(prompt).toMatch(/visible\*\* criterion[\s\S]{0,120}UI check \(WRK-10\)/);
+  });
+
   it('tells the worker to finish through open_pr', () => {
     expect(prompt).toContain('open_pr');
   });

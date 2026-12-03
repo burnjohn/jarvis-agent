@@ -39,9 +39,10 @@ base: <commit> # written when Implementing starts; owned paths and the reviewer'
 
 ## AC coverage
 
-| AC  | Task | Test           |
-| --- | ---- | -------------- |
-| AC1 | T1   | `path/to/test` |
+| AC  | Task | Test or UI check scenario |
+| --- | ---- | ------------------------- |
+| AC1 | T1   | `path/to/test`            |
+| AC2 | T2   | UI check #1 (visible AC)  |
 
 ## Verification
 
