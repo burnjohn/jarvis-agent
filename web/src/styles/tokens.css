@@ -134,6 +134,7 @@
   --space-6: 2rem;
   --space-7: 3rem;
   --sidebar-width: 264px;
+  --panel-width: 300px;
   --header-height: 52px;
   --page-pad: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
   --radius-control: 8px;

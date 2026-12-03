@@ -10,6 +10,10 @@
   user-select: none;
 }
 
+.handle[data-side='start'] {
+  inset-inline: -4px auto;
+}
+
 .handle::after {
   position: absolute;
   inset-block: 0;

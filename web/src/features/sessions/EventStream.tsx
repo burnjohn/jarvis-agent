@@ -16,13 +16,15 @@ interface EventStreamProps {
   /** Resets filters and scroll when another run is opened. */
   runId: string;
   live: boolean;
+  /** A tool call to open the stream at (`?step=` from the task panel): its `toolUseId`. */
+  focus?: string | null;
 }
 
-export function EventStream({ events, runId, live }: EventStreamProps) {
-  return <StreamBody key={runId} events={events} live={live} />;
+export function EventStream({ events, runId, live, focus }: EventStreamProps) {
+  return <StreamBody key={`${runId}:${focus ?? ''}`} events={events} live={live} focus={focus} />;
 }
 
-function StreamBody({ events, live }: Omit<EventStreamProps, 'runId'>) {
+function StreamBody({ events, live, focus }: Omit<EventStreamProps, 'runId'>) {
   const [filter, setFilter] = useState<EventFilter>('all');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE);
@@ -58,6 +60,21 @@ function StreamBody({ events, live }: Omit<EventStreamProps, 'runId'>) {
       target.scrollIntoView({ block: 'center' });
     }
   }, [currentKey]);
+
+  // Open at the asked-for tool call once its event has loaded: show it, stop following, scroll to it.
+  const focused = useRef(false);
+  useEffect(() => {
+    if (focused.current || !focus) return;
+    const call = events.find((e) => e.kind === 'tool_use' && e.payload.toolUseId === focus);
+    if (call === undefined) return;
+    const key = `e${call.seq}`;
+    const position = filtered.findIndex((item) => item.base.key === key);
+    if (position < 0) return;
+    focused.current = true;
+    setLimit((value) => Math.max(value, filtered.length - position));
+    setFollowing(false);
+    setCurrentKey(key);
+  }, [focus, events, filtered]);
 
   const onScroll = () => {
     const el = scroller.current;

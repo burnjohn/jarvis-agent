@@ -98,3 +98,12 @@
     max-width: 14rem;
   }
 }
+
+/* A subagent or skill under its run in the runs table, indented by level. */
+.table td.depth1 {
+  padding-inline-start: calc(var(--space-4) * 2);
+}
+
+.table td.depth2 {
+  padding-inline-start: calc(var(--space-4) * 3);
+}

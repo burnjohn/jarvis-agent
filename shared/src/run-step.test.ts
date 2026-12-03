@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunEvent } from './run-event.js';
-import { RunStepSchema, deriveRunSteps } from './run-step.js';
+import { RunStepSchema, deriveRunSteps, parseSubagentUsage } from './run-step.js';
 
 const at = (second: number) => `2026-10-26T10:00:${String(second).padStart(2, '0')}.000Z`;
 
@@ -103,5 +103,21 @@ describe('deriveRunSteps', () => {
     expect(deriveRunSteps([use(0, 's1', 'Skill', { skill: 'zod' }, 'gone')], true)).toMatchObject([
       { name: 'zod' },
     ]);
+  });
+});
+
+describe('parseSubagentUsage', () => {
+  it('reads tokens and tool uses from the usage block a subagent result ends with', () => {
+    const content =
+      'Done.\nagentId: a1 (use SendMessage…)\n<usage>subagent_tokens: 30406\ntool_uses: 8\nduration_ms: 14318</usage>';
+    expect(parseSubagentUsage(content)).toEqual({ tokens: 30406, toolUses: 8 });
+  });
+
+  it('reads the older total_tokens name, and nothing without a block', () => {
+    expect(parseSubagentUsage('<usage>total_tokens: 12\ntool_uses: 1</usage>')).toEqual({
+      tokens: 12,
+      toolUses: 1,
+    });
+    expect(parseSubagentUsage('no usage here')).toEqual({});
   });
 });

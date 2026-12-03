@@ -21,6 +21,13 @@ const StepSchema = z.object({
   startedAt: IsoDateSchema,
   endedAt: IsoDateSchema.optional(),
   status: RunStepStatusSchema,
+  /**
+   * What the subagent reported it used, from the `<usage>` block the CLI appends to its result:
+   * every token of its own session (input, output and cache together), and its tool calls.
+   * Absent for a skill, a call still running, or an older CLI that did not report it.
+   */
+  tokens: z.number().int().min(0).optional(),
+  toolUses: z.number().int().min(0).optional(),
 });
 export type ChildRunStep = z.infer<typeof StepSchema>;
 
@@ -30,6 +37,18 @@ export type RunStep = z.infer<typeof RunStepSchema>;
 
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value !== '' ? value : undefined;
+
+/** Tokens and tool calls from a subagent result's `<usage>` block (`subagent_tokens` or the older `total_tokens`). */
+export function parseSubagentUsage(content: string): { tokens?: number; toolUses?: number } {
+  const block = /<usage>([\s\S]*?)<\/usage>/.exec(content)?.[1];
+  if (block === undefined) return {};
+  const tokens = /(?:subagent_tokens|total_tokens):\s*(\d+)/.exec(block)?.[1];
+  const toolUses = /tool_uses:\s*(\d+)/.exec(block)?.[1];
+  return {
+    ...(tokens === undefined ? {} : { tokens: Number(tokens) }),
+    ...(toolUses === undefined ? {} : { toolUses: Number(toolUses) }),
+  };
+}
 
 type ToolUse = Extract<RunEvent, { kind: 'tool_use' }>;
 type ToolResult = Extract<RunEvent, { kind: 'tool_result' }>;
@@ -50,6 +69,7 @@ function stepOf(use: ToolUse, result: ToolResult | undefined, runFinished: boole
     startedAt: use.at,
     ...(result === undefined ? {} : { endedAt: result.at }),
     status: result === undefined ? unanswered : result.payload.isError ? 'failed' : 'done',
+    ...(result === undefined || skill ? {} : parseSubagentUsage(result.payload.content)),
   };
 }
 

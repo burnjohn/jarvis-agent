@@ -255,3 +255,25 @@ a.chip:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.viewAll {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-2);
+  text-decoration: none;
+}
+
+.viewAll:hover {
+  text-decoration: underline;
+}
+
+.viewAll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

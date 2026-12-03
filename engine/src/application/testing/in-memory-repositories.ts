@@ -329,7 +329,8 @@ class InMemoryRunRepository implements RunRepository {
           return [e];
         }
         if (e.kind !== 'tool_result' || !calls.has(e.payload.toolUseId)) return [];
-        return [{ ...e, payload: { ...e.payload, content: '' } }];
+        const usage = /<usage>[\s\S]*<\/usage>/.exec(e.payload.content)?.[0] ?? '';
+        return [{ ...e, payload: { ...e.payload, content: usage } }];
       });
       if (events.length > 0) found.set(runId, events);
     }

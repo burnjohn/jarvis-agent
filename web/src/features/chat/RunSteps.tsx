@@ -1,6 +1,7 @@
 import type { ChildRunStep, RunStep, RunStepKind, RunStepStatus } from '@jarvis/shared';
+import { Link } from 'react-router';
 import { Icon, type IconName } from '../../components/Icon';
-import { elapsedMs, formatDuration } from '../tasks/format';
+import { elapsedMs, formatDuration, formatTokenCount } from '../tasks/format';
 import styles from './RunSteps.module.css';
 
 const KIND_ICON: Record<RunStepKind, IconName> = { subagent: 'bot', skill: 'capabilities' };
@@ -14,13 +15,32 @@ const STATE_GLYPH: Record<RunStepStatus, string> = {
 const timeFormat = new Intl.DateTimeFormat('en', { timeStyle: 'short' });
 
 /** The subagents and skills a run used, under its row; a subagent's own steps are indented. */
-export function RunSteps({ steps, now }: { steps: readonly RunStep[]; now: Date }) {
+export function RunSteps({
+  steps,
+  now,
+  hrefOf,
+}: {
+  steps: readonly RunStep[];
+  now: Date;
+  /** Where a top-level step opens: the run's console at that call. */
+  hrefOf?: (step: RunStep) => string;
+}) {
   if (steps.length === 0) return null;
   return (
     <ul className={styles.steps} aria-label="Subagents and skills">
       {steps.map((step) => (
         <li key={step.toolUseId}>
-          <StepRow step={step} now={now} />
+          {hrefOf === undefined ? (
+            <StepRow step={step} now={now} />
+          ) : (
+            <Link
+              className={styles.link}
+              to={hrefOf(step)}
+              title={`Open ${step.name} in the run's console`}
+            >
+              <StepRow step={step} now={now} />
+            </Link>
+          )}
           {step.children.length === 0 ? null : (
             <ul className={styles.steps} aria-label={`Used by ${step.name}`}>
               {step.children.map((child) => (
@@ -53,6 +73,7 @@ function StepRow({ step, now }: { step: ChildRunStep; now: Date }) {
         <time dateTime={step.startedAt}>{timeFormat.format(new Date(step.startedAt))}</time>
         {' · '}
         {timed ? formatDuration(elapsedMs(step.startedAt, step.endedAt ?? null, now)) : '—'}
+        {step.tokens === undefined ? null : ` · ${formatTokenCount(step.tokens)} tok`}
       </span>
       {step.description === undefined ? null : (
         <span className={styles.description} title={step.description}>

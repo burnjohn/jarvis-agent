@@ -784,7 +784,7 @@ function contract(name: string, make: () => Repositories): void {
         expect(await seqs([], 1)).toEqual([]);
       });
 
-      it('returns only the step calls and their results, without the result content', async () => {
+      it('returns only the step calls and their results, keeping only the usage block of the content', async () => {
         const repos = make();
         await seedThread(repos);
         await seedRun(repos, 'r-1');
@@ -795,17 +795,26 @@ function contract(name: string, make: () => Repositories): void {
           payload: { toolUseId, name, input: { skill: 'zod' } },
           ...(parentToolUseId === undefined ? {} : { parentToolUseId }),
         });
-        const answer = (toolUseId: string, isError = false): RunEventBody => ({
+        const answer = (
+          toolUseId: string,
+          isError = false,
+          content = 'long output',
+        ): RunEventBody => ({
           kind: 'tool_result',
-          payload: { toolUseId, content: 'long output', isError },
+          payload: { toolUseId, content, isError },
         });
+        const usage = '<usage>subagent_tokens: 30406\ntool_uses: 8\nduration_ms: 14318</usage>';
         await repos.runs.appendEvent('r-1', use('a1', 'Agent'), at(1));
         await repos.runs.appendEvent('r-1', use('b1', 'Bash'), at(2));
         await repos.runs.appendEvent('r-1', use('s1', 'Skill', 'a1'), at(3));
         await repos.runs.appendEvent('r-1', answer('b1'), at(4));
         await repos.runs.appendEvent('r-1', answer('s1'), at(5));
         await repos.runs.appendEvent('r-1', text('a'), at(6));
-        await repos.runs.appendEvent('r-1', answer('a1', true), at(7));
+        await repos.runs.appendEvent(
+          'r-1',
+          answer('a1', true, `long report\nagentId: x\n${usage}`),
+          at(7),
+        );
         // The same tool use id in another run is not a step call there.
         await repos.runs.appendEvent('r-2', use('a1', 'Bash'), at(8));
         await repos.runs.appendEvent('r-2', answer('a1'), at(9));
@@ -818,7 +827,7 @@ function contract(name: string, make: () => Repositories): void {
         expect(found.get('r-1')?.[1]).toMatchObject({ parentToolUseId: 'a1', at: at(3) });
         expect(found.get('r-1')?.[3]).toEqual({
           kind: 'tool_result',
-          payload: { toolUseId: 'a1', content: '', isError: true },
+          payload: { toolUseId: 'a1', content: usage, isError: true },
           seq: 6,
           runId: 'r-1',
           at: at(7),

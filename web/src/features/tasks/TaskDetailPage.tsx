@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import { ApiError, useTask } from '../../api/queries';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorBlock } from '../../components/ErrorBlock';
@@ -8,7 +9,7 @@ import { Block } from './Block';
 import { JournalList } from './JournalList';
 import { PullRequestBlock } from './PullRequestBlock';
 import { formatTokenCount, formatUsd, totalTokens } from './format';
-import { RunsTable } from './RunsTable';
+import { AgentTotalsTable, RunsTable } from './RunsTable';
 import { TaskHeader } from './TaskHeader';
 import { SectionNav, type NavSection } from './SectionNav';
 import { Timeline } from './Timeline';
@@ -17,6 +18,15 @@ import styles from './TaskDetailPage.module.css';
 export function TaskDetailPage() {
   const { taskId } = useParams();
   const { data: task, error, isPending, refetch } = useTask(taskId);
+  const { hash } = useLocation();
+  const loaded = task !== undefined;
+  // "View all" in the task panel links to `#task-runs`: scroll there once the task has rendered.
+  useEffect(() => {
+    if (!loaded || hash === '') return;
+    document
+      .getElementById(decodeURIComponent(hash.slice(1)))
+      ?.scrollIntoView?.({ block: 'start' });
+  }, [loaded, hash]);
 
   if (isPending) return <Loading label="Loading task…" />;
   if (error instanceof ApiError && error.status === 404) {
@@ -86,6 +96,7 @@ export function TaskDetailPage() {
           ) : null
         }
       >
+        <AgentTotalsTable runs={task.runs} now={now} />
         <RunsTable runs={task.runs} now={now} />
       </Block>
       <Block id="task-journal" title="Journal">

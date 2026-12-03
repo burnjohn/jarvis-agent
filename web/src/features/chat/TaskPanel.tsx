@@ -9,6 +9,7 @@ import {
   type ThreadDetailDto,
 } from '@jarvis/shared';
 import { useTask } from '../../api/queries';
+import { SidebarResizer } from '../../app/SidebarResizer';
 import { Icon } from '../../components/Icon';
 import { elapsedMs, formatDuration, formatUsd } from '../tasks/format';
 import { artifactNamesOf } from '../tasks/ArtifactTabs';
@@ -16,6 +17,25 @@ import { segmentsOf, segmentStates } from './messages/statusModel';
 import { RunSteps } from './RunSteps';
 import styles from './TaskPanel.module.css';
 import { useTaskPanel } from './useTaskPanel';
+import {
+  PANEL_WIDTH_DEFAULT,
+  PANEL_WIDTH_MAX,
+  PANEL_WIDTH_MIN,
+  PANEL_WIDTH_STEP,
+  clampPanelWidth,
+  readPanelWidth,
+  writePanelWidth,
+} from './panelWidth';
+
+const PANEL_PANE = {
+  label: 'Resize task panel',
+  side: 'start',
+  min: PANEL_WIDTH_MIN,
+  max: PANEL_WIDTH_MAX,
+  initial: PANEL_WIDTH_DEFAULT,
+  step: PANEL_WIDTH_STEP,
+  clamp: clampPanelWidth,
+} as const;
 
 const SLOT_ID = 'task-panel-slot';
 /** Matches the shell: below this width the panel is an overlay (GR-3). */
@@ -76,8 +96,40 @@ export function TaskPanel({ thread }: { thread: ThreadDetailDto }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [visible, close]);
 
+  // The owner drags the panel's left edge; the width sits on the slot, kept between visits.
+  const [width, setWidth] = useState(readPanelWidth);
+  const preview = useCallback(
+    (next: number) => slot?.style.setProperty('--panel-width', `${next}px`),
+    [slot],
+  );
+  const commit = useCallback(
+    (next: number) => {
+      preview(next);
+      setWidth(next);
+      writePanelWidth(next);
+    },
+    [preview],
+  );
+  useLayoutEffect(() => {
+    if (!slot) return;
+    if (visible) slot.style.setProperty('--panel-width', `${width}px`);
+    else slot.style.removeProperty('--panel-width');
+  }, [slot, visible, width]);
+
   if (!visible || !slot || thread.taskId === null) return null;
-  return createPortal(<PanelBody thread={thread} taskId={thread.taskId} onClose={close} />, slot);
+  return createPortal(
+    <>
+      <SidebarResizer
+        width={width}
+        disabled={false}
+        onPreview={preview}
+        onCommit={commit}
+        pane={PANEL_PANE}
+      />
+      <PanelBody thread={thread} taskId={thread.taskId} onClose={close} />
+    </>,
+    slot,
+  );
 }
 
 function PanelBody({
@@ -253,9 +305,14 @@ function Runs({ task, now }: { task: TaskDetailDto; now: Date }) {
   const total = task.runs.reduce((sum, run) => sum + run.costUsd, 0);
   return (
     <section className={styles.card} aria-labelledby="tp-runs">
-      <h3 id="tp-runs" className={styles.title}>
-        Runs
-      </h3>
+      <div className={styles.titleRow}>
+        <h3 id="tp-runs" className={styles.title}>
+          Runs
+        </h3>
+        <Link className={styles.viewAll} to={`/tasks/${encodeURIComponent(task.id)}#task-runs`}>
+          View all
+        </Link>
+      </div>
       {runs.length === 0 ? (
         <p className={styles.note}>No runs yet.</p>
       ) : (
@@ -303,7 +360,11 @@ function RunRow({ run, now }: { run: RunDto; now: Date }) {
           {formatDuration(elapsedMs(run.startedAt, run.endedAt, now))}
         </span>
       </Link>
-      <RunSteps steps={run.steps ?? []} now={now} />
+      <RunSteps
+        steps={run.steps ?? []}
+        now={now}
+        hrefOf={(step) => `${to}&step=${encodeURIComponent(step.toolUseId)}`}
+      />
     </li>
   );
 }

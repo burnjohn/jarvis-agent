@@ -398,9 +398,11 @@ export class PgRunRepository implements RunRepository {
         runId: runEvents.runId,
         seq: runEvents.seq,
         kind: runEvents.kind,
-        // A result's content never leaves the database: it can be tens of kilobytes per row.
+        // A result's content never leaves the database (it can be tens of kilobytes per row), only
+        // the `<usage>` block a subagent's result ends with (`parseSubagentUsage`). `.` spans lines.
         payload: sql<Record<string, unknown>>`case when ${runEvents.kind} = 'tool_result'
-          then jsonb_set(${runEvents.payload}, '{content}', '""'::jsonb)
+          then jsonb_set(${runEvents.payload}, '{content}',
+            to_jsonb(coalesce(substring(${runEvents.payload}->>'content' from '<usage>.*</usage>'), '')))
           else ${runEvents.payload} end`,
         parentToolUseId: runEvents.parentToolUseId,
         at: runEvents.at,

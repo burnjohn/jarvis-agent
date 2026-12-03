@@ -17,14 +17,44 @@ interface SidebarResizerProps {
   onPreview: (width: number) => void;
   /** Called when the owner is done: keep and store the width. */
   onCommit: (width: number) => void;
+  /**
+   * Another pane's limits (the task panel). `side: 'start'` puts the handle on the pane's left edge,
+   * where dragging left widens it. Defaults: the sidebar's.
+   */
+  pane?: {
+    readonly label: string;
+    readonly side: 'start' | 'end';
+    readonly min: number;
+    readonly max: number;
+    readonly initial: number;
+    readonly step: number;
+    readonly clamp: (value: number) => number;
+  };
 }
+
+const SIDEBAR_PANE = {
+  label: 'Resize sidebar',
+  side: 'end',
+  min: SIDEBAR_WIDTH_MIN,
+  max: SIDEBAR_WIDTH_MAX,
+  initial: SIDEBAR_WIDTH_DEFAULT,
+  step: SIDEBAR_WIDTH_STEP,
+  clamp: clampSidebarWidth,
+} as const;
 
 /**
  * GR-20: a vertical splitter on the sidebar's right edge. Drag with the pointer (captured, so the drag
  * survives leaving the handle), arrow keys move by 16 px, Home and End jump to the limits, a double
  * click restores the default. Below 720 px the sidebar is stacked and the handle is hidden by CSS.
  */
-export function SidebarResizer({ width, disabled, onPreview, onCommit }: SidebarResizerProps) {
+export function SidebarResizer({
+  width,
+  disabled,
+  onPreview,
+  onCommit,
+  pane = SIDEBAR_PANE,
+}: SidebarResizerProps) {
+  const grow = pane.side === 'end' ? 1 : -1;
   const [drag, setDrag] = useState<{ startX: number; startWidth: number; live: number } | null>(
     null,
   );
@@ -39,7 +69,7 @@ export function SidebarResizer({ width, disabled, onPreview, onCommit }: Sidebar
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!drag) return;
-    const next = clampSidebarWidth(drag.startWidth + (event.clientX - drag.startX));
+    const next = pane.clamp(drag.startWidth + grow * (event.clientX - drag.startX));
     if (next === drag.live) return;
     setDrag({ ...drag, live: next });
     onPreview(next);
@@ -58,37 +88,42 @@ export function SidebarResizer({ width, disabled, onPreview, onCommit }: Sidebar
     let next: number | null = null;
     switch (event.key) {
       case 'ArrowRight':
-      case 'ArrowUp':
-        next = width + SIDEBAR_WIDTH_STEP;
+        next = width + grow * pane.step;
         break;
       case 'ArrowLeft':
+        next = width - grow * pane.step;
+        break;
+      case 'ArrowUp':
+        next = width + pane.step;
+        break;
       case 'ArrowDown':
-        next = width - SIDEBAR_WIDTH_STEP;
+        next = width - pane.step;
         break;
       case 'Home':
-        next = SIDEBAR_WIDTH_MIN;
+        next = pane.min;
         break;
       case 'End':
-        next = SIDEBAR_WIDTH_MAX;
+        next = pane.max;
         break;
     }
     if (next === null) return;
     event.preventDefault();
-    onCommit(clampSidebarWidth(next));
+    onCommit(pane.clamp(next));
   };
 
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize sidebar"
+      aria-label={pane.label}
       aria-valuenow={now}
-      aria-valuemin={SIDEBAR_WIDTH_MIN}
-      aria-valuemax={SIDEBAR_WIDTH_MAX}
+      aria-valuemin={pane.min}
+      aria-valuemax={pane.max}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : 0}
       title={disabled ? undefined : 'Drag to resize, double-click to reset'}
       className={styles.handle}
+      data-side={pane.side}
       data-dragging={drag ? '' : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -96,7 +131,7 @@ export function SidebarResizer({ width, disabled, onPreview, onCommit }: Sidebar
       onPointerCancel={() => finish(false)}
       onKeyDown={onKeyDown}
       onDoubleClick={() => {
-        if (!disabled) onCommit(SIDEBAR_WIDTH_DEFAULT);
+        if (!disabled) onCommit(pane.initial);
       }}
     />
   );

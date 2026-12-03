@@ -94,7 +94,9 @@ describe('TaskDetailPage', () => {
       'href',
       '/sessions/ses-1?run=run-1',
     );
-    expect(within(runs).getByRole('columnheader', { name: 'Notional $' })).toBeInTheDocument();
+    const runsTable = within(runs).getByRole('table', { name: 'Runs and tokens' });
+    expect(within(runsTable).getByRole('columnheader', { name: 'Cache read' })).toBeInTheDocument();
+    expect(within(runs).getByRole('table', { name: 'Tokens by agent' })).toBeInTheDocument();
 
     // journal, chronological, with the owner mark
     const journal = screen.getByRole('list', { name: 'Task journal' });

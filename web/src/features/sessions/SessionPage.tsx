@@ -132,7 +132,12 @@ function SessionView({ session }: { session: SessionDto }) {
               onRetry={() => void events.refetch()}
             />
           ) : (
-            <EventStream events={events.data} runId={run.id} live={active} />
+            <EventStream
+              events={events.data}
+              runId={run.id}
+              live={active}
+              focus={params.get('step')}
+            />
           )}
         </>
       )}
