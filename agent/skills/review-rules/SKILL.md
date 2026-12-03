@@ -16,8 +16,10 @@ repository itself: its `AGENTS.md`, the docs and ADRs it names, its lint and tes
 ## 1. Acceptance criteria
 
 For every acceptance criterion in `spec.md`: `done` / `partial` / `missing`, with evidence — a test name or
-`file:line`. A claim without evidence is `missing`. Read the test, not only its name: a test that would pass
-without the feature proves nothing. An AC without a test is at least a Should.
+`file:line`, or for a visible criterion a `pass` scenario of the UI check report. A claim without evidence is
+`missing`. Read the test, not only its name: a test that would pass without the feature proves nothing. An AC
+without a test or a UI check scenario is at least a Should. Never ask for end-to-end tests: the UI check
+covers the running app.
 
 ## 2. Hard rules (each break is a Must)
 
