@@ -109,6 +109,32 @@ describe('GetThreads / GetThread', () => {
     ]);
   });
 
+  it('names the subagent a worker run is waiting on, and forgets it once it returns', async () => {
+    const app = buildTestApp({ realRuns: true });
+    const { thread, taskId } = await createTaskInNewThread(app);
+    const run = app.runner.forTask(taskId);
+    await run?.emit({
+      kind: 'tool_use',
+      payload: {
+        toolUseId: 'tu-1',
+        name: 'Agent',
+        input: { subagent_type: 'implementer', description: 'L1 lane' },
+      },
+    });
+    const startedAt = app.clock.now();
+    await run?.emit({ kind: 'text', parentToolUseId: 'tu-1', payload: { text: 'inside' } });
+
+    const during = ThreadDetailDtoSchema.parse(await app.getThread.execute(thread.id));
+    expect(during.activeRun?.subagent).toEqual({ name: 'implementer', startedAt });
+
+    await run?.emit({
+      kind: 'tool_result',
+      payload: { toolUseId: 'tu-1', content: 'done', isError: false },
+    });
+    const after = ThreadDetailDtoSchema.parse(await app.getThread.execute(thread.id));
+    expect(after.activeRun?.subagent).toBeNull();
+  });
+
   it('lists every message of a task thread in order, cards with their answers', async () => {
     const app = buildTestApp({ realRuns: true });
     const { thread, taskId } = await createTaskInNewThread(app);

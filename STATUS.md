@@ -318,7 +318,9 @@ From a security review of the 2026-11-10/11 changes (three High, five Medium, th
     remaining stops closed too: a run cut by the subscription rate limit continues by itself after the
     window resets (up to 3 in a row), a run that crashed after its first minute is retried within
     `autoContinueRuns` (default now 5), and a working stage with no run live or queued reads
-    `waitingFor: owner`. Still bounded by `taskTimeoutMinutes` (active worker time; T-19 needed 113 min).
+    `waitingFor: owner`. Still bounded by `taskTimeoutMinutes` (active worker time, default raised from 60 to 90
+    min on 2026-12-03). An owner message delivered while the worker waits on a subagent now reads
+    "Delivered, not yet read: the worker reads it after <subagent> finishes" (`activeRun.subagent`).
 14. **The daily token budget counts cache reads at full weight** _(owner request, 2026-12-02)_.
     `RunRepository.tokensSince` sums `input + output + cacheWrite + cacheRead`, and `canStartRun` compares
     that with `limits.dailyBudgetTokens`. Cache reads dominate a long task (T-19's first implementing run:

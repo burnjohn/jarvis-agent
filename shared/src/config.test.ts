@@ -27,7 +27,7 @@ describe('JarvisConfigSchema', () => {
       checkTimeoutMinutes: 15,
       ciFixRounds: 2,
       reviewRounds: 3,
-      taskTimeoutMinutes: 60,
+      taskTimeoutMinutes: 90,
       autoContinueRuns: 5,
       maxTurnsPerRun: 60,
       maxBudgetUsdPerRun: 3,

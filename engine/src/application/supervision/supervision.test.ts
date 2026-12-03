@@ -107,7 +107,7 @@ describe('EnforceTaskTimeouts', () => {
     app.artifacts.write(seeded.task.id, 'spec.md', 's');
     await runningWorker(app, seeded);
 
-    app.clock.advanceMinutes(59);
+    app.clock.advanceMinutes(89);
     await app.enforceTaskTimeouts.execute();
     expect(app.task(seeded.task.id).stage).toBe('Implementing');
 
@@ -117,12 +117,12 @@ describe('EnforceTaskTimeouts', () => {
     expect(app.task(seeded.task.id)).toMatchObject({
       stage: 'Failed',
       resumeStage: 'Implementing',
-      reason: 'Time limit reached: 60 of 60 active worker minutes used',
+      reason: 'Time limit reached: 90 of 90 active worker minutes used',
     });
     expect(app.runs.calls).toContainEqual({ type: 'stop_task_runs', taskId: seeded.task.id });
     expect(systemTexts(app, seeded.thread.id).at(-1)).toBe(
       [
-        `Task ${seeded.task.id} failed. Time limit reached: 60 of 60 active worker minutes used.`,
+        `Task ${seeded.task.id} failed. Time limit reached: 90 of 90 active worker minutes used.`,
         'Done so far: reached stage Implementing; wrote spec.md.',
         'Open question: retry with a fresh time budget, or cancel the task?',
       ].join('\n'),
@@ -143,7 +143,7 @@ describe('EnforceTaskTimeouts', () => {
     );
     await runningWorker(app, seeded, 'r-new');
 
-    app.clock.advanceMinutes(19);
+    app.clock.advanceMinutes(49);
     await app.enforceTaskTimeouts.execute();
     expect(app.task(seeded.task.id).stage).toBe('Implementing');
 

@@ -4,7 +4,7 @@ import { NotFoundError } from '../errors.js';
 import type { RepoResolver } from '../ports/repo-resolver.js';
 import type { UnitOfWork } from '../ports/unit-of-work.js';
 import { toMessageDto } from './message-dto.js';
-import { latestProgress } from './run-activity.js';
+import { latestProgress, runningSubagent } from './run-activity.js';
 import { toThreadDto } from './thread-dto.js';
 import { currentTaskOf } from './waiting.js';
 import { workingTasks } from './working-tasks.js';
@@ -37,6 +37,7 @@ export class GetThread {
                 taskId: running.taskId,
                 startedAt: running.startedAt,
                 ...(await latestProgress(tx.runs, running.id)),
+                subagent: await runningSubagent(tx.runs, running.id),
               },
         messages: messages.map(toMessageDto),
       };

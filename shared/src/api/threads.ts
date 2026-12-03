@@ -154,6 +154,11 @@ export const ActiveRunDtoSchema = z.object({
   note: z.string().nullable(),
   /** The latest tool call: its name and a short target. Never a result. */
   tool: z.string().nullable(),
+  /**
+   * The subagent the run is waiting on, if one is running now. Owner input delivered after it
+   * started is read only when it returns. Optional: older engines do not send it.
+   */
+  subagent: z.object({ name: z.string(), startedAt: IsoDateSchema }).nullable().optional(),
 });
 export type ActiveRunDto = z.infer<typeof ActiveRunDtoSchema>;
 

@@ -63,7 +63,7 @@ export const JarvisConfigSchema = z.strictObject({
       checkTimeoutMinutes: positiveInt(15),
       ciFixRounds: positiveInt(2),
       reviewRounds: positiveInt(3),
-      taskTimeoutMinutes: positiveInt(60),
+      taskTimeoutMinutes: positiveInt(90),
       /**
        * Runs the engine starts by itself, in a row, when a worker ends its run (turn or budget cap)
        * at a working stage without waiting on anyone. 0 turns it off.

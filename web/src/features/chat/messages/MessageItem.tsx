@@ -23,14 +23,33 @@ interface MessageItemProps {
   activeRun?: ActiveRunDto | null;
 }
 
+/**
+ * The worker got the message but is waiting on a subagent that started before it arrived: the CLI
+ * reads it only when that subagent returns. Returns the subagent's name, or null.
+ */
+export function unreadBehind(
+  message: MessageOf<'owner'>,
+  activeRun: ActiveRunDto | null | undefined,
+): string | null {
+  const subagent = activeRun?.subagent;
+  if (message.body.delivery !== 'delivered' || subagent == null) return null;
+  if (activeRun?.role !== 'worker' || message.taskId === null || message.taskId !== activeRun.taskId) {
+    return null;
+  }
+  return message.createdAt >= subagent.startedAt ? subagent.name : null;
+}
+
 export function OwnerBubble({
   message,
   onRetry,
+  activeRun,
 }: {
   message: MessageOf<'owner'>;
   onRetry: (text: string) => void;
+  activeRun?: ActiveRunDto | null;
 }) {
   const { text, delivery } = message.body;
+  const behind = unreadBehind(message, activeRun);
   return (
     <div className={styles.bubbleRow}>
       <div className={`${styles.bubble} ${delivery === 'failed' ? styles.failed : ''}`}>
@@ -44,6 +63,14 @@ export function OwnerBubble({
             <button type="button" className={styles.footerAction} onClick={() => onRetry(text)}>
               Retry
             </button>
+          </div>
+        ) : null}
+        {behind !== null ? (
+          <div className={styles.footer}>
+            <span className={styles.mark} title="The worker reads it when its current subagent returns">
+              <Icon name="clock" size="sm" />
+              Delivered, not yet read: the worker reads it after {behind} finishes
+            </span>
           </div>
         ) : null}
         {delivery === 'queued' ? (
@@ -102,7 +129,7 @@ export function MessageItem(props: MessageItemProps) {
 function MessageBody({ message, cancelled, onRetry, stage, activeRun }: MessageItemProps) {
   switch (message.kind) {
     case 'owner':
-      return <OwnerBubble message={message} onRetry={onRetry} />;
+      return <OwnerBubble message={message} onRetry={onRetry} activeRun={activeRun} />;
     case 'jarvis':
       return (
         <div className={styles.jarvis} role="group" aria-label="Jarvis">
