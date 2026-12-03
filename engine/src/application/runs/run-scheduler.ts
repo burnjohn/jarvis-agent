@@ -263,6 +263,9 @@ export class RunScheduler implements RunCoordinator {
       const found = await tx.tasks.get(taskId);
       if (run === null || found === null || found.held) return null;
       if (!continuable(run.status, run.stopReason)) return null;
+      // A run of one turn did no work: the worker has nothing left to do at this stage (a task
+      // parked in a working stage, resumed after a restart). Another run would do the same.
+      if (run.turns <= 1) return null;
       if (!AUTO_CONTINUE_STAGES.includes(found.stage)) {
         if (!WAITING_OR_WORKING.includes(found.stage)) this.autoContinued.delete(taskId);
         return null;
