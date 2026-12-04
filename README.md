@@ -16,34 +16,71 @@ Claude Code subscription. No API key, no hosted service. It does four things:
 - **Understand.** It reads the repository and the documents you point it at (Notion, Google Docs) and writes
   down what it learned in `context.md`.
 - **Agree.** It writes a spec and a plan, then stops and waits for your approval. No code before that.
-- **Build.** It implements the change in its own git worktree, runs the checks, has the result reviewed and,
+- **Build.** It implements the change in its own git worktree, runs the checks, passes a review gate and,
   for UI work, walks the pages in a real browser and takes screenshots.
 - **Follow through.** It opens a **draft PR**, then watches CI and review comments and fixes what they report.
   It never merges: that stays with you.
 
+Not every request is a pull request. Jarvis sorts each message into one of four kinds of work:
+
+| You ask                                 | Jarvis does                                                  | You get                       |
+| --------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| a change: a feature, a fix, a redesign  | the full flow below, with your approval before any code      | a tested **draft PR**         |
+| a review, an audit or an investigation  | a read-only **research** task, no spec, no code, no PR       | a report with files and fixes |
+| "check the UI of PR #41"                | a **UI check**: starts the app, walks the pages in a browser | screenshots and findings      |
+| a question about the code or your tasks | answers in the chat, without starting a task                 | an answer                     |
+
 **📖 Full documentation: [burnjohn.github.io/jarvis-agent/docs](https://burnjohn.github.io/jarvis-agent/docs/)** ·
 **🎞 Slides: [English](https://burnjohn.github.io/jarvis-agent/en/) · [Українською](https://burnjohn.github.io/jarvis-agent/)**
 
-![Jarvis chat: a QuickBlog redesign task after spec approval, with worker progress, the result card for draft PR #39, and the task's artifacts, runs, cost and limits on the right](docs/images/jarvis-chat.png)
+![Jarvis chat: task T-25 "Show estimated reading time on posts" after draft PR #46 opened, with the worker's summary in the thread and, on the right, the task's artifacts, each run with its subagents and skills, tokens, the notional cost and the limits](docs/images/jarvis-chat.png)
 
-_A real task: "Redesign QuickBlog with a futuristic, award-style UI". After the spec is approved, the worker
-commits task by task, three subagents rework pages in parallel, the reviewer finds a blocker and it gets fixed,
-the UI tester walks every page, and the result card links draft PR #39. On the right: the task's artifacts,
-every run with its model and duration, the notional cost, and how much of each limit is used._
+_A real task, T-25: "show an estimated reading time on every post" in a small blog. The worker found the
+feature half there, asked four questions before writing the spec, built it after approval, passed two review
+rounds, checked the pages at desktop and phone widths in a real browser and opened draft PR #46 in 18
+minutes, for a notional $5.05. Lint was already red on main with the same errors, so the PR went out with lint
+skipped and that said plainly, instead of blaming the task. On the right: every run with the subagents and
+skills inside it and the tokens each one used._
 
 ## How a task flows
 
-| Stage        | What happens                                                         | What you get                        |
-| ------------ | -------------------------------------------------------------------- | ----------------------------------- |
-| 1. Chat      | you describe the task in the web chat                                | a thread and a task `T-n`           |
-| 2. Context   | the worker reads the repo and the docs you linked, read-only         | `context.md`                        |
-| 3. Spec      | it writes what will change and how it will be checked                | `spec.md` and an **Approve** button |
-| 4. Plan      | once you approve, it splits the spec into tasks                      | `plan.md`, `tasks.md`               |
-| 5. Code      | it implements in its own worktree on `jarvis/T-n`, a commit per task | commits                             |
-| 6. Checks    | the **engine** runs the checks from your `AGENTS.md`                 | green, or exactly what is red       |
-| 7. Review    | a reviewer pass, plus a browser UI check for UI work                 | fixes, screenshots                  |
-| 8. Draft PR  | the engine pushes the branch and opens a draft PR                    | `result.md` and the PR link         |
-| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report  | a PR ready for a human merge        |
+| Stage        | What happens                                                                                       | What you get                        |
+| ------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1. Chat      | you describe the task in the web chat                                                              | a thread and a task `T-n`           |
+| 2. Context   | reads the repo and linked docs, read-only; picks the check commands and runs each on main          | `context.md`                        |
+| 3. Spec      | it writes what will change and how it will be checked                                              | `spec.md` and an **Approve** button |
+| 4. Plan      | once you approve, it splits the spec into tasks and picks a mode: Quick, Small or Big              | `plan.md`, `tasks.md`               |
+| 5. Code      | own worktree on `jarvis/T-n`, a commit per task; Big plans run in lanes of `implementer` subagents | commits                             |
+| 6. Checks    | the **engine** runs the agreed checks itself                                                       | green, or exactly what is red       |
+| 7. Review    | one read-only reviewer gate, plus a browser UI check for UI work                                   | `review.md`, fixes, screenshots     |
+| 8. Draft PR  | the engine pushes the branch and opens a draft PR                                                  | `result.md` and the PR link         |
+| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report                                | a PR ready for a human merge        |
+
+A worker that stops mid-task, after a rate limit or a crash, is continued on its own; a message you send
+while it works waits, marked unread, until the worker picks it up.
+
+## The web app
+
+One window: the threads on the left, grouped by **Waiting for you**, **Working** and **Settled**; the chat in
+the middle; the task panel on the right with its facts, stages, artifacts, runs and limits.
+
+| You approve before any code                                                                                                                                                                           | A research task ends in a report                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The spec approval card for T-25: a summary of what changes, the checks the worker ran on main, links to spec.md and plan.md, and Approve and Request changes](docs/images/jarvis-spec-approval.png) | ![Research task T-26 in the light theme: an authentication audit of the blog, ten risks ranked by severity, each with the file and line and a fix, for a notional $1.16](docs/images/jarvis-research.png) |
+
+<img src="docs/images/jarvis-phone.png" alt="The same research thread on a phone: a top bar with the menu and the engine state, the report and the composer" width="260" align="right">
+
+- **Threads and tasks.** Each task shows its stage, the branch and the PR right in the list; a question or an
+  approval moves the thread to **Waiting for you**.
+- **Runs you can see into.** Every worker run lists the subagents and skills it started, with the tokens of
+  each, and the task page splits the total by run.
+- **Limits in view.** Tokens used today against the daily budget, and the subscription's 5-hour and weekly
+  windows, so a long task does not end in a rate limit by surprise.
+- **Phone layout.** A top bar and a sidebar drawer below 720 px; add it to the Home Screen and reach your
+  server's Jarvis over Tailscale from anywhere.
+- **Dark and light themes**, a worker console for each run, and deleting a thread or a single message.
+
+<br clear="right">
 
 ## How it works
 
@@ -152,9 +189,9 @@ All of `docs/` is published to the [documentation site](https://burnjohn.github.
 
 ## Status
 
-Jarvis is a personal project and a proof of concept, used daily and still changing. It has carried real tasks
-end to end, from chat to a draft PR with CI follow-up. An always-on server and Slack threads are next; see
-[STATUS.md](STATUS.md).
+Jarvis is a personal project and a proof of concept, used daily and still changing. It runs always-on on a
+small VPS behind Tailscale and has carried real tasks end to end: features and redesigns to a draft PR with CI
+follow-up, research reports, and UI checks of open PRs. Slack threads are next; see [STATUS.md](STATUS.md).
 
 ## License
 
