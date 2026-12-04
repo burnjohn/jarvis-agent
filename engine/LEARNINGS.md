@@ -62,6 +62,14 @@ come from the CLI's `result.modelUsage`, and the usage report's "by model" group
 
 ## Recurring Errors & Fixes
 
+### 2026-12-04 — a fractional token count in a DTO hides the whole page
+
+`CACHE_READ_BUDGET_WEIGHT` makes the daily spend a fractional sum (cache reads count 0.1), while
+`UsageDto.todayTokens` is `z.number().int()`. The engine sent `1177221.9`, so the web's Zod parse rejected
+all of `/overview` and `/config`. Overview and Config showed "The engine sent an unexpected response", and the
+sidebar limit meters disappeared. Anything weighted must be rounded where it becomes a DTO (`usageOf` does
+`Math.round`). The engine does not validate its own responses, so only the client notices.
+
 ### 2026-12-01 — a start failure that retries forever and strands the owner's queued message
 
 Symptom: the same `Could not start the run: …` system line piles up in a thread, and an owner message to
