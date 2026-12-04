@@ -15,6 +15,20 @@ rather than editing history.
 
 ## What Works
 
+### 2026-12-04 — finding UI errors that only real server data triggers
+
+Local data rarely hits the edge cases, so the local UI can look clean while the deployed one breaks. Two
+read-only checks against the server (`JARVIS_API_URL` from `web/.env.remote`):
+- GET every endpoint and every task, thread and session detail, then `safeParse` each body with the
+  `@jarvis/shared` schema the web uses. Run the script from `engine/` with `corepack pnpm exec tsx`
+  (`shared/` has no tsx). This shows the exact field that fails.
+- Run `vite --mode remote --port 5181 --strictPort` next to the local stack and crawl the pages with
+  Playwright, collecting `console.error`, `pageerror` and "Could not load" texts. React key warnings show up
+  this way too.
+
+Also, the local engine resumes unfinished tasks from the local DB as soon as it starts. To look at the UI
+without running work, hold the task: `POST /api/tasks/<id>/hold` with `X-Jarvis-Owner: 1`.
+
 ### 2026-12-01 — the full local stack, end to end
 
 - **Postgres:** `docker compose up -d postgres` brings up the `jarvis-postgres-1` container. Compose

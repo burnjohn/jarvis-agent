@@ -82,8 +82,9 @@ function Checks({ checks }: { checks: Check[] }) {
   if (checks.length === 0) return <p className={styles.empty}>No checks reported yet.</p>;
   return (
     <ul className={styles.checks}>
-      {checks.map((check) => (
-        <CheckRow key={check.name} check={check} />
+      {/* Earlier commits repeat a check's name (one row per commit), so the name alone is not a key. */}
+      {checks.map((check, index) => (
+        <CheckRow key={`${index}:${check.name}`} check={check} />
       ))}
     </ul>
   );
