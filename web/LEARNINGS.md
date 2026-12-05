@@ -71,6 +71,11 @@ Restart vite before judging the visuals. A fresh server, or `vite build`, shows 
 
 ## Recurring Errors & Fixes
 
+### 2026-12-06 — markdown task-list checkboxes are named by state (closes the 2026-12-01 open question)
+
+`components/Markdown.tsx` overrides `input` and sets `aria-label` to `Done` / `Not done`, so axe's `label`
+rule passes. `remark-gfm` emits no `<label>`, so any new markdown renderer needs the same override.
+
 ### 2026-11-30 — `tokens.test.ts` compared the dark block with itself
 
 `indexOf("[data-theme='light']")` matched the header comment in `tokens.css`, not the selector, so the

@@ -14,6 +14,16 @@ const components: Components = {
       {children}
     </a>
   ),
+  // The only inputs here are task-list checkboxes; the item text is not their label, so name the state.
+  input: ({ type, checked, disabled }) => (
+    <input
+      type={type}
+      checked={checked}
+      disabled={disabled}
+      readOnly
+      aria-label={checked ? 'Done' : 'Not done'}
+    />
+  ),
   li: ({ className, children }) => (
     <li className={className?.includes('task-list-item') ? styles.task : className}>{children}</li>
   ),

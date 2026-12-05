@@ -52,7 +52,7 @@ Names are roles. Values: spec GR-15…18 and the canvas. The theme is an attribu
 | --- | --- |
 | Ground | `--color-page`, `--color-window`, `--color-pane` (translucent), `--color-main` |
 | Surfaces | `--surface-card` (gradient), `--surface-card-warn`, `--surface-input`, `--surface-hover`, `--surface-selected`, `--surface-chip`, `--surface-bubble` |
-| Text | `--color-text`, `--color-text-strong`, `--color-text-1`, `--color-text-2`, `--color-text-muted`, `--color-text-faint` (decorative only) |
+| Text | `--color-text`, `--color-text-strong`, `--color-text-1`, `--color-text-2`, `--color-text-muted`, `--color-text-faint` (passes 4.5:1; not quieter than muted in dark), `--color-text-faint-decor` (decorative only) |
 | Lines | `--color-line`, `--color-line-2`, `--color-line-3`, `--color-line-warn` |
 | Status | `--color-live`, `--color-wait`, `--color-ok`, `--color-bad`, `--color-track`, `--color-ring` |
 | Action | `--surface-primary` (inverted gradient), `--color-on-primary`, `--color-bar` |
