@@ -71,6 +71,11 @@ Restart vite before judging the visuals. A fresh server, or `vite build`, shows 
 
 ## Recurring Errors & Fixes
 
+### 2026-12-06 — markdown task-list checkboxes are named by their item text (closes the 2026-12-01 open question)
+
+`components/Markdown.tsx` passes each task item's text (without nested lists) to its checkbox as
+`aria-label`, so axe's `label` rule passes; the native state says whether it is checked. `remark-gfm` emits no `<label>`, so any new markdown renderer needs the same override.
+
 ### 2026-11-30 — `tokens.test.ts` compared the dark block with itself
 
 `indexOf("[data-theme='light']")` matched the header comment in `tokens.css`, not the selector, so the
