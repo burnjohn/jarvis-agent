@@ -18,6 +18,7 @@ import { FileAttachmentStore } from './infrastructure/attachments/file-attachmen
 import { DockerDevServer } from './infrastructure/dev-server/docker-dev-server.js';
 import { HttpHeartbeat } from './infrastructure/heartbeat/http-heartbeat.js';
 import { buildChildEnv } from './infrastructure/claude/child-env.js';
+import { claudePlanSource } from './infrastructure/claude/claude-plan-source.js';
 import { ClaudeCliRunner } from './infrastructure/claude/index.js';
 import { listMcpServers } from './infrastructure/claude/mcp-listing.js';
 import { FileCapabilityCatalog } from './infrastructure/capabilities/file-capability-catalog.js';
@@ -395,6 +396,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
     connections,
     database: new PgDatabasePing(pool),
     version: readEngineVersion(),
+    subscriptionPlan: claudePlanSource(options.env),
     owner: new WebOwnerChannel(hub),
     events: hub,
   });
