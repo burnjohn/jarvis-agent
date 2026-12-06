@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -12,6 +13,8 @@ export interface JarvisHome {
   /** ADR-0025: the owner's own skills and subagents, a second plugin outside the git checkout. */
   readonly ownerPluginDir: string;
   readonly pluginBackupsDir: string;
+  /** ADR-0031: third-party plugins the owner installs by hand, one directory each, outside git and the API. */
+  readonly vendorPluginsDir: string;
   worktreeDir(taskId: string): string;
   taskDir(taskId: string): string;
   runDir(runId: string): string;
@@ -35,10 +38,27 @@ export function jarvisHome(root: string): JarvisHome {
     dispatcherDir: join(root, 'dispatcher'),
     ownerPluginDir: join(root, 'plugin'),
     pluginBackupsDir: join(root, 'plugin-backups'),
+    vendorPluginsDir: join(root, 'plugins'),
     worktreeDir: (taskId) => join(root, 'worktrees', segment(taskId)),
     taskDir: (taskId) => join(root, 'tasks', segment(taskId)),
     runDir: (runId) => join(root, 'runs', segment(runId)),
   };
+}
+
+/**
+ * ADR-0031: the directories in `vendorPluginsDir` that are plugins (have `.claude-plugin/plugin.json`),
+ * sorted by name so the load order is stable. A missing directory is no plugins.
+ */
+export function vendorPluginDirs(vendorPluginsDir: string): string[] {
+  let names: string[];
+  try {
+    names = readdirSync(vendorPluginsDir).sort();
+  } catch {
+    return [];
+  }
+  return names
+    .map((name) => join(vendorPluginsDir, name))
+    .filter((dir) => existsSync(join(dir, '.claude-plugin', 'plugin.json')));
 }
 
 /** Creates the home and its fixed subdirectories (idempotent). */

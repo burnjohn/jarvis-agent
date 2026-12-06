@@ -190,6 +190,13 @@ function ownerPluginDenies(ctx: RunContext): string[] {
   return [`Edit(${path})`, `Write(${path})`];
 }
 
+/** ADR-0031: the same rule for third-party plugins: a worker may not rewrite their hooks or prompts. */
+function vendorPluginDenies(ctx: RunContext): string[] {
+  if (ctx.vendorPluginsDir === undefined) return [];
+  const path = `/${ctx.vendorPluginsDir.replace(/\/+$/, '')}/**`;
+  return [`Edit(${path})`, `Write(${path})`];
+}
+
 export async function buildWorkerSettings(
   ctx: RunContext,
   taskKind?: RunSpec['taskKind'],
@@ -218,6 +225,7 @@ export async function buildWorkerSettings(
         ...baseBranchDenies(remote, baseBranch),
         ...BROWSER_DENIED_TOOLS.map(playwrightToolName),
         ...ownerPluginDenies(ctx),
+        ...vendorPluginDenies(ctx),
         ...claudeAiDenyRules(connectors),
       ]),
     },
