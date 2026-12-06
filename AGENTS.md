@@ -19,7 +19,7 @@ STATUS.md                    current state, what is done, what is next — read 
 CHANGELOG.md                 what changed, by the day it reached main; each change adds its own entry
 LEARNINGS.md                 workspace and local-dev lessons; each module keeps its own <module>/LEARNINGS.md
 .claude/agents/              implementer, test-writer, verifier, spec-creator
-.claude/skills/              stack skills: onion-architecture, fastify, drizzle, react, zod; web-design-system (Graphite UI); engineering-insights (LEARNINGS.md)
+.claude/skills/              stack skills: onion-architecture, fastify, drizzle, react, zod; web-design-system (Graphite UI); engineering-insights (LEARNINGS.md); pr-description (pull request bodies)
 docs/specs/                  what and why: abstract spec, UI design brief, feature specs
 docs/architecture/           how it is built (README + overview.html)
 docs/decisions/architecture/ ADRs — technical decisions that constrain the code
@@ -53,5 +53,6 @@ entry rather than duplicating it. If nothing non-obvious came up, write nothing.
 - Secrets live only in Infisical; `~/.jarvis/.env` is the local fallback (ADR-0015). Limits and settings in `~/.jarvis/jarvis.config.json`. Commit only the `*.example` files — never a literal credential, compose and systemd included.
 - Keep diffs in scope: no drive-by refactors, renames or "improvements" outside the task.
 - Conventional commits. Branch from `main`.
+- Write every pull request body with the `pr-description` skill: stat line first, schemes, real validation results, `Test this branch` last.
 - A change that alters behavior, config or operations adds its bullet to `CHANGELOG.md` in the same PR (or the same commit to `main`). Not after a deploy.
 - Reply to the user in the language they wrote in. Code, identifiers, specs and all documentation are in English.
