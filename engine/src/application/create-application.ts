@@ -24,6 +24,7 @@ import { ExpirePermission } from './permissions/expire-permission.js';
 import { PermissionWaiters } from './permissions/permission-waiters.js';
 import { RequestPermission } from './permissions/request-permission.js';
 import { GetArtifact } from './queries/get-artifact.js';
+import { GetExplain } from './queries/get-explain.js';
 import { GetConfig } from './queries/get-config.js';
 import { GetConnections } from './queries/get-connections.js';
 import { GetHealth } from './queries/get-health.js';
@@ -208,6 +209,7 @@ export interface Application {
   readonly getTasks: GetTasks;
   readonly getTask: GetTask;
   readonly getArtifact: GetArtifact;
+  readonly getExplain: GetExplain;
   readonly getSession: GetSession;
   readonly getRunEvents: GetRunEvents;
   readonly getOverview: GetOverview;
@@ -400,6 +402,7 @@ export function createApplication(ports: ApplicationPorts): Application {
     getTasks: new GetTasks({ uow, runs: notifiers.runs }),
     getTask: new GetTask({ uow, runs: notifiers.runs, config, artifacts }),
     getArtifact: new GetArtifact({ uow, artifacts }),
+    getExplain: new GetExplain({ uow, artifacts }),
     getSession: new GetSession({ uow, config, clock }),
     getRunEvents: new GetRunEvents({ uow }),
     getOverview: new GetOverview({ uow, runs: notifiers.runs, config, clock }),

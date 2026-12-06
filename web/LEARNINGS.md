@@ -33,6 +33,15 @@ describes `--color-text-faint-decor`, which is a different token.
 
 ## Codebase Patterns
 
+### 2026-12-06 — a reply from the spec page reaches the composer through `postMessage`, checked by frame
+
+`ThreadView` calls `useExplainReplies` (`messages/ExplainFrame.tsx`). A `message` counts only when
+`event.source` is the `contentWindow` of an `iframe[data-explain-frame]` in the document and `replyOf` accepts
+its shape (`source: 'jarvis-explain'`, type `visual-explainer:response`, a non-empty string under 20 000
+characters). The text is appended to the draft; nothing is sent. A sandboxed frame has an opaque origin, so
+`event.origin` is `"null"` and cannot be used as the check.
+In jsdom, dispatch `new MessageEvent('message', { data, source: frame.contentWindow })` to test it.
+
 ### 2026-12-03 — a wide-table page opts out of the 72 rem frame with `pageWide`, not by overriding `max-width`
 
 The task page's runs table has twelve columns; in the shared 72 rem frame its name and `Started` cells

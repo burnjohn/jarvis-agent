@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { ThreadDetailDto } from '@jarvis/shared';
 import {
   useCanMutate,
@@ -12,6 +12,7 @@ import { Loading } from '../../components/Loading';
 import { ActiveRunRow } from './ActiveRunRow';
 import { Composer } from './Composer';
 import { groupRuns } from './messages/groupRuns';
+import { useExplainReplies } from './messages/ExplainFrame';
 import { groupSystem } from './messages/groupSystem';
 import { MessageItem, OwnerBubble } from './messages/MessageItem';
 import { SystemLines } from './messages/SystemLines';
@@ -87,6 +88,14 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
   const post = usePostMessage(thread.id);
   const dispatcher = useSession(thread.dispatcherSessionId ?? undefined);
   const [draft, setDraft] = useState('');
+  // ADR-0032: a reply made on the spec page lands in the composer; the owner sends it.
+  useExplainReplies(
+    useCallback(
+      (text: string) =>
+        setDraft((current) => (current.trim() === '' ? text : `${current}\n\n${text}`)),
+      [],
+    ),
+  );
   const [failed, setFailed] = useState<FailedSend[]>([]);
   const nextId = useRef(0);
   const feed = useRef<HTMLDivElement>(null);

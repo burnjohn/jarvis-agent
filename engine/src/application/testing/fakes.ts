@@ -9,7 +9,12 @@ import {
 import type { EnvironmentPlan } from '@jarvis/shared';
 import { memoryEntries, parseMemory } from '../../domain/index.js';
 import type { IsoTime, Message } from '../../domain/index.js';
-import type { ArtifactBlob, ArtifactFile, ArtifactStore } from '../ports/artifact-store.js';
+import type {
+  ArtifactBlob,
+  ArtifactFile,
+  ArtifactStore,
+  ExplainPage,
+} from '../ports/artifact-store.js';
 import type { BranchPublisher, BranchStatus, PushResult } from '../ports/branch-publisher.js';
 import type {
   CheckResult,
@@ -209,6 +214,7 @@ export class FakeRepoResolver implements RepoResolver {
 export class InMemoryArtifactStore implements ArtifactStore {
   private readonly files = new Map<string, { content: string; updatedAt: IsoTime }>();
   private readonly images = new Map<string, Uint8Array>();
+  private readonly explain = new Map<string, ExplainPage>();
   private readonly engineFiles = new Map<string, string>();
 
   constructor(private readonly clock: Clock = new FakeClock()) {}
@@ -236,7 +242,17 @@ export class InMemoryArtifactStore implements ArtifactStore {
     }));
   }
 
+  /** Test helper: the page the worker draws (ADR-0032). */
+  writeExplain(taskId: string, html: string, updatedAt: IsoTime = this.clock.now()): void {
+    this.explain.set(taskId, { html, updatedAt });
+  }
+
+  async readExplain(taskId: string): Promise<ExplainPage | null> {
+    return this.explain.get(taskId) ?? null;
+  }
+
   async remove(taskId: string): Promise<void> {
+    this.explain.delete(taskId);
     for (const files of [this.files, this.images, this.engineFiles]) {
       for (const key of [...files.keys()]) if (key.startsWith(`${taskId}/`)) files.delete(key);
     }

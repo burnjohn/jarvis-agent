@@ -657,6 +657,84 @@ describe('answerable cards', () => {
     expect(posts(spy, '/api/messages/d1/answer')).toEqual([{ decision: 'approve' }]);
   });
 
+  describe('the spec page (ADR-0032)', () => {
+    const withPage = () =>
+      decision({
+        body: {
+          taskId: 'T-12',
+          summary: 'Spec and plan ready',
+          artifacts: ['spec.md', 'plan.md'],
+          explain: true,
+        },
+      });
+    const fromFrame = (data: unknown, frame: HTMLIFrameElement) =>
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { data, source: frame.contentWindow }));
+      });
+    const reply = (markdown: string) => ({
+      source: 'jarvis-explain',
+      message: { type: 'visual-explainer:response', markdown },
+    });
+
+    it('leads with the page and keeps spec.md and plan.md for agents', async () => {
+      openThread([withPage()]);
+
+      expect(await screen.findByRole('button', { name: 'Open the spec page' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Open in a new tab/ })).toHaveAttribute(
+        'href',
+        '/api/tasks/T-12/explain',
+      );
+      expect(screen.queryByRole('list', { name: 'Artifacts' })).not.toBeInTheDocument();
+    });
+
+    it('opens the page in a sandboxed frame without the app origin', async () => {
+      const user = userEvent.setup();
+      openThread([withPage()]);
+
+      await user.click(await screen.findByRole('button', { name: 'Open the spec page' }));
+      const frame = screen.getByTitle('Spec page for T-12');
+
+      expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+      expect(frame).toHaveAttribute('src', '/api/tasks/T-12/explain');
+    });
+
+    it('puts a reply from the page into the composer, and sends nothing', async () => {
+      const user = userEvent.setup();
+      const { spy } = renderChat('/chat/th-1', {
+        'GET /api/threads/th-1': detail([withPage()]),
+        'POST /api/threads/th-1/messages': {},
+      });
+      await user.click(await screen.findByRole('button', { name: 'Open the spec page' }));
+      const frame = screen.getByTitle('Spec page for T-12') as HTMLIFrameElement;
+
+      fromFrame(reply('## Answers\n- retention: 30 days'), frame);
+
+      expect(await screen.findByDisplayValue(/retention: 30 days/)).toBeInTheDocument();
+      expect(posts(spy, '/api/threads/th-1/messages')).toEqual([]);
+    });
+
+    it('ignores a message that does not come from the frame', async () => {
+      const user = userEvent.setup();
+      openThread([withPage()]);
+      await user.click(await screen.findByRole('button', { name: 'Open the spec page' }));
+
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', { data: reply('forged'), source: window }),
+        );
+      });
+
+      expect(screen.queryByDisplayValue('forged')).not.toBeInTheDocument();
+    });
+
+    it('keeps the Markdown preview for a card without a page', async () => {
+      openThread([decision()]);
+
+      expect(await screen.findByRole('list', { name: 'Artifacts' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Open the spec page' })).not.toBeInTheDocument();
+    });
+  });
+
   it('requests changes with a comment', async () => {
     const user = userEvent.setup();
     const { spy } = renderChat('/chat/th-1', {

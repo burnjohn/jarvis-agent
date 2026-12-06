@@ -12,3 +12,4 @@ What Jarvis does and why. One file per feature: `docs/specs/<feature-slug>.md`.
 | [Run retrospective](run-retrospective.md) — after a long task, analyze the runs' token spend and propose only savings ≥ the threshold | draft (2026-11-09) |
 | [Agent capabilities](agent-capabilities.md) — a page listing skills, subagents and MCP servers, and the owner's own skills and subagents as a second plugin | draft (2026-11-10) |
 | [Research tasks](research-tasks.md) — a `research` task kind for reviews, audits and investigations: read-only worker, report instead of spec/PR | draft (2026-12-02) |
+| [Visual spec explainer](visual-spec-explainer.md) — the spec reaches the owner as a page with diagrams, drawn by the worker and opened from the decision card in a sandbox; spec.md and plan.md stay for agents | implemented (2026-12-06) |
