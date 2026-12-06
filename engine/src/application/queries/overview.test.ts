@@ -25,6 +25,15 @@ describe('GetOverview', () => {
       events: [],
     });
     expect(Date.parse(overview.usage.resetsAt)).toBeGreaterThan(Date.parse(app.clock.now()));
+    expect(overview.plan).toBeNull();
+  });
+
+  it('reports the owner\'s Claude plan next to the limits', async () => {
+    const app = buildTestApp({ subscriptionPlan: 'ultra' });
+
+    const overview = OverviewDtoSchema.parse(await app.getOverview.execute());
+
+    expect(overview.plan).toBe('ultra');
   });
 
   it('shows the running dispatcher and worker with what they are doing, and the queue behind them', async () => {

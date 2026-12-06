@@ -54,6 +54,7 @@ import { PostOwnerMessage } from './conversation/post-owner-message.js';
 import { Reply } from './conversation/reply.js';
 import { SendToTask } from './conversation/send-to-task.js';
 import { ThreadMessages } from './conversation/thread-messages.js';
+import type { SubscriptionPlanSource } from './ports/subscription-plan-source.js';
 import type { AgentRunner } from './ports/agent-runner.js';
 import type { ArtifactStore } from './ports/artifact-store.js';
 import type { AttachmentStore } from './ports/attachment-store.js';
@@ -145,6 +146,8 @@ export interface ApplicationPorts extends Omit<Notifiers, 'runs'> {
   readonly ownerPlugin: OwnerPluginStore;
   /** The engine's version, read once at start-up. */
   readonly version: string;
+  /** The owner's Claude plan for the usage meter; left out in tests. */
+  readonly subscriptionPlan?: SubscriptionPlanSource;
   /**
    * What the task and conversation use cases ask for runs. The `RunScheduler` by default; tests
    * that only check what was asked pass a recording one so no process is involved.
@@ -427,7 +430,13 @@ export function createApplication(ports: ApplicationPorts): Application {
     getExplain: new GetExplain({ uow, artifacts }),
     getSession: new GetSession({ uow, config, clock }),
     getRunEvents: new GetRunEvents({ uow }),
-    getOverview: new GetOverview({ uow, runs: notifiers.runs, config, clock }),
+    getOverview: new GetOverview({
+      uow,
+      runs: notifiers.runs,
+      config,
+      clock,
+      ...(ports.subscriptionPlan === undefined ? {} : { plan: ports.subscriptionPlan }),
+    }),
     getConfig: new GetConfig({
       uow,
       clock,
