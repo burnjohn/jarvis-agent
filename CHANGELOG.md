@@ -15,6 +15,7 @@ unless they change how people work.
 
 ## 2026-12-06
 
+- **Fixed:** page loaders (`Loading thread…`, `Loading task…`) sit centered instead of at the left edge (#30).
 - **Added:** the spec reaches the owner as a page with diagrams. The worker draws `explain.html` from `spec.md`
   and `plan.md` before it submits; the decision card says the spec is ready and opens the page in a sandboxed
   frame or a tab of its own, and a reply made on the page lands in the composer. `spec.md` and `plan.md` stay

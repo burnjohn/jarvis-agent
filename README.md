@@ -25,12 +25,14 @@
   <a href="STATUS.md">Status</a>
 </p>
 
-![Jarvis chat: a QuickBlog redesign task after spec approval, with worker progress, the result card for draft PR #39, and the task's artifacts, runs, cost and limits on the right](docs/images/jarvis-chat.png)
+![Jarvis chat: task T-25 "Show estimated reading time on posts" after draft PR #46 opened, with the worker's summary in the thread and, on the right, the task's artifacts, each run with its subagents and skills, tokens, the notional cost and the limits](docs/images/jarvis-chat.png)
 
-<sub>A real task: "Redesign QuickBlog with a futuristic, award-style UI". After the spec is approved, the worker
-commits task by task, three subagents rework pages in parallel, the reviewer finds a blocker and it gets fixed,
-the UI tester walks every page, and the result card links draft PR #39. On the right: the task's artifacts,
-every run with its model and duration, the notional cost, and how much of each limit is used.</sub>
+<sub>A real task, T-25: "show an estimated reading time on every post" in a small blog. The worker found the
+feature half there, asked four questions before writing the spec, built it after approval, passed two review
+rounds, checked the pages at desktop and phone widths in a real browser and opened draft PR #46 in 18
+minutes, for a notional $5.05. Lint was already red on main with the same errors, so the PR went out with lint
+skipped and that said plainly, instead of blaming the task. On the right: every run with the subagents and
+skills inside it and the tokens each one used.</sub>
 
 ## Why Jarvis
 
@@ -56,15 +58,17 @@ the PR**.
 
 Write in the web chat the way you would to a teammate. Jarvis picks the route.
 
-| You write                                                           | Jarvis does                                                                        | You get                                  |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------- |
-| "Add tag filtering to the blog list, design is in this Notion page" | **Build**: context → spec for approval → plan → code → checks → review → draft PR  | a draft PR, then CI and review follow-up |
-| "Check the UI of PR #42"                                            | **UI check**: starts the app, walks the pages in a real browser, takes screenshots | a verdict with screenshots in the thread |
-| "Audit the auth flow of this repo for security issues"              | **Research**: read-only investigation, no spec, no code                            | a report with sources                    |
-| "What's the status of T-12?"                                        | answers directly from the engine's state                                           | a reply                                  |
+| You write                                                           | Jarvis does                                                                         | You get                                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------- |
+| "Add tag filtering to the blog list, design is in this Notion page" | **Build**: context → spec and plan for approval → code → review → checks → draft PR | a draft PR, then CI and review follow-up |
+| "Check the UI of PR #42"                                            | **UI check**: starts the app, walks the pages in a real browser, takes screenshots  | a verdict with screenshots in the thread |
+| "Audit the auth flow of this repo for security issues"              | **Research**: read-only investigation, no spec, no code                             | a report with sources                    |
+| "What's the status of T-12?"                                        | answers directly from the engine's state                                            | a reply                                  |
 
 ## Features
 
+- **A spec you can see.** The worker draws the spec and the plan as a page with diagrams; you open it from the
+  approval card, and a reply written on the page lands in the composer.
 - **Spec-driven flow** with artifacts you can read: `context.md`, `spec.md`, `plan.md`, `tasks.md`,
   `decisions.md`, `review.md`, `result.md`.
 - **Right-sized execution.** Small changes go straight through; big plans are split into lanes, each built by
@@ -72,6 +76,8 @@ Write in the web chat the way you would to a teammate. Jarvis picks the route.
 - **Browser UI checks** with Playwright: for UI work before the PR, or on demand for any open PR, with screenshots.
 - **CI and review follow-up** through a GitHub watcher, from a separate bot account.
 - **Context from your docs**: Notion, Google Docs and Google Drive, read-only.
+- **Attachments in the chat**: images and PDFs, kept until the task ends.
+- **Plugins**: third-party Claude Code plugins in `~/.jarvis/plugins` load into every run.
 - **Hard limits** on turns, dollars per run, tokens per day, fix rounds, commits and PR comments, all in one
   config file.
 - **Full visibility**: every run with its model, duration, tokens, notional cost and live event log; how much
@@ -82,17 +88,43 @@ Write in the web chat the way you would to a teammate. Jarvis picks the route.
 
 ## How a build task flows
 
-| Stage        | What happens                                                         | What you get                        |
-| ------------ | -------------------------------------------------------------------- | ----------------------------------- |
-| 1. Chat      | you describe the task in the web chat                                | a thread and a task `T-n`           |
-| 2. Context   | the worker reads the repo and the docs you linked, read-only         | `context.md`, the check commands    |
-| 3. Spec      | it writes what will change and how it will be checked                | `spec.md` and an **Approve** button |
-| 4. Plan      | once you approve, it splits the spec into tasks                      | `plan.md`, `tasks.md`               |
-| 5. Code      | it implements in its own worktree on `jarvis/T-n`, a commit per task | commits                             |
-| 6. Checks    | the **engine** runs the checks                                       | green, or exactly what is red       |
-| 7. Review    | a reviewer pass, plus a browser UI check for UI work                 | fixes, screenshots                  |
-| 8. Draft PR  | the engine pushes the branch and opens a draft PR                    | `result.md` and the PR link         |
-| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report  | a PR ready for a human merge        |
+| Stage        | What happens                                                                                                                                           | What you get                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| 1. Chat      | you describe the task in the web chat                                                                                                                  | a thread and a task `T-n`                    |
+| 2. Context   | reads the repo and linked docs, read-only; picks the check commands and runs each on main                                                              | `context.md`                                 |
+| 3. Spec      | it writes what will change and how it will be checked                                                                                                  | `spec.md`                                    |
+| 4. Plan      | it splits the spec into tasks, picks a mode (Quick, Small or Big) and asks for approval                                                                | `plan.md`, `tasks.md`, an **Approve** button |
+| 5. Code      | after you approve: own worktree on `jarvis/T-n`, a commit per task; Big plans run in lanes of `implementer` subagents, then the worker runs the checks | commits                                      |
+| 6. Review    | one read-only reviewer gate, plus a browser UI check for UI work                                                                                       | `review.md`, fixes, screenshots              |
+| 7. Checks    | on `open_pr` the **engine** runs the agreed checks itself                                                                                              | green, or exactly what is red                |
+| 8. Draft PR  | only if green: the engine pushes the branch and opens a draft PR                                                                                       | `result.md` and the PR link                  |
+| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report                                                                                    | a PR ready for a human merge                 |
+
+A worker that stops mid-task after a rate limit or a crash is continued on its own, up to a configured limit; a message you send
+while it works waits, marked unread, until the worker picks it up.
+
+## The web app
+
+One window: the threads on the left, grouped by **Waiting for you**, **Working** and **Settled**; the chat in
+the middle; the task panel on the right with its facts, stages, artifacts, runs and limits.
+
+| You approve before any code                                                                                                                                                                           | A research task ends in a report                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The spec approval card for T-25: a summary of what changes, the checks the worker ran on main, links to spec.md and plan.md, and Approve and Request changes](docs/images/jarvis-spec-approval.png) | ![Research task T-26 in the light theme: an authentication audit of the blog, ten risks ranked by severity, each with the file and line and a fix, for a notional $1.16](docs/images/jarvis-research.png) |
+
+<img src="docs/images/jarvis-phone.png" alt="The same research thread on a phone: a top bar with the menu and the engine state, the report and the composer" width="260" align="right">
+
+- **Threads and tasks.** Each task shows its stage, the branch and the PR right in the list; a question or an
+  approval moves the thread to **Waiting for you**.
+- **Runs you can see into.** Every worker run lists the subagents and skills it started, with the tokens of
+  each subagent when the CLI reports them, and the task page splits the total by run.
+- **Limits in view.** Tokens used today against the daily budget, and the subscription's 5-hour and weekly
+  windows, so a long task does not end in a rate limit by surprise.
+- **Phone layout.** A top bar and a sidebar drawer below 720 px; add it to the Home Screen and reach your
+  server's Jarvis over Tailscale from anywhere.
+- **Dark and light themes**, a worker console for each run, and deleting a thread or a single message.
+
+<br clear="right">
 
 ## How it works
 
@@ -130,6 +162,8 @@ far), each with rules you can check against the code.
 - **Subscription only, no public address.** The engine refuses to start with `ANTHROPIC_API_KEY` or with a
   login that is not a subscription. Servers listen on loopback, remote access goes through Tailscale, secrets
   live in Infisical.
+- **Memory you can read.** What the agent learns about you goes into one file that you review
+  ([ADR-0021](docs/decisions/architecture/0021-self-curating-memory-in-one-file.md)).
 
 ## How it compares
 
