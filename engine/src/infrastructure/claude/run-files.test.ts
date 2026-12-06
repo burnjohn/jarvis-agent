@@ -280,6 +280,17 @@ describe('writeRunFiles', () => {
       expect(allow).not.toContain('mcp__jarvis__approve');
     });
 
+    // ADR-0031: third-party plugins carry hooks and prompts the next run starts with.
+    it('denies the worker writing the vendor plugins, even before one exists', async () => {
+      await writeRunFiles(runDir, specOf(), ctxOf({ vendorPluginsDir: '/home/o/.jarvis/plugins' }));
+      expect(permissions().deny).toEqual(
+        expect.arrayContaining([
+          'Edit(//home/o/.jarvis/plugins/**)',
+          'Write(//home/o/.jarvis/plugins/**)',
+        ]),
+      );
+    });
+
     // ADR-0025: the owner's skills and subagents are the agent's own instructions.
     it('denies the worker writing the owner plugin, even before it exists', async () => {
       await writeRunFiles(runDir, specOf(), ctxOf({ ownerPluginDir: '/home/o/.jarvis/plugin' }));

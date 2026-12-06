@@ -54,6 +54,35 @@ describe('buildRunArgs', () => {
     });
   });
 
+  describe('vendor plugins (ADR-0031)', () => {
+    const pluginDirs = (args: string[]) =>
+      args.flatMap((arg, i) => (arg === '--plugin-dir' ? [args[i + 1]] : []));
+
+    it.each([
+      ['dispatcher', specOf({ role: 'dispatcher' })],
+      ['worker', specOf({ role: 'worker' })],
+      ['ui_check', specOf({ taskKind: 'ui_check' })],
+    ])('are loaded after the owner plugin for a %s run', (_role, spec) => {
+      const withVendor = {
+        ...ctx,
+        ownerPluginDir: '/home/.jarvis/plugin',
+        ownerPluginPresent: true,
+        vendorPluginDirs: ['/home/.jarvis/plugins/ponytail'],
+      };
+      expect(pluginDirs(buildRunArgs(spec, withVendor))).toEqual([
+        '/repo/agent',
+        '/home/.jarvis/plugin',
+        '/home/.jarvis/plugins/ponytail',
+      ]);
+    });
+
+    it('add nothing when none is installed', () => {
+      expect(pluginDirs(buildRunArgs(specOf(), { ...ctx, vendorPluginDirs: [] }))).toEqual([
+        '/repo/agent',
+      ]);
+    });
+  });
+
   // A ui_check run's working directory is the pull request's head. `project` and `local` would
   // read `.claude/settings.json` from that tree: it cannot widen permissions (project `allow`
   // rules wait for workspace trust, which a task worktree never has), but its `deny` and `ask`
