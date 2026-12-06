@@ -27,6 +27,10 @@
     "firstProgressUpdateSeconds": 30,
     "progressUpdateMinutes": 1
   },
+  "attachments": {
+    "maxFileMb": 10,
+    "maxPerMessage": 5
+  },
   "watch": {
     "pollSeconds": 60
   },

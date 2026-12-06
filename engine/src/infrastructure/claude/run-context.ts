@@ -12,6 +12,8 @@ export interface RunContext {
    * worker is denied writing there even before the plugin exists.
    */
   readonly ownerPluginDir?: string;
+  /** ADR-0032: where the owner's chat attachments live; no run may edit or write there (ATT-19). */
+  readonly attachmentsDir?: string;
   /** True when `ownerPluginDir` is a plugin (has `.claude-plugin/plugin.json`): every run loads it after `agentDir`. */
   readonly ownerPluginPresent?: boolean;
   /**

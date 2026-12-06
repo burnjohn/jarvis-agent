@@ -197,6 +197,13 @@ function vendorPluginDenies(ctx: RunContext): string[] {
   return [`Edit(${path})`, `Write(${path})`];
 }
 
+/** ATT-19: the owner's files are input; a run cannot rewrite or replace them. */
+function attachmentDenies(ctx: RunContext): string[] {
+  if (ctx.attachmentsDir === undefined) return [];
+  const path = `/${ctx.attachmentsDir.replace(/\/+$/, '')}/**`;
+  return [`Edit(${path})`, `Write(${path})`];
+}
+
 export async function buildWorkerSettings(
   ctx: RunContext,
   taskKind?: RunSpec['taskKind'],
@@ -226,6 +233,7 @@ export async function buildWorkerSettings(
         ...BROWSER_DENIED_TOOLS.map(playwrightToolName),
         ...ownerPluginDenies(ctx),
         ...vendorPluginDenies(ctx),
+        ...attachmentDenies(ctx),
         ...claudeAiDenyRules(connectors),
       ]),
     },

@@ -9,7 +9,9 @@ import {
 import type { EnvironmentPlan } from '@jarvis/shared';
 import { memoryEntries, parseMemory } from '../../domain/index.js';
 import type { IsoTime, Message } from '../../domain/index.js';
+import type { AttachmentDto } from '@jarvis/shared';
 import type { ArtifactBlob, ArtifactFile, ArtifactStore } from '../ports/artifact-store.js';
+import type { AttachmentFile, AttachmentStore } from '../ports/attachment-store.js';
 import type { BranchPublisher, BranchStatus, PushResult } from '../ports/branch-publisher.js';
 import type {
   CheckResult,
@@ -737,5 +739,81 @@ export class FakeBranchPublisher implements BranchPublisher {
   async push(input: { taskId: string; repo: RepoTarget; sha: string }): Promise<PushResult> {
     this.pushes.push(input);
     return this.pushResult;
+  }
+}
+
+/** In-memory `AttachmentStore`: same refusals as the file adapter, no disk. */
+export class InMemoryAttachmentStore implements AttachmentStore {
+  private seq = 0;
+  readonly pending = new Map<string, AttachmentDto>();
+  /** `<threadId>/<id>` -> the file. */
+  readonly claimed = new Map<string, AttachmentDto>();
+
+  /** Test helper: an upload as if it had passed the file adapter's checks. */
+  seed(contentType: AttachmentDto['contentType'] = 'image/png', name = 'shot.png'): AttachmentDto {
+    this.seq += 1;
+    const id = this.seq.toString(16).padStart(32, '0');
+    const dto = { id, name, contentType, sizeBytes: 10 };
+    this.pending.set(id, dto);
+    return dto;
+  }
+
+  async stage(input: { bytes: Uint8Array; declaredType: string | null; name: string }) {
+    return this.seed(
+      (input.declaredType ?? 'image/png') as AttachmentDto['contentType'],
+      input.name,
+    );
+  }
+
+  async claim(ids: readonly string[], threadId: string): Promise<readonly AttachmentDto[]> {
+    const found = ids.map((id) => {
+      const dto = this.pending.get(id);
+      if (dto === undefined) {
+        throw new InvalidInputError(`Attachment ${id} does not exist or was already sent`);
+      }
+      return dto;
+    });
+    for (const dto of found) this.claimed.set(`${threadId}/${dto.id}`, dto);
+    return found;
+  }
+
+  async releasePending(ids: readonly string[]): Promise<void> {
+    for (const id of ids) this.pending.delete(id);
+  }
+
+  async unclaim(threadId: string, ids: readonly string[]): Promise<void> {
+    await this.removeFiles(threadId, ids);
+  }
+
+  async open(threadId: string, id: string): Promise<AttachmentFile | null> {
+    const dto = this.claimed.get(`${threadId}/${id}`);
+    return dto === undefined ? null : { ...dto, path: this.pathOf(threadId, dto) };
+  }
+
+  pathOf(threadId: string, attachment: Pick<AttachmentDto, 'id' | 'contentType'>): string {
+    return `/jarvis/attachments/${threadId}/${attachment.id}`;
+  }
+
+  async removeFiles(threadId: string, ids: readonly string[]): Promise<void> {
+    for (const id of ids) this.claimed.delete(`${threadId}/${id}`);
+  }
+
+  async removeThread(threadId: string): Promise<void> {
+    for (const key of [...this.claimed.keys()])
+      if (key.startsWith(`${threadId}/`)) this.claimed.delete(key);
+  }
+
+  async threadIds(): Promise<readonly string[]> {
+    return [...new Set([...this.claimed.keys()].map((key) => key.split('/')[0] ?? ''))];
+  }
+
+  async listThread(threadId: string): Promise<readonly string[]> {
+    return [...this.claimed.keys()]
+      .filter((key) => key.startsWith(`${threadId}/`))
+      .map((key) => key.slice(threadId.length + 1));
+  }
+
+  async sweepPending(): Promise<number> {
+    return 0;
   }
 }

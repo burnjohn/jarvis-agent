@@ -27,6 +27,8 @@ import type { CodeHost } from '../ports/code-host.js';
 import { fixLogPath, shortSha } from '../code-host/worker-input.js';
 import { worktreeFor } from '../tasks/worktree-for.js';
 import { taskRepoSlug } from '../profile/memory-support.js';
+import type { AttachmentPaths } from './owner-input.js';
+import { attachmentsOf, ownerInputText, threadAttachmentLines } from './owner-input.js';
 import { dispatcherMemoryBlock, ownerSections, workerMemoryBlock } from './memory-prompt.js';
 import { dispatcherFirstMessage, workerFirstMessage } from './run-prompt.js';
 import type { RunRegistry } from './run-registry.js';
@@ -44,6 +46,8 @@ export interface StartRunDeps {
   readonly runner: AgentRunner;
   readonly worktrees: WorktreeManager;
   readonly artifacts: ArtifactStore;
+  /** ADR-0032: where the owner's files are, for the input text. */
+  readonly attachments: AttachmentPaths;
   /** ADR-0018: read to describe the pull request a `ui_check` task is about. */
   readonly codeHost: CodeHost;
   readonly writer: TaskWriter;
@@ -164,6 +168,15 @@ export class StartRun {
       outbox,
       await tx.messages.queuedWorkerInput(task.id),
     );
+    // ATT-15: a session's first run also lists the files sent earlier in the thread.
+    const threadAttachments =
+      session.claudeSessionId === null
+        ? await threadAttachmentLines(
+            await tx.messages.listByThread(task.threadId),
+            this.deps.attachments,
+            new Set(pending.flatMap((m) => attachmentsOf(m).map((file) => file.id))),
+          )
+        : [];
     const worktree = await worktreeFor(worktrees, task);
     const notice = joinNotices([
       fixLog,
@@ -203,7 +216,8 @@ export class StartRun {
           softCapChars: config.current().memory.softCapChars,
           fileExists: (relativePath) => worktrees.hasFile(worktree.path, relativePath),
         }),
-        pending: pending.map(textOf),
+        pending: await Promise.all(pending.map((m) => ownerInputText(m, this.deps.attachments))),
+        threadAttachments,
         description,
       }),
     };
@@ -359,7 +373,7 @@ export class StartRun {
       firstMessage: dispatcherFirstMessage({
         preferences: ownerSections(profile),
         learned: dispatcherMemoryBlock(profile),
-        messages: delivered.map(textOf),
+        messages: await Promise.all(delivered.map((m) => ownerInputText(m, this.deps.attachments))),
       }),
     };
   }
@@ -504,8 +518,6 @@ function ciLogContent(
     })
     .join('\n\n');
 }
-
-const textOf = (message: Message): string => String(message.body.text ?? '');
 
 /** The description the dispatcher gave when it created the task (`task_created` journal event). */
 async function descriptionOf(tx: Repositories, taskId: string): Promise<string | null> {

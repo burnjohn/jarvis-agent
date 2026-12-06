@@ -66,6 +66,34 @@
   white-space: nowrap;
 }
 
+.attach {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
+.attach:hover:not(:disabled) {
+  color: var(--color-text-1);
+  background: var(--surface-hover);
+}
+
+.attach:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.attach:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 .send {
   display: inline-grid;
   flex: none;
@@ -162,9 +190,13 @@
     white-space: normal;
   }
 
+  .attach,
   .send {
     width: 2.75rem;
     height: 2.75rem;
+  }
+
+  .send {
     margin-inline-start: auto;
   }
 }

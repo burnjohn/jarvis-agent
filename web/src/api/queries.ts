@@ -31,7 +31,7 @@ import {
   type TaskModel,
   type UsageQuery,
 } from '@jarvis/shared';
-import { del, get, post, postVoid, put, putVoid } from './client';
+import { attachmentExists, del, get, post, postVoid, put, putVoid } from './client';
 import { keys } from './keys';
 
 /* Hooks are the only thing features import from `api/`. */
@@ -130,6 +130,17 @@ export const useConnections = () =>
   useQuery({
     queryKey: keys.connections,
     queryFn: () => get('/connections', ConnectionsDtoSchema),
+  });
+
+/**
+ * Whether a file the owner sent can still be read. It is removed when its task ends, so a PDF
+ * (which cannot report a load error the way an image does) is asked with a HEAD request.
+ */
+export const useAttachmentAvailable = (url: string) =>
+  useQuery({
+    queryKey: ['attachment-available', url],
+    queryFn: () => attachmentExists(url),
+    staleTime: 60_000,
   });
 
 /* ---- mutations ---- */
