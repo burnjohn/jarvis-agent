@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/security-review-gate.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/security-review-gate.sh\"",
             "timeout": 15,
             "statusMessage": "Checking for secrets before commit/push/deploy..."
           }

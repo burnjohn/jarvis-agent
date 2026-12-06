@@ -4,6 +4,13 @@
 # remember to invoke that skill. Blocks the real command if a known secret shape is found.
 set -euo pipefail
 
+# The gate cannot read the command without jq. Say so and block, instead of dying with a bare
+# "command not found" that looks like a broken hook and lets the commit through unchecked.
+if ! command -v jq >/dev/null 2>&1; then
+  echo "security-review gate: jq is not installed, so the secret check cannot run. Install jq (brew install jq)." >&2
+  exit 2
+fi
+
 input="$(cat)"
 command="$(printf '%s' "$input" | jq -r '.tool_input.command // empty')"
 
