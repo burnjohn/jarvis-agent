@@ -15,6 +15,10 @@ unless they change how people work.
 
 ## 2026-12-06
 
+- **Changed:** the usage meter in the sidebar shows the limits of the owner's Claude plan. The engine reads
+  the plan (Pro, Max, Ultra) from the account profile the `claude` CLI keeps in `.claude.json` and sends it
+  in `GET /api/overview`; the meter names the plan and shows the 5-hour row only on Pro and Max, or while
+  the CLI reports a current one. On Ultra the stale `5h 0%` row is gone. (T-28)
 - **Added:** the spec reaches the owner as a page with diagrams. The worker draws `explain.html` from `spec.md`
   and `plan.md` before it submits; the decision card says the spec is ready and opens the page in a sandboxed
   frame or a tab of its own, and a reply made on the page lands in the composer. `spec.md` and `plan.md` stay
