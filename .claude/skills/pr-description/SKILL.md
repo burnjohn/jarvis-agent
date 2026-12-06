@@ -15,7 +15,7 @@ every change without opening the diff first. The shape below is the default; ada
 
 ## Summary                                       ← always, 2–3 short bullets
 ## What problem it solves                        ← feature and logic PRs
-## How it works                                  ← feature and logic PRs: numbered steps + small ASCII schemes
+## How it works                                  ← feature and logic PRs: numbered steps + a scheme for each (see section 3)
 ## What changed                                  ← always
 ## Review notes                                  ← when the diff will surprise a reviewer
 ## Validation                                    ← always: real results with real numbers
@@ -32,9 +32,8 @@ description.
 
 - **Bullets everywhere.** No prose paragraphs, Summary included. One idea per bullet, one line where possible.
 - **Very simple words.** Explain like to a teammate who has never seen this code. No jargon chains.
-- **Elementary schemes.** In `How it works`, numbered bold steps (`**1. The worker draws the page.**`), each
-  with a tiny ASCII scheme in a plain code block: boxes, arrows (`──►`, `▼`), `?` for branches. Prefer these
-  to Mermaid, which GitHub may not render in every view.
+- **Schemes over words.** Explain a flow, a state change or a structure with a scheme, not a paragraph. Pick
+  the tool by section 3. Every scheme has a one-line caption that says what to look at.
 - **Short.** Cut anything a reviewer can get from the diff. A section that reads like an essay is wrong.
 - **Lead with the concrete case.** Say what this PR does for its feature first. Mention generality in one
   Summary bullet, not by rewriting the body around an abstraction.
@@ -81,7 +80,7 @@ folder counts as Logic; say so in `Review notes`.
 **What problem it solves.** 3–5 bullets: the situation now, what is wrong or missing, the expected behavior,
 and what is deliberately left untouched.
 
-**How it works.** Numbered bold steps, each with a one-line explanation and a tiny scheme:
+**How it works.** Numbered bold steps, each with a one-line explanation and a scheme (section 3). A tiny ASCII scheme is enough for a branch or a hand-off:
 
 ````markdown
 **2. The engine serves it sandboxed.**
@@ -134,7 +133,60 @@ Describe the behavior exercised, not just the number of added specs.
   claim a mocked UI check proves backend behavior.
 - **Validation:** the exact command and its real result.
 
-## 3. Test this branch
+## 3. Schemes for workflows, flows and architecture
+
+Some changes cannot be understood from a diff: a new or changed **workflow** (a pipeline, stages, who hands
+what to whom), a **flow** (a request, a message, a state machine), a **structure** (modules, layers,
+a data model) or the **architecture** itself (a new service, port, adapter or boundary). For these the PR body
+**must** show, before any file list:
+
+1. **How it works now**, the new thing, as a scheme.
+2. **What it replaces**, when something existed: a short "before" next to the "after".
+3. **Where the change sits** in the whole: which neighbours it touches, and which ones stay untouched.
+4. A one-line **caption** under each scheme saying what to look at.
+
+Pick the lightest tool that is still clear:
+
+| What to show | Tool | Why |
+| --- | --- | --- |
+| One branch, one hand-off, a three-box flow | ASCII in a plain code block | Reads everywhere, diffs well, no rendering |
+| A workflow with stages, a request between services, a state machine, a small architecture | **Mermaid** in a ```` ```mermaid ```` block: `flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram` | GitHub draws it in the PR body, and the source stays editable |
+| A larger architecture, several layers, a before/after pair, many boxes | A **visual-explainer** page, saved as a PNG and attached like a UI screenshot (see Screenshots) | Mermaid gets crowded; a drawn page stays readable |
+
+Rules:
+
+- **Mermaid first** for anything with stages or time. Keep it to about 12 nodes; split it into two schemes
+  rather than one tangled one. Name boxes with the real names from the code (`SubmitSpec`, `explain.html`),
+  not general words.
+- **Before and after side by side** for a changed workflow: two blocks with the same layout, so the
+  difference is the only thing that moves.
+- **Draw only what changed, plus its neighbours.** A scheme of the whole system in every PR is noise.
+- For the visual-explainer page, use its `diff-review` mode for a change set, or `generate-web-diagram` for one
+  flow or structure (the skill is vendored in this repository under `agent/skills/visual-explainer/` once
+  ADR-0032 is merged; before that, use the plugin of the same name). Render it, open it, take a screenshot of the
+  scheme, upload it as in Screenshots. Check the image for private data first.
+- The same scheme belongs in the spec or the ADR when the PR changes a decision. Link it from there; do not
+  keep two different drawings.
+- A scheme that disagrees with the code is worse than none. Draw it from the code you changed, then re-read it
+  against the diff before you create the PR.
+
+Example, a changed workflow:
+
+````markdown
+**1. The worker draws a page before it submits.**
+
+```mermaid
+flowchart LR
+  A[spec.md + plan.md] --> B[explain.src.html]
+  B -->|render.mjs| C[explain.html]
+  C --> D[SubmitSpec]
+  D -->|explain: true| E[Decision card]
+```
+
+`explain.html` is new; the left box is unchanged. The card falls back to Markdown if the page is stale.
+````
+
+## 4. Test this branch
 
 Always the last section, always this heading. Jarvis has no preview environment per PR, so say how to run the
 change, from the branch's worktree:
