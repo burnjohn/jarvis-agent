@@ -28,7 +28,7 @@ describe('GetOverview', () => {
     expect(overview.plan).toBeNull();
   });
 
-  it('reports the owner\'s Claude plan next to the limits', async () => {
+  it("reports the owner's Claude plan next to the limits", async () => {
     const app = buildTestApp({ subscriptionPlan: 'ultra' });
 
     const overview = OverviewDtoSchema.parse(await app.getOverview.execute());

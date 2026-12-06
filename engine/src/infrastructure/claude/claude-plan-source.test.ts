@@ -35,7 +35,10 @@ describe('claudePlanSource', () => {
     const source = claudePlanSource({ CLAUDE_CONFIG_DIR: dir, HOME: '/nowhere' });
     expect(await source.current()).toBeNull();
 
-    writeFileSync(join(dir, '.claude.json'), JSON.stringify(account('claude_max', 'default_claude_max_20x')));
+    writeFileSync(
+      join(dir, '.claude.json'),
+      JSON.stringify(account('claude_max', 'default_claude_max_20x')),
+    );
     expect(await source.current()).toBe('ultra');
 
     writeFileSync(join(dir, '.claude.json'), '{ broken');
