@@ -63,8 +63,9 @@ server, and the sidebar comes up empty. To test contract changes, run the local 
 
 - `pnpm` resolves (nvm) in a shell that inherited the user's profile, and is missing in a clean environment
   (`env -i`). `corepack pnpm ...` stays the safe form when `pnpm` is "command not found".
-- Playwright's headless shell is now installed: a plain `chromium.launch()` from `web/` works.
-  `channel: 'chrome'` is only a fallback after a Playwright upgrade, before its browsers are downloaded.
+- Playwright's headless shell is installed on this laptop, so a plain `chromium.launch()` from `web/` works.
+  `pnpm install` doesn't download it: on a fresh machine, or after a Playwright upgrade, run
+  `corepack pnpm exec playwright install chromium` in `web/`, or fall back to `channel: 'chrome'`.
 
 ### 2026-12-01 — `pnpm` is not on PATH in non-interactive shells; use `corepack pnpm`
 
