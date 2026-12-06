@@ -15,6 +15,7 @@ unless they change how people work.
 
 ## 2026-12-06
 
+- **Added:** `pr-description` skill: every pull request body opens with a Logic/Tests/Docs stat line, then a summary, small schemes, what changed, real validation results, what is not done and how to test the branch (#PR).
 - **Added:** `CHANGELOG.md` and the rule that every change records itself there when it lands in `main`
   (#21).
 - **Fixed:** task-list checkboxes in rendered markdown are named by their item text, so screen readers and
