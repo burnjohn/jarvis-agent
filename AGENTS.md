@@ -16,6 +16,7 @@ that no ADR allows; propose an ADR first.
 ```
 AGENTS.md                    agent instructions (this file)
 STATUS.md                    current state, what is done, what is next — read it first, keep it updated
+CHANGELOG.md                 what changed and when it was deployed; entry added after every successful redeploy
 LEARNINGS.md                 workspace and local-dev lessons; each module keeps its own <module>/LEARNINGS.md
 .claude/agents/              implementer, test-writer, verifier, spec-creator
 .claude/skills/              stack skills: onion-architecture, fastify, drizzle, react, zod; web-design-system (Graphite UI); engineering-insights (LEARNINGS.md)
@@ -52,4 +53,5 @@ entry rather than duplicating it. If nothing non-obvious came up, write nothing.
 - Secrets live only in Infisical; `~/.jarvis/.env` is the local fallback (ADR-0015). Limits and settings in `~/.jarvis/jarvis.config.json`. Commit only the `*.example` files — never a literal credential, compose and systemd included.
 - Keep diffs in scope: no drive-by refactors, renames or "improvements" outside the task.
 - Conventional commits. Branch from `main`.
+- After a successful `pnpm run redeploy`, record what went out in `CHANGELOG.md` (see the `deployment` skill).
 - Reply to the user in the language they wrote in. Code, identifiers, specs and all documentation are in English.
