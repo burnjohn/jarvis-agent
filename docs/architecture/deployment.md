@@ -3,26 +3,7 @@
 How to run Jarvis on a server (ADR-0016) with secrets from Infisical (ADR-0015). Unit files, the
 Infisical wrapper and the `vite preview` block are in [`deploy/`](../../deploy/README.md).
 
-```mermaid
-flowchart LR
-    subgraph tailnet[Owner's tailnet]
-        laptop([Laptop / phone])
-        subgraph vps[Hetzner VPS, user jarvis]
-            ts[tailscale serve :443]
-            web[jarvis-web: vite preview 127.0.0.1:5180]
-            engine[jarvis-engine: 127.0.0.1:4310]
-            pg[(Postgres in Docker 127.0.0.1:5433)]
-            claude["claude -p (subscription login in ~/.claude)"]
-        end
-    end
-    inf[(Infisical: prod env)]
-    gh[(GitHub)]
-
-    laptop -- HTTPS --> ts --> web -- /api --> engine --> pg
-    engine --> claude
-    engine -- infisical run --> inf
-    claude & engine --> gh
-```
+![Jarvis on a server: inside your tailnet, tailscale serve on the VPS proxies HTTPS to jarvis-web on loopback, which forwards /api to jarvis-engine; the engine uses Postgres in Docker, spawns claude -p with the subscription login, takes secrets from Infisical, and talks to GitHub.](../images/deployment.svg)
 
 To try the Linux user, Node/pnpm and the headless `claude` login before the server exists, use the laptop
 rehearsal in [`docs/running.md`](../running.md) ("Rehearse the server setup", ADR-0016). It does not cover systemd, journald, Tailscale or
