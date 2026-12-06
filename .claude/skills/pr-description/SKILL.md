@@ -24,6 +24,8 @@ every change without opening the diff first. The shape below is the default; ada
 ## Test this branch                              ← always, always last
 ```
 
+A large PR keeps the body short and adds a `visual-explainer` page for the detail (section 5).
+
 `Summary`, `What changed`, `Validation` and `Test this branch` are the minimum. A docs-only or one-line fix PR
 may stop there. Keep explicit user requests about headings and omitted sections when updating an existing
 description.
@@ -205,6 +207,27 @@ change, from the branch's worktree:
   redeploy`."
 - A docs-only or agent-prompt-only PR: say what to read or which task to start to see the effect, or "Nothing
   to run; docs only."
+
+## 5. Large pull requests: a page to read
+
+A PR is **large** when any of these holds: more than about 15 files or 500 lines of Logic, a changed workflow or
+architecture, a new module, or a body that would pass about 80 lines. The body stays short and the detail goes
+to a page, so nobody has to read a wall of text.
+
+1. **Body first.** Stat line, Summary (3 bullets), the one or two key schemes (section 3), Validation, Not done,
+   `Test this branch`. Nothing else is long.
+2. **Page for the rest.** Run the `visual-explainer` skill in its `diff-review` mode on the branch against its
+   base. It renders one self-contained HTML page: the change by area, the schemes, before and after, risks,
+   open questions. Write it to a folder outside the repository (for example `~/.agent/diagrams/<branch>.html`),
+   open it in the browser and read it yourself before you hand it over.
+3. **Hand it over.** Give the owner the file path in chat. GitHub cannot host an HTML file, so the PR body gets
+   a screenshot of the page's top part (uploaded as in Screenshots) and one line: "Full walkthrough: page
+   generated from this branch, ask for it." Do not publish the page anywhere else unless the owner asks.
+4. **Same facts.** The page and the body must agree: numbers, names and the scheme come from the diff, not from
+   memory. If you change the PR, draw the page again.
+
+The same goes for the description of a big spec, plan or ADR: summary first, schemes next, the page for the
+detail.
 
 ## Workflow
 
