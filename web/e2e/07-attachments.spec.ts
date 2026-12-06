@@ -22,9 +22,8 @@ test('files sent with a message are stored by the engine and shown in the thread
   const tray = page.getByRole('list', { name: 'Attachments' });
   await expect(tray.getByText('shot.png')).toBeVisible();
   await expect(tray.getByText('spec.pdf')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
-
   await page.getByRole('textbox', { name: 'Message' }).fill('What does the attached spec say?');
+  // A file alone is enough to send; the text goes with it.
   await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.filter(

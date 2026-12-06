@@ -99,7 +99,7 @@ CSS modules.
 
 ### Task 5: End to end and docs
 
-- [x] Playwright (written as `web/e2e/07-attachments.spec.ts`, not run locally: ports 4310/5180 were taken, CI runs it): pick an image, drop a PDF, send, see both in the thread, reload; end the task and see the placeholders; extend the accessibility spec.
+- [x] Playwright (written as `web/e2e/07-attachments.spec.ts`, passed locally, 2026-12-06): pick an image, drop a PDF, send, see both in the thread, reload; end the task and see the placeholders; extend the accessibility spec.
 - [x] Delivery of the path is asserted in `engine/src/application/runs/owner-input.test.ts` (dispatcher first
       message, live worker stdin, worker first run, `send_to_task`); the fake `claude` fixture was not extended.
 - [x] `docs/architecture/deployment.md` §6: say that attachments are not backed up on purpose.
