@@ -91,6 +91,13 @@ export const JarvisConfigSchema = z.strictObject({
       progressUpdateMinutes: positiveInt(1),
     })
     .prefault({}),
+  /** ADR-0031: files the owner sends in the chat. */
+  attachments: z
+    .strictObject({
+      maxFileMb: positiveInt(10),
+      maxPerMessage: positiveInt(5),
+    })
+    .prefault({}),
   watch: z.strictObject({ pollSeconds: positiveInt(60) }).prefault({}),
   models: z
     .strictObject({ dispatcher: modelName, worker: modelName, reviewer: modelName })

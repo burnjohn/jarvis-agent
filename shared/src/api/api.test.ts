@@ -44,7 +44,34 @@ describe('ApiErrorSchema', () => {
 describe('request bodies', () => {
   it('rejects empty text and unknown keys', () => {
     expect(PostMessageBodySchema.safeParse({ text: '' }).success).toBe(false);
+    expect(PostMessageBodySchema.safeParse({}).success).toBe(false);
     expect(PostMessageBodySchema.safeParse({ text: 'hi', threadId: 't' }).success).toBe(false);
+  });
+
+  it('accepts attachments without text and refuses a bad id (ATT-03, ATT-08)', () => {
+    const id = 'a'.repeat(32);
+    expect(PostMessageBodySchema.parse({ attachmentIds: [id] })).toEqual({
+      text: '',
+      attachmentIds: [id],
+    });
+    expect(PostMessageBodySchema.parse({ text: 'hi' }).attachmentIds).toEqual([]);
+    expect(PostMessageBodySchema.safeParse({ text: 'hi', attachmentIds: ['../x'] }).success).toBe(
+      false,
+    );
+  });
+
+  it('reads an owner message written before attachments as having none (ATT-21)', () => {
+    const parsed = MessageDtoSchema.parse({
+      id: 'm1',
+      threadId: 't1',
+      taskId: null,
+      createdAt: at,
+      answer: null,
+      answeredAt: null,
+      kind: 'owner',
+      body: { text: 'hi', delivery: 'delivered' },
+    });
+    expect(parsed.kind === 'owner' && parsed.body.attachments).toEqual([]);
   });
 
   it('accepts decision and question answers', () => {

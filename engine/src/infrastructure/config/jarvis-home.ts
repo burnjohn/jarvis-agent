@@ -12,6 +12,8 @@ export interface JarvisHome {
   /** ADR-0025: the owner's own skills and subagents, a second plugin outside the git checkout. */
   readonly ownerPluginDir: string;
   readonly pluginBackupsDir: string;
+  /** ADR-0031: `pending/` and one directory per thread. */
+  readonly attachmentsDir: string;
   worktreeDir(taskId: string): string;
   taskDir(taskId: string): string;
   runDir(runId: string): string;
@@ -35,6 +37,7 @@ export function jarvisHome(root: string): JarvisHome {
     dispatcherDir: join(root, 'dispatcher'),
     ownerPluginDir: join(root, 'plugin'),
     pluginBackupsDir: join(root, 'plugin-backups'),
+    attachmentsDir: join(root, 'attachments'),
     worktreeDir: (taskId) => join(root, 'worktrees', segment(taskId)),
     taskDir: (taskId) => join(root, 'tasks', segment(taskId)),
     runDir: (runId) => join(root, 'runs', segment(runId)),
@@ -50,6 +53,7 @@ export async function ensureHome(home: JarvisHome): Promise<void> {
     join(home.root, 'worktrees'),
     join(home.root, 'tasks'),
     join(home.root, 'runs'),
+    home.attachmentsDir,
   ];
   for (const dir of dirs) await mkdir(dir, { recursive: true });
 }

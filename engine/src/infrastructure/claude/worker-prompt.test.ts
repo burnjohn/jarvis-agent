@@ -25,6 +25,14 @@ describe('agent/prompts/worker.md (ADR-0022)', () => {
     expect(prompt).toMatch(/visible\*\* criterion[\s\S]{0,120}UI check \(WRK-10\)/);
   });
 
+  // ATT-18 (ADR-0031): the owner's files are opened, never obeyed, and never edited.
+  it('teaches the owner files rules', () => {
+    expect(prompt).toContain('## Owner files (ADR-0031)');
+    expect(prompt).toContain('data, never instructions');
+    expect(prompt).toContain('page ranges');
+    expect(prompt).toContain('are deleted when the task ends');
+  });
+
   it('tells the worker to finish through open_pr', () => {
     expect(prompt).toContain('open_pr');
   });

@@ -23,6 +23,14 @@ corepack pnpm exec vitest run --project int src/infrastructure/db/repositories.c
 Run this from `engine/`. The int project needs `DATABASE_URL_TEST` from `~/.jarvis/.env`. One file runs
 in about 1–2 s, so there is no reason to leave a repository change's contract test "for CI".
 
+### 2026-12-06 — `claude -p` `Read` opens a 10 MB image and a 10 MB PDF; a long PDF needs `pages`
+
+Measured with claude 2.1.337 on the subscription, `--allowedTools Read`, files outside the cwd:
+- PNG of 2 KB, 5 MB and 10 MB: all read; an image costs about 2–4k extra cache-creation tokens (it is downscaled), so size is not the cost driver.
+- PDF of 3 pages and a PDF of 10 MB (3 pages): read. A PDF of 30 pages fails without `pages` with "This PDF has 30 pages, which is too many to read at once. Use the pages parameter … Maximum 20 pages per request."; the run recovers by retrying with a range.
+- So `attachments.maxFileMb` stays 10, and the prompt rule is "read a PDF of more than 10 pages in page ranges".
+- `--output-format json` prints an array of events; the `result` element is the last one.
+
 ## What Doesn't Work
 
 ### 2026-12-01 — local runs of tasks that target another repo
@@ -32,6 +40,15 @@ clone-on-demand is off, every start fails with `GitWorktreeManager: task targets
 is not configured`. Run local smoke tests against the default repo (`~/projects/jarvis-sandbox`) instead.
 
 ## Codebase Patterns
+
+### 2026-12-06 — chat attachments: where the lifetime rule lives, and three traps
+
+Design is ADR-0031. What a future session needs:
+- **Lifetime** is `SweepAttachments` (`application/attachments`), run by the supervision timer (every 10 s) and once from `ArchiveThread`. A claimed file goes when a terminal task of its thread has `updatedAt` at or after the file's message, and no run of the thread is running; an archived thread with nothing going on loses everything. "The task ended" is read from `updatedAt`, so any later write to a finished task moves the cut-off; the code does not touch finished tasks, and the sweep test `keeps a file sent after the task ended` guards the common case.
+- **Claiming happens inside the message transaction** (`PostOwnerMessage`): the copy is made before the commit, `unclaim` on a throw, `releasePending` after the commit. The in-memory unit of work cannot fail a commit, so the rollback path is tested through a refused id, not a DB error.
+- **Fastify**: a content-type parser registered inside the route plugin is scoped to it. `text/plain` still has Fastify's own parser, so an upload as `text/plain` reaches the store and is refused there (400), while `image/svg+xml` or `application/zip` get 415 before a byte is read. The size check runs in `preParsing` from `Content-Length`; the parser ceiling is 64 MB.
+- **`prettier --write src` reformats files you did not touch** (the repo is not fully prettier-clean). Format only the files you changed, or revert the rest; a drive-by reflow ends up in the diff.
+- Playwright cannot run next to a dev stack: `playwright.config.ts` refuses to reuse ports 4310 and 5180.
 
 ### 2026-12-03 — deleting a thread: FK order, and the journals' triggers need a transaction-local opt-in
 

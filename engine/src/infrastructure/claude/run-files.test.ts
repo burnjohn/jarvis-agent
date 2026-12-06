@@ -291,6 +291,21 @@ describe('writeRunFiles', () => {
       );
     });
 
+    // ATT-19: the owner's attachments are input, not something a run may change.
+    it('denies the worker writing the attachments directory', async () => {
+      await writeRunFiles(
+        runDir,
+        specOf(),
+        ctxOf({ attachmentsDir: '/home/o/.jarvis/attachments' }),
+      );
+      expect(permissions().deny).toEqual(
+        expect.arrayContaining([
+          'Edit(//home/o/.jarvis/attachments/**)',
+          'Write(//home/o/.jarvis/attachments/**)',
+        ]),
+      );
+    });
+
     it('denies force push, delete, merge and pushes to the base branch', async () => {
       await writeRunFiles(runDir, specOf(), ctxOf());
       const { deny } = permissions();

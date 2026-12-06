@@ -67,7 +67,12 @@ export const toolInputSchemas = {
   }),
   list_tasks: z.strictObject({}),
   cancel_task: z.strictObject({ task: TaskIdSchema, reason: z.string().min(1).optional() }),
-  send_to_task: z.strictObject({ task: TaskIdSchema, message: z.string().min(1) }),
+  /** `attachments` names files of the same thread (ADR-0031); the engine refuses any other id. */
+  send_to_task: z.strictObject({
+    task: TaskIdSchema,
+    message: z.string().min(1),
+    attachments: z.array(z.string()).max(20).optional(),
+  }),
   /** ADR-0012: names the repo (besides the configured default) a task's worktree is created in. */
   set_task_target_repo: z.strictObject({
     task: TaskIdSchema,

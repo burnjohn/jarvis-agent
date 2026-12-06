@@ -45,7 +45,11 @@ export const toolCalls: Readonly<Partial<Record<ToolName, Call>>> = {
     return OK;
   }),
   send_to_task: tool(schemas.send_to_task, async (app, identity, input) => {
-    await app.sendToTask.execute(identity, { taskId: input.task, message: input.message });
+    await app.sendToTask.execute(identity, {
+      taskId: input.task,
+      message: input.message,
+      ...(input.attachments === undefined ? {} : { attachments: input.attachments }),
+    });
     return OK;
   }),
   set_task_target_repo: tool(schemas.set_task_target_repo, async (app, identity, input) => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { ThreadDetailDto } from '@jarvis/shared';
+import type { AttachmentDto, ThreadDetailDto } from '@jarvis/shared';
 import {
   useCanMutate,
   useOverview,
@@ -11,6 +11,7 @@ import { ErrorBlock } from '../../components/ErrorBlock';
 import { Loading } from '../../components/Loading';
 import { ActiveRunRow } from './ActiveRunRow';
 import { Composer } from './Composer';
+import { DropZone } from './DropZone';
 import { groupRuns } from './messages/groupRuns';
 import { groupSystem } from './messages/groupSystem';
 import { MessageItem, OwnerBubble } from './messages/MessageItem';
@@ -20,6 +21,7 @@ import { ModelSelect } from './TaskControls';
 import { TaskPanel } from './TaskPanel';
 import { ThreadHeader } from './ThreadHeader';
 import { isTerminalStage } from './threadFilters';
+import { useAttachments } from './useAttachments';
 import styles from './ThreadView.module.css';
 
 /**
@@ -62,6 +64,8 @@ function useOffscreenActionCard(feed: RefObject<HTMLDivElement | null>, watch: u
 interface FailedSend {
   id: number;
   text: string;
+  /** Files the failed message carried: they stay uploaded, so a retry sends the same ids (ATT-04). */
+  files: AttachmentDto[];
 }
 
 const STATUS_QUESTION = "What's the current status?";
@@ -91,21 +95,28 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
   const nextId = useRef(0);
   const feed = useRef<HTMLDivElement>(null);
 
-  const send = (text: string) => {
-    post.mutate(
-      { text },
-      {
-        onError: () => {
-          nextId.current += 1;
-          setFailed((list) => [...list, { id: nextId.current, text }]);
-        },
-      },
+  const attachments = useAttachments();
+
+  const send = (text: string, attachmentIds: string[] = []) => {
+    const files = attachments.items.flatMap((item) =>
+      item.attachment !== null && attachmentIds.includes(item.attachment.id)
+        ? [item.attachment]
+        : [],
     );
+    post.mutate(attachmentIds.length === 0 ? { text } : { text, attachmentIds }, {
+      onError: () => {
+        nextId.current += 1;
+        setFailed((list) => [...list, { id: nextId.current, text, files }]);
+      },
+    });
   };
 
   const retryFailed = (entry: FailedSend) => {
     setFailed((list) => list.filter((item) => item.id !== entry.id));
-    send(entry.text);
+    send(
+      entry.text,
+      entry.files.map((file) => file.id),
+    );
   };
 
   // In a task thread free text goes to the worker, so Status only brings the status card into view;
@@ -159,7 +170,12 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
       : null;
 
   return (
-    <section className={styles.view} aria-label={thread.title}>
+    <DropZone
+      region={thread.title}
+      className={styles.view}
+      onFiles={attachments.addFiles}
+      disabled={!canMutate}
+    >
       <ThreadHeader thread={thread} onStatus={showStatus} />
       <TaskPanel thread={thread} />
       <div className={styles.feed} ref={feed} role="log" aria-label="Messages">
@@ -212,13 +228,14 @@ function LoadedThread({ thread }: { thread: ThreadDetailDto }) {
         value={draft}
         onValueChange={setDraft}
         onSend={send}
+        attachments={attachments}
         offline={!canMutate}
         paused={paused}
         thinking={thread.dispatcherBusy && thread.activeRun === null}
         tools={<ModelSelect thread={thread} />}
         queueHint={queueHint}
       />
-    </section>
+    </DropZone>
   );
 }
 
@@ -232,6 +249,11 @@ function failedMessage(threadId: string, entry: FailedSend) {
     answer: null,
     answeredAt: null,
     kind: 'owner' as const,
-    body: { text: entry.text, delivery: 'failed' as const, source: 'owner' as const },
+    body: {
+      text: entry.text,
+      attachments: entry.files,
+      delivery: 'failed' as const,
+      source: 'owner' as const,
+    },
   };
 }
