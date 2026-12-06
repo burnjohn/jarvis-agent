@@ -6,7 +6,7 @@ import type { Application } from '../../../application/index.js';
 /** A hard ceiling for the body parser; the configured `attachments.maxFileMb` is checked first, from the header. */
 const BODY_CEILING_BYTES = 64 * 1024 * 1024;
 
-/** ADR-0031: upload one file as the raw body, and read it back by thread and id. */
+/** ADR-0032: upload one file as the raw body, and read it back by thread and id. */
 export function attachmentRoutes(app: Application): FastifyPluginAsync {
   return async (http) => {
     // Only these five types have a body parser: any other `Content-Type` is a 415 before a byte is read.
@@ -48,7 +48,7 @@ export function attachmentRoutes(app: Application): FastifyPluginAsync {
           .header('Content-Type', file.contentType)
           .header('Content-Length', file.sizeBytes)
           .header('X-Content-Type-Options', 'nosniff')
-          // A PDF is a download, never rendered by the page (ADR-0031); an image gets no script rights either.
+          // A PDF is a download, never rendered by the page (ADR-0032); an image gets no script rights either.
           .header(
             'Content-Security-Policy',
             "sandbox; default-src 'none'; style-src 'unsafe-inline'",

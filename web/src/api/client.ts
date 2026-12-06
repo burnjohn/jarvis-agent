@@ -118,7 +118,7 @@ export async function del(path: string): Promise<void> {
 }
 
 /**
- * ADR-0031: upload one file as the raw body. The engine decides the type from the bytes and
+ * ADR-0032: upload one file as the raw body. The engine decides the type from the bytes and
  * answers with the stored attachment; `name` is only the label shown in the chat.
  */
 export async function upload<T>(file: File, schema: ZodType<T>): Promise<T> {

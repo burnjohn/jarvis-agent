@@ -31,6 +31,7 @@ import {
   jarvisHome,
   loadEnv,
   readEngineVersion,
+  vendorPluginDirs,
   StartupError,
   type EnvSource,
   type JarvisEnv,
@@ -267,6 +268,8 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
         ownerPluginDir: home.ownerPluginDir,
         attachmentsDir: home.attachmentsDir,
         ownerPluginPresent: existsSync(join(home.ownerPluginDir, '.claude-plugin', 'plugin.json')),
+        vendorPluginsDir: home.vendorPluginsDir,
+        vendorPluginDirs: vendorPluginDirs(home.vendorPluginsDir),
         runDir: home.runDir(spec.runId),
         config: {
           repo: current.repo,

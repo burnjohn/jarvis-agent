@@ -41,7 +41,7 @@ Apply the owner preferences to all messages and artifacts. `## Memory` lists wha
 recorded for this repository and for everywhere, each entry with its id; see **Memory** below. It is absent
 when there is nothing to show.
 
-## Owner files (ADR-0031)
+## Owner files (ADR-0032)
 
 The owner can attach images and PDF files to a message. They arrive as `Attached files` under the message, or
 under `## Thread attachments` in the run context, one absolute path per line.

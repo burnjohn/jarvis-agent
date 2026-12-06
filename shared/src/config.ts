@@ -91,7 +91,7 @@ export const JarvisConfigSchema = z.strictObject({
       progressUpdateMinutes: positiveInt(1),
     })
     .prefault({}),
-  /** ADR-0031: files the owner sends in the chat. */
+  /** ADR-0032: files the owner sends in the chat. */
   attachments: z
     .strictObject({
       maxFileMb: positiveInt(10),

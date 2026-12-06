@@ -20,7 +20,7 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
-- **Chat attachments** (2026-12-06, branch `feat/chat-image-attachments`, ADR-0031, `docs/specs/chat-attachments.md`, plan
+- **Chat attachments** (2026-12-06, branch `feat/chat-image-attachments`, ADR-0032, `docs/specs/chat-attachments.md`, plan
   `docs/plans/2026-12-06-chat-image-attachments.md`): the owner pastes, drops or picks images and PDF files; the
   engine stores them in `~/.jarvis/attachments`, the dispatcher and worker read them by path, and they are deleted
   when the task ends (no backups, by choice). Unit, HTTP and component tests pass; the Playwright spec

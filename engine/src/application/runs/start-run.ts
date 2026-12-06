@@ -46,7 +46,7 @@ export interface StartRunDeps {
   readonly runner: AgentRunner;
   readonly worktrees: WorktreeManager;
   readonly artifacts: ArtifactStore;
-  /** ADR-0031: where the owner's files are, for the input text. */
+  /** ADR-0032: where the owner's files are, for the input text. */
   readonly attachments: AttachmentPaths;
   /** ADR-0018: read to describe the pull request a `ui_check` task is about. */
   readonly codeHost: CodeHost;

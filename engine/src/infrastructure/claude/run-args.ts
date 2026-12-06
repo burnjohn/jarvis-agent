@@ -63,7 +63,12 @@ export function buildRunArgs(
   spec: RunSpec,
   ctx: Pick<
     RunContext,
-    'agentDir' | 'runDir' | 'ownerPluginDir' | 'ownerPluginPresent' | 'claudeAiConnectors'
+    | 'agentDir'
+    | 'runDir'
+    | 'ownerPluginDir'
+    | 'ownerPluginPresent'
+    | 'vendorPluginDirs'
+    | 'claudeAiConnectors'
   >,
 ): string[] {
   // ADR-0027: the owner's claude.ai connectors exist only for a run that is not strict and reads
@@ -91,6 +96,8 @@ export function buildRunArgs(
     ...(ctx.ownerPluginDir !== undefined && ctx.ownerPluginPresent === true
       ? ['--plugin-dir', ctx.ownerPluginDir]
       : []),
+    // ADR-0031: plugins the owner installed by hand, for every role, after the owner's own.
+    ...(ctx.vendorPluginDirs ?? []).flatMap((dir) => ['--plugin-dir', dir]),
     '--setting-sources',
     // ADR-0018: a `ui_check` run's working directory is a pull request's head, which may be
     // someone else's. `project` and `local` read `.claude/settings.json` from exactly there. They

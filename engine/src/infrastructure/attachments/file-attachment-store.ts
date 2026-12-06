@@ -25,7 +25,7 @@ function missing(error: unknown): boolean {
 }
 
 /**
- * ADR-0031: `<root>/pending/<id>.<ext>` after upload, `<root>/<threadId>/<id>.<ext>` once a message
+ * ADR-0032: `<root>/pending/<id>.<ext>` after upload, `<root>/<threadId>/<id>.<ext>` once a message
  * claims it. Each file has a `<id>.json` next to it with the owner's label.
  */
 export class FileAttachmentStore implements AttachmentStore {

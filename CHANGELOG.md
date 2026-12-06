@@ -1,0 +1,71 @@
+# Changelog
+
+What changed in Jarvis, by the day it landed in `main`. Newest first, no version numbers (there are no
+releases). `STATUS.md` keeps the current state and what is next; this file keeps what was done.
+
+**Rule:** a change that reaches `main` brings its entry with it. Add the bullet in the same pull request, under
+the section for the day it will merge (create the section if it is missing). A direct commit to `main` carries
+its bullet in that commit. Nothing is written after a deploy: the commit the server runs is shown by
+`pnpm run redeploy`, and every commit before it is already listed here.
+
+**Entry format:** a heading `## YYYY-MM-DD`, then bullets grouped as **Added**, **Changed**, **Fixed** or
+**Ops** (config, server and memory work that is not code). Each bullet says what is different for the owner
+or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
+unless they change how people work.
+
+## 2026-12-06
+
+- **Added:** `CHANGELOG.md` and the rule that every change records itself there when it lands in `main`
+  (#21).
+- **Fixed:** task-list checkboxes in rendered markdown are named by their item text, so screen readers and
+  axe can tell them apart (#20).
+- **Changed:** `web-design-system` skill: `--color-text-faint` is the contrast-bound text colour,
+  `--color-text-faint-decor` the decorative one (#20).
+- **Changed:** `LEARNINGS.md` notes corrected: `pnpm` on PATH, the Playwright browser install (#20).
+- **Ops:** server `USER.md` memory cleaned up: removed three outdated `quick-blog` entries and corrected one
+  (backup in `~/.jarvis/backups/`).
+
+## 2026-12-05
+
+- **Fixed:** the 5-hour and weekly subscription limits show again, and PR checks no longer raise a
+  duplicate-key warning (#19).
+- **Fixed:** the daily token count is rounded where it becomes a DTO, so a fractional weighted sum no longer
+  makes the web reject `/overview` and `/config` (#19).
+
+## 2026-12-03
+
+- **Added:** delete a chat thread or a single message; the runs table on the task page is wider (9570726).
+- **Added:** tokens per run and per subagent on the task page, a resizable task panel with "View all"
+  (97f591b); the subagents and skills under each run (e538736, 9b0c949, 8e2ed1d).
+- **Added:** phone layout with a top bar, a sidebar drawer and Home Screen support (#15).
+- **Added:** an owner message the worker has not read yet is shown as such; a task gets 90 minutes of active
+  worker time (d2a1c20).
+- **Added:** the engine auto-continues a worker that ends its run mid-task, but not a run of one turn
+  (#13, #14).
+- **Added:** the UI check gets the visible acceptance criteria, and workers never plan end-to-end tests (#17).
+- **Fixed:** a worker keeps going without the owner after a rate limit or a crash (021f6b9).
+- **Changed:** cache reads count at a tenth in the daily token budget; 5 UI start attempts are allowed by
+  default (4b12bb7).
+
+## 2026-12-02
+
+- **Added:** research tasks: reviews, audits and investigations run read-only and end in a report, without
+  spec, plan or PR (91c70bf).
+- **Added:** worker pipeline v2: the worker is the main session, one `implementer` per lane, one read-only
+  review gate (d909321, ADR-0030).
+- **Added:** the worker chooses the check commands and proves they run; `propose_checks` corrects them after
+  approval (bb6a356, ADR-0022 amendment).
+- **Fixed:** `repos.allow` is read from the live config, so a hand edit applies without a restart (9122a8f).
+- **Fixed:** the engine stops within seconds on SIGTERM instead of waiting for SIGKILL (df6adb5).
+- **Fixed:** each run records its own per-model usage, not the session's running total (a071b26).
+
+## 2026-12-01
+
+- **Added:** the Graphite UI: one framed window, a resizable sidebar as the navigation with threads grouped
+  Waiting / Working / Settled, a calmer thread view, a task panel, dark and light themes (spec
+  `docs/specs/web-ui-graphite.md`, shipped from 2026-11-30).
+- **Added:** the subscription's 5-hour and weekly limits, and tokens of runs that end without a result
+  (984ad84); resolved model versions and quieter queued and answered messages (27db3c8).
+- **Fixed:** start failures a retry cannot fix move the task to `Failed` and reroute the stranded queue to
+  Jarvis (08326ec).
+- **Fixed:** the engine survives the OOM killer taking one worker process (b1020e0).

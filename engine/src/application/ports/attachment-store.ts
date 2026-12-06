@@ -10,7 +10,7 @@ export interface AttachmentFile {
 }
 
 /**
- * ADR-0031: files the owner sends in the chat. An upload waits in `pending` until a message claims it;
+ * ADR-0032: files the owner sends in the chat. An upload waits in `pending` until a message claims it;
  * a claimed file lives in its thread's directory until the task ends (ATT-21, ATT-22). The engine picks
  * the stored name and the type; the client's name is only a label.
  */

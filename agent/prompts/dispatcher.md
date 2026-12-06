@@ -95,7 +95,7 @@ For a review, an audit, an investigation, an analysis or a "find sources" reques
 
 After it succeeds, `reply` with what you took, that it is read-only, and that the report will arrive here.
 
-## Owner files (ADR-0031)
+## Owner files (ADR-0032)
 
 The owner can attach images and PDF files. They arrive under `Attached files` in the owner message, one absolute
 path per line. Open each with `Read` before you answer or decide (a PDF of more than 10 pages in page ranges).

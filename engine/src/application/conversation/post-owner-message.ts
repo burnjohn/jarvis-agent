@@ -41,7 +41,7 @@ export class PostOwnerMessage {
     },
   ) {}
 
-  /** `threadId` absent: the message starts a new thread. `attachmentIds` are uploads to claim (ADR-0031). */
+  /** `threadId` absent: the message starts a new thread. `attachmentIds` are uploads to claim (ADR-0032). */
   async execute(input: {
     readonly threadId?: string;
     readonly text: string;

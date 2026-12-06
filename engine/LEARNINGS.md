@@ -43,7 +43,7 @@ is not configured`. Run local smoke tests against the default repo (`~/projects/
 
 ### 2026-12-06 — chat attachments: where the lifetime rule lives, and three traps
 
-Design is ADR-0031. What a future session needs:
+Design is ADR-0032. What a future session needs:
 - **Lifetime** is `SweepAttachments` (`application/attachments`), run by the supervision timer (every 10 s) and once from `ArchiveThread`. A claimed file goes when a terminal task of its thread has `updatedAt` at or after the file's message, and no run of the thread is running; an archived thread with nothing going on loses everything. "The task ended" is read from `updatedAt`, so any later write to a finished task moves the cut-off; the code does not touch finished tasks, and the sweep test `keeps a file sent after the task ended` guards the common case.
 - **Claiming happens inside the message transaction** (`PostOwnerMessage`): the copy is made before the commit, `unclaim` on a throw, `releasePending` after the commit. The in-memory unit of work cannot fail a commit, so the rollback path is tested through a refused id, not a DB error.
 - **Fastify**: a content-type parser registered inside the route plugin is scoped to it. `text/plain` still has Fastify's own parser, so an upload as `text/plain` reaches the store and is refused there (400), while `image/svg+xml` or `application/zip` get 415 before a byte is read. The size check runs in `preParsing` from `Content-Length`; the parser ceiling is 64 MB.

@@ -150,7 +150,7 @@ export interface TestAppOptions {
   readonly hostConfigured?: boolean;
   /** Masks secrets in text that leaves the machine (a pull-request comment). Default: none. */
   readonly redact?: (text: string) => string;
-  /** ADR-0031: use this store (the file adapter in an HTTP test) instead of the in-memory one. */
+  /** ADR-0032: use this store (the file adapter in an HTTP test) instead of the in-memory one. */
   readonly attachmentStore?: AttachmentStore;
 }
 

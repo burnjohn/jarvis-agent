@@ -16,7 +16,7 @@ supersedes: []
 superseded-by: []
 ---
 
-# ADR-0031: Chat attachments (images and PDF) are files in `~/.jarvis/attachments`, uploaded as raw bytes and shown to runs by path
+# ADR-0032: Chat attachments (images and PDF) are files in `~/.jarvis/attachments`, uploaded as raw bytes and shown to runs by path
 
 Extends ADR-0008 (state in Postgres, files on disk) and ADR-0009 (`~/.jarvis`).
 

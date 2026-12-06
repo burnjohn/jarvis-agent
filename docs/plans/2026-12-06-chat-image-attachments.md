@@ -4,7 +4,7 @@
 disk until the task ends, and the dispatcher and the worker open them.
 
 **Spec:** [`docs/specs/chat-attachments.md`](../specs/chat-attachments.md) (ATT-01…ATT-23).
-**ADR:** [`0031`](../decisions/architecture/0031-chat-attachments-as-files-in-jarvis-home.md).
+**ADR:** [`0031`](../decisions/architecture/0032-chat-attachments-as-files-in-jarvis-home.md).
 
 **Tech Stack:** TypeScript, Zod, Fastify (no new dependency), React, Vitest, React Testing Library,
 Playwright.

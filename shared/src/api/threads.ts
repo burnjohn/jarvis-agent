@@ -26,7 +26,7 @@ export type AnswerMessageBody = z.infer<typeof AnswerMessageBodySchema>;
 export const AnswerPermissionBodySchema = PermissionAnswerSchema;
 export type AnswerPermissionBody = z.infer<typeof AnswerPermissionBodySchema>;
 
-/* Attachments (ADR-0031): files the owner sends in the chat, kept on Jarvis's disk until the task ends. */
+/* Attachments (ADR-0032): files the owner sends in the chat, kept on Jarvis's disk until the task ends. */
 
 /** What the engine accepts, decided from the file's first bytes. SVG is left out: it can carry script. */
 export const ATTACHMENT_CONTENT_TYPES = [

@@ -2,7 +2,7 @@
 
 > The owner sends screenshots, photos and PDF files in a thread; Jarvis keeps them on its own disk for
 > as long as the task needs them, and the agent reads them. Storage and transport are decided in
-> [ADR-0031](../decisions/architecture/0031-chat-attachments-as-files-in-jarvis-home.md).
+> [ADR-0032](../decisions/architecture/0032-chat-attachments-as-files-in-jarvis-home.md).
 
 ## 1. Why
 

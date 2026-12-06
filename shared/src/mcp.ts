@@ -67,7 +67,7 @@ export const toolInputSchemas = {
   }),
   list_tasks: z.strictObject({}),
   cancel_task: z.strictObject({ task: TaskIdSchema, reason: z.string().min(1).optional() }),
-  /** `attachments` names files of the same thread (ADR-0031); the engine refuses any other id. */
+  /** `attachments` names files of the same thread (ADR-0032); the engine refuses any other id. */
   send_to_task: z.strictObject({
     task: TaskIdSchema,
     message: z.string().min(1),
