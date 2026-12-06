@@ -112,6 +112,12 @@ const MessageBodySchema = z.discriminatedUnion('kind', [
       /** ADR-0022: the check commands approval freezes. Cards written before this read as absent. */
       checks: z.array(z.string()).optional(),
       checksSource: z.enum(['agents_md', 'worker']).optional(),
+      /**
+       * ADR-0033: the worker drew the spec and plan as a page (`explain.html`) that is current with
+       * `spec.md` and `plan.md`. The card then leads with the page; the Markdown files stay for agents.
+       * Cards written before this read as absent.
+       */
+      explain: z.boolean().optional(),
     }),
   }),
   z.object({

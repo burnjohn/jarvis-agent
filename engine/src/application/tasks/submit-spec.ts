@@ -51,6 +51,17 @@ export class SubmitSpec {
     throw new InvalidInputError(`${result.reason}: ${result.detail}`);
   }
 
+  /**
+   * ADR-0033: the page leads the card only when it is not older than the files it draws; an out-of-date
+   * page is never shown as the spec, and the card falls back to the Markdown files.
+   */
+  private async explainIsCurrent(taskId: string): Promise<boolean> {
+    const page = await this.deps.artifacts.readExplain(taskId);
+    if (page === null) return false;
+    const files = await Promise.all(REVIEWED_ARTIFACTS.map((name) => this.deps.artifacts.read(taskId, name)));
+    return files.every((file) => file.updatedAt !== null && page.updatedAt >= file.updatedAt);
+  }
+
   async attempt(identity: RunIdentity, input: SubmitSpecInput): Promise<SubmitSpecResult> {
     // The repository is read before the transaction: it is a file read, not database work.
     const target = await transact(this.deps, (tx) => loadWorkerTask(tx, identity));
@@ -78,6 +89,7 @@ export class SubmitSpec {
         };
       }
 
+      const explain = await this.explainIsCurrent(task.id);
       const { commands, source, unlisted } = resolved;
       await this.deps.writer.note(tx, task.id, 'checks_declared', 'agent', {
         commands,
@@ -107,6 +119,7 @@ export class SubmitSpec {
         artifacts: [...REVIEWED_ARTIFACTS],
         checks: [...commands],
         checksSource: source,
+        ...(explain ? { explain: true } : {}),
       };
       const card = await this.deps.messages.post(tx, outbox, {
         threadId: moved.threadId,

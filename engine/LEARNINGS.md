@@ -50,6 +50,23 @@ Design is ADR-0032. What a future session needs:
 - **`prettier --write src` reformats files you did not touch** (the repo is not fully prettier-clean). Format only the files you changed, or revert the rest; a drive-by reflow ends up in the diff.
 - Playwright cannot run next to a dev stack: `playwright.config.ts` refuses to reuse ports 4310 and 5180.
 
+### 2026-12-06 — the spec page (`explain.html`) is not an artifact, and the card flag is a timestamp comparison
+
+ADR-0033. The worker writes `<artifactsDir>/explain.html`; it is deliberately not in `ArtifactNameSchema`, so
+`ArtifactStore.readExplain` / `GetExplain` / `GET /api/tasks/:id/explain` handle it and the artifact routes
+never list it.
+- The route sends `EXPLAIN_CSP` (`explain-page.ts`): `sandbox allow-scripts` without `allow-same-origin`,
+  `default-src 'none'`. Test with a real browser: a `fetch` from the page is refused by the policy.
+- `SubmitSpec.explainIsCurrent` sets `explain: true` on the decision card only when the page's mtime is not
+  older than `spec.md` and `plan.md`. A worker that edits the spec after drawing the page makes the card fall
+  back to the Markdown files; the prompt says to draw the page last.
+- The skill's renderer writes `fonts.googleapis.com` links; `prepareExplainPage` removes them (the policy would
+  block them anyway). The `xmlns` of inline SVG is a namespace, not a request.
+- The renderer (`agent/skills/visual-explainer/plan/render.mjs`) is plain Node with no browser, so it runs in a
+  worker run. It checks cited files against `--root`, so a page that cites a path that does not exist is
+  refused with a `✗` and nothing is written.
+- The fake worker for e2e (`engine/test/fake-claude/e2e.worker.context.json`) writes a fixture `explain.html`.
+
 ### 2026-12-03 — deleting a thread: FK order, and the journals' triggers need a transaction-local opt-in
 
 `ThreadRepository.deleteWithContents` removes children first because no FK has `on delete`: run events,

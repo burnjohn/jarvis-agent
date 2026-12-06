@@ -16,6 +16,7 @@ The Claude Code plugin that defines who Jarvis is and how it works (ADR-0009). I
 | `skills/review-rules/`       | What the reviewer checks, severities Must / Should / Consider, report format                                    |
 | `scripts/`                   | `brief.sh` (an implementer's brief from the plan) and `check-owned-paths.sh`                                    |
 | `skills/memory-review/`      | How the dispatcher reviews and tidies `## Learned` when the owner asks (ADR-0021)                               |
+| `skills/visual-explainer/`   | Vendored (MIT): the worker draws the spec and plan as a page with diagrams (ADR-0033)                           |
 | `templates/`                 | Starting points for the task artifacts                                                                          |
 | `settings/worker.json`       | Base permission rules for worker runs; `subagentPromptCacheTtl: 1h` (ADR-0030)                                  |
 

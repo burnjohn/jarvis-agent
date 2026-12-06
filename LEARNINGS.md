@@ -59,6 +59,17 @@ server, and the sidebar comes up empty. To test contract changes, run the local 
 
 ## Tool & Library Notes
 
+### 2026-12-06 — `pnpm e2e` locally needs its own Postgres, and `06-graphite` has failing tests
+
+`web/e2e/support/start-engine.ts` hard-codes `jarvis:jarvis@127.0.0.1:5433`, but the laptop's
+`jarvis-postgres-1` on 5433 has the real password from `~/.jarvis/.env`, so the engine dies with
+`password authentication failed`. Run a throwaway `postgres:18-alpine` (`POSTGRES_USER=jarvis`,
+`POSTGRES_PASSWORD=jarvis`) on another port, point temporary copies of `start-engine.ts` and
+`playwright.config.ts` at it, and delete them afterwards. Do not touch the real container.
+There is no CI workflow that runs e2e (only `pages.yml`). On 2026-12-06 `06-graphite.spec.ts` failed 4 tests
+on `main`'s code plus the spec-page change: "panel open, 375px" (no `Runs` heading) in both themes and the two
+`Settled` group tests. I did not run a baseline, so treat them as unattributed until someone does.
+
 ### 2026-12-06 — corrects two 2026-12-01 notes: `pnpm` on PATH and the Playwright headless shell
 
 - `pnpm` resolves (nvm) in a shell that inherited the user's profile, and is missing in a clean environment

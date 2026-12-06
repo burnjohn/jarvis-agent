@@ -101,6 +101,29 @@
   white-space: pre-wrap;
 }
 
+.lede {
+  margin: 0;
+  line-height: var(--line-height-body);
+  color: var(--color-text-strong);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ADR-0033: the spec page, in a sandboxed frame. It brings its own background and type. */
+.explainFrame {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: min(78vh, 60rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-page);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

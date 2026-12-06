@@ -28,6 +28,7 @@ export { Reply } from './conversation/reply.js';
 export { SendToTask } from './conversation/send-to-task.js';
 
 export { GetArtifact } from './queries/get-artifact.js';
+export { GetExplain } from './queries/get-explain.js';
 export { GetConfig } from './queries/get-config.js';
 export { GetConnections } from './queries/get-connections.js';
 export { GetOverview } from './queries/get-overview.js';
