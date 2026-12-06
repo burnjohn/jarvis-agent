@@ -94,6 +94,17 @@ come from the CLI's `result.modelUsage`, and the usage report's "by model" group
 
 ## Tool & Library Notes
 
+### 2026-12-06 — `claude auth status` keeps the plan from login time; the account profile is current
+
+- After a plan change (Max 5x → Ultra) `claude auth status --json` still said `planTier: "max_5x"`: it keeps
+  what the login token said. `.claude.json` (in `$CLAUDE_CONFIG_DIR`, else `$HOME`) has an `oauthAccount`
+  block the CLI refreshes itself (`profileFetchedAt`); there `organizationRateLimitTier` already read
+  `default_claude_max_20x` (Ultra is the renamed Max 20x). `claude-plan-source.ts` reads only the two plan
+  fields from it; the block also holds the email and ids, so never log it.
+- `rate_limit_event` lists in `unifiedWindows` only the windows the plan has (on Ultra only `seven_day`).
+  `mergeSubscriptionLimits` keeps a window a newer event leaves out, so a 5-hour window from the old plan
+  stays stored after its reset; the meter hides it by plan, not by deleting it.
+
 ## Recurring Errors & Fixes
 
 ### 2026-12-04 — a fractional token count in a DTO hides the whole page
