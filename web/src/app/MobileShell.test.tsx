@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubFetch } from '../test/fakeFetch';
@@ -98,12 +98,13 @@ describe('Shell on a phone', () => {
     let drawer = await screen.findByRole('dialog', { name: 'Menu' });
     await userEvent.click(within(drawer).getByRole('link', { name: 'Tasks' }));
     expect(await screen.findByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // The drawer closes in an effect after the route changes, not in the same tick as the click.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     drawer = await screen.findByRole('dialog', { name: 'Menu' });
     await userEvent.click(await within(drawer).findByText('First thread'));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('drops the drawer when the window grows past the phone breakpoint', async () => {
