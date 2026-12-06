@@ -19,6 +19,7 @@ unless they change how people work.
   and `plan.md` before it submits; the decision card says the spec is ready and opens the page in a sandboxed
   frame or a tab of its own, and a reply made on the page lands in the composer. `spec.md` and `plan.md` stay
   for agents, and a card without a current page shows them as before (ADR-0032).
+- **Added:** `pr-description` skill: every pull request body opens with a Logic/Tests/Docs stat line, then a summary, small schemes, what changed, real validation results, what is not done and how to test the branch (#27).
 - **Added:** `CHANGELOG.md` and the rule that every change records itself there when it lands in `main`
   (#21).
 - **Fixed:** task-list checkboxes in rendered markdown are named by their item text, so screen readers and
