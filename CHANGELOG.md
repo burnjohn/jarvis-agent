@@ -15,6 +15,8 @@ unless they change how people work.
 
 ## 2026-12-06
 
+- **Added:** `CHANGELOG.md` and the rule that every change records itself there when it lands in `main`
+  (#21).
 - **Fixed:** task-list checkboxes in rendered markdown are named by their item text, so screen readers and
   axe can tell them apart (#20).
 - **Changed:** `web-design-system` skill: `--color-text-faint` is the contrast-bound text colour,
