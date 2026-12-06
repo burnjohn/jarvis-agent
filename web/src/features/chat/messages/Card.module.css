@@ -113,7 +113,7 @@
   color: var(--color-text-muted);
 }
 
-/* ADR-0032: the spec page, in a sandboxed frame. It brings its own background and type. */
+/* ADR-0033: the spec page, in a sandboxed frame. It brings its own background and type. */
 .explainFrame {
   display: block;
   box-sizing: border-box;

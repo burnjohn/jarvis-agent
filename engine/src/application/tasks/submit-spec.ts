@@ -52,7 +52,7 @@ export class SubmitSpec {
   }
 
   /**
-   * ADR-0032: the page leads the card only when it is not older than the files it draws; an out-of-date
+   * ADR-0033: the page leads the card only when it is not older than the files it draws; an out-of-date
    * page is never shown as the spec, and the card falls back to the Markdown files.
    */
   private async explainIsCurrent(taskId: string): Promise<boolean> {

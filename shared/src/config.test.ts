@@ -18,6 +18,13 @@ describe('jarvis.config.example.json', () => {
 const minimal = { repo: { path: '/work/repo' } };
 
 describe('JarvisConfigSchema', () => {
+  it('defaults the attachment limits (ATT-03)', () => {
+    expect(JarvisConfigSchema.parse(minimal).attachments).toEqual({
+      maxFileMb: 10,
+      maxPerMessage: 5,
+    });
+  });
+
   it('fills defaults for a minimal config', () => {
     const config = JarvisConfigSchema.parse(minimal);
     expect(config.repo).toEqual({ path: '/work/repo', remote: 'origin', baseBranch: 'main' });

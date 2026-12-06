@@ -1,5 +1,6 @@
 import { canStartRun, canTransition, elapsedMs, type Task } from '../../domain/index.js';
 import { NonRetryableStartError } from '../errors.js';
+import { ownerInputText } from './owner-input.js';
 import type { BodyOf } from '../conversation/message-bodies.js';
 import type { ThreadMessages } from '../conversation/thread-messages.js';
 import type { ConnectionChecks } from '../ports/connection-checks.js';
@@ -207,7 +208,7 @@ export class RunScheduler implements RunCoordinator {
       const { handle } = live;
       await transact(this.tx(), async (tx, outbox) => {
         for (const message of await tx.messages.queuedWorkerInput(taskId)) {
-          handle.send(String(message.body.text ?? ''));
+          handle.send(await ownerInputText(message, this.deps.attachments));
           await this.deps.messages.replace(tx, outbox, {
             ...message,
             body: { ...message.body, delivery: 'delivered' },
@@ -292,7 +293,10 @@ export class RunScheduler implements RunCoordinator {
       if (!rateLimited && run.status !== 'failed' && run.turns <= 1) return null;
       // A crash records no turns; one within a minute of the start (a bad flag, a broken binary)
       // would crash again, so only a run that got going is retried.
-      if (run.status === 'failed' && elapsedMs(run.startedAt, run.finishedAt ?? run.startedAt) < 60_000) {
+      if (
+        run.status === 'failed' &&
+        elapsedMs(run.startedAt, run.finishedAt ?? run.startedAt) < 60_000
+      ) {
         return null;
       }
       if (!AUTO_CONTINUE_STAGES.includes(found.stage)) {
@@ -361,7 +365,9 @@ export class RunScheduler implements RunCoordinator {
     const now = this.deps.clock.now();
     const limits = await this.deps.uow.run((tx) => tx.subscriptionLimits.get());
     const resets = [limits?.fiveHour, limits?.sevenDay]
-      .filter((w) => w != null && w.resetsAt > now && (w.utilization >= 1 || w.status === 'rejected'))
+      .filter(
+        (w) => w != null && w.resetsAt > now && (w.utilization >= 1 || w.status === 'rejected'),
+      )
       .map((w) => Date.parse(w!.resetsAt));
     const base = resets.length > 0 ? Math.max(...resets) : Date.parse(now) + RATE_LIMIT_FALLBACK_MS;
     const at = new Date(base + RATE_LIMIT_MARGIN_MS).toISOString();

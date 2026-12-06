@@ -56,6 +56,12 @@ import { SendToTask } from './conversation/send-to-task.js';
 import { ThreadMessages } from './conversation/thread-messages.js';
 import type { AgentRunner } from './ports/agent-runner.js';
 import type { ArtifactStore } from './ports/artifact-store.js';
+import type { AttachmentStore } from './ports/attachment-store.js';
+import {
+  OpenAttachment,
+  SweepAttachments,
+  UploadAttachment,
+} from './attachments/attachment-use-cases.js';
 import type { BranchPublisher } from './ports/branch-publisher.js';
 import type { CapabilityCatalog, OwnerPluginStore } from './ports/capabilities.js';
 import type { CheckRunner } from './ports/check-runner.js';
@@ -109,6 +115,7 @@ export interface ApplicationPorts extends Omit<Notifiers, 'runs'> {
   readonly config: ConfigProvider;
   readonly worktrees: WorktreeManager;
   readonly artifacts: ArtifactStore;
+  readonly attachments: AttachmentStore;
   readonly codeHost: CodeHost;
   /** ADR-0022: runs the owner-approved check commands in a task's worktree. */
   readonly checkRunner: CheckRunner;
@@ -169,6 +176,9 @@ export interface Application {
   readonly holdTask: HoldTask;
   readonly resumeTask: ResumeTask;
   readonly setTaskModel: SetTaskModel;
+  readonly uploadAttachment: UploadAttachment;
+  readonly openAttachment: OpenAttachment;
+  readonly sweepAttachments: SweepAttachments;
   readonly archiveThread: ArchiveThread;
   readonly deleteThread: DeleteThread;
   readonly deleteMessage: DeleteMessage;
@@ -228,7 +238,7 @@ export interface Application {
 
 /** Wires the use cases of conversation/, tasks/, runs/, permissions/, code-host/, supervision/ and recovery/ over the given ports. */
 export function createApplication(ports: ApplicationPorts): Application {
-  const { uow, ids, clock, config, worktrees, artifacts } = ports;
+  const { uow, ids, clock, config, worktrees, artifacts, attachments } = ports;
   const startedAt = clock.now();
   const messages = new ThreadMessages({ ids, clock });
   const statusCard = new StatusCard({ messages, config });
@@ -254,6 +264,7 @@ export function createApplication(ports: ApplicationPorts): Application {
     runner: ports.runner,
     worktrees,
     artifacts,
+    attachments,
     codeHost: ports.codeHost,
     writer,
     messages,
@@ -270,6 +281,7 @@ export function createApplication(ports: ApplicationPorts): Application {
     logger: ports.logger,
   };
   const deps = { uow, notifiers, clock, writer, messages };
+  const sweepAttachments = new SweepAttachments({ ...deps, attachments });
   const waiters = new PermissionWaiters();
   const expirePermission = new ExpirePermission({ ...deps, waiters, eventLog });
   const requestPermission = new RequestPermission({ ...deps, ids, config, eventLog });
@@ -299,7 +311,14 @@ export function createApplication(ports: ApplicationPorts): Application {
   const answerQuestion = new AnswerQuestion(deps);
   const answerDecision = new AnswerDecision(deps);
   return {
-    postOwnerMessage: new PostOwnerMessage({ ...deps, ids, answerQuestion, answerDecision }),
+    postOwnerMessage: new PostOwnerMessage({
+      ...deps,
+      ids,
+      answerQuestion,
+      answerDecision,
+      attachments,
+      config,
+    }),
     reply: new Reply(deps),
     listTasks: new ListTasks({ uow, runs: notifiers.runs }),
     sendToTask: new SendToTask(deps),
@@ -336,9 +355,12 @@ export function createApplication(ports: ApplicationPorts): Application {
     holdTask: new HoldTask(deps),
     resumeTask: new ResumeTask(deps),
     setTaskModel: new SetTaskModel(deps),
-    archiveThread: new ArchiveThread(deps),
-    deleteMessage: new DeleteMessage(deps),
-    deleteThread: new DeleteThread({ ...deps, artifacts }),
+    uploadAttachment: new UploadAttachment({ attachments, config }),
+    openAttachment: new OpenAttachment({ ...deps, attachments }),
+    sweepAttachments,
+    archiveThread: new ArchiveThread({ ...deps, sweepAttachments }),
+    deleteMessage: new DeleteMessage({ ...deps, attachments }),
+    deleteThread: new DeleteThread({ ...deps, artifacts, attachments }),
     sendNow: new SendNow(deps),
     remember: new Remember({ profile: ports.profile, clock }),
     forget: new Forget({ profile: ports.profile, logger: ports.logger }),

@@ -16,7 +16,7 @@ supersedes: []
 superseded-by: []
 ---
 
-# ADR-0032: The visual explanation of a spec is a self-contained HTML file written by the worker and served in a sandbox
+# ADR-0033: The visual explanation of a spec is a self-contained HTML file written by the worker and served in a sandbox
 
 Extends ADR-0009 (the agent plugin), ADR-0008 (artifacts as files) and ADR-0028 (the owner API guard).
 Related: ADR-0017 (untrusted content), ADR-0022 (the owner approves the spec).

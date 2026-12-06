@@ -21,7 +21,7 @@ export function DecisionCard({ message, cancelled, stage }: CardProps<'decision'
   const inactive = answered || once.sent || cancelled;
   const disabled = inactive || !canMutate;
   const taskPath = `/tasks/${encodeURIComponent(message.body.taskId)}`;
-  // ADR-0032: spec.md and plan.md are for agents; the page replaces them on the card.
+  // ADR-0033: spec.md and plan.md are for agents; the page replaces them on the card.
   const explain = message.body.explain === true;
 
   const send = (body: { decision: 'approve' } | { decision: 'request_changes'; comment: string }) =>

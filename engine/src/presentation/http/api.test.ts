@@ -273,7 +273,7 @@ describe('tasks', () => {
     expect(res.json()).toMatchObject({ code: 'not_found' });
   });
 
-  describe('the visual page of the spec (ADR-0032)', () => {
+  describe('the visual page of the spec (ADR-0033)', () => {
     const page =
       '<html><head><link rel="preconnect" href="https://fonts.googleapis.com">' +
       '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet"><title>t</title></head>' +

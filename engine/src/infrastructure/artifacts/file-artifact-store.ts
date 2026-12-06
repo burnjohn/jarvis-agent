@@ -12,7 +12,7 @@ import { InvalidInputError, NotFoundError } from '../../application/errors.js';
 
 const TASK_ID = /^T-\d+$/;
 
-/** ADR-0032: not one of the five SDD artifact names, so the artifact routes never list or serve it. */
+/** ADR-0033: not one of the five SDD artifact names, so the artifact routes never list or serve it. */
 const EXPLAIN_FILE = 'explain.html';
 
 /** ADR-0014: what GitHub renders inline in a PR body. */

@@ -22,7 +22,7 @@ export function taskRoutes(app: Application): FastifyPluginAsync {
       return app.getArtifact.execute(request.params.id, name);
     });
 
-    // ADR-0032: agent-written HTML. The sandbox policy makes it an opaque origin with no network, also
+    // ADR-0033: agent-written HTML. The sandbox policy makes it an opaque origin with no network, also
     // when it is opened in a tab of its own; nosniff and no-store keep it from being cached or re-typed.
     http.get<{ Params: TaskParams }>('/tasks/:id/explain', async (request, reply) => {
       const page = await app.getExplain.execute(request.params.id);

@@ -3,7 +3,7 @@
 > Every task's spec reaches the owner as one page with diagrams. The worker draws it, the card in the
 > thread opens it, and the owner answers in the chat. `spec.md` and `plan.md` stay for agents. Storage,
 > serving and the sandbox are decided in
-> [ADR-0032](../decisions/architecture/0032-visual-explainer-page-served-in-a-sandbox.md).
+> [ADR-0033](../decisions/architecture/0033-visual-explainer-page-served-in-a-sandbox.md).
 
 ## 1. Why
 

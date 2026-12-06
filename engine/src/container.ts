@@ -14,6 +14,7 @@ import {
 import { ShellCheckRunner } from './infrastructure/checks/shell-check-runner.js';
 import { GitBranchPublisher } from './infrastructure/git/git-branch-publisher.js';
 import { FileArtifactStore } from './infrastructure/artifacts/file-artifact-store.js';
+import { FileAttachmentStore } from './infrastructure/attachments/file-attachment-store.js';
 import { DockerDevServer } from './infrastructure/dev-server/docker-dev-server.js';
 import { HttpHeartbeat } from './infrastructure/heartbeat/http-heartbeat.js';
 import { buildChildEnv } from './infrastructure/claude/child-env.js';
@@ -265,6 +266,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
       return {
         agentDir: AGENT_DIR,
         ownerPluginDir: home.ownerPluginDir,
+        attachmentsDir: home.attachmentsDir,
         ownerPluginPresent: existsSync(join(home.ownerPluginDir, '.claude-plugin', 'plugin.json')),
         vendorPluginsDir: home.vendorPluginsDir,
         vendorPluginDirs: vendorPluginDirs(home.vendorPluginsDir),
@@ -371,6 +373,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
           }),
     }),
     artifacts: new FileArtifactStore(join(home.root, 'tasks')),
+    attachments: new FileAttachmentStore(home.attachmentsDir),
     devServers,
     capabilities,
     ownerPlugin,

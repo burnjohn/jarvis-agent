@@ -47,7 +47,7 @@ describe('FileArtifactStore', () => {
     });
   });
 
-  it('reads the visual page, and says null while there is none (ADR-0032)', async () => {
+  it('reads the visual page, and says null while there is none (ADR-0033)', async () => {
     expect(await store.readExplain('T-1')).toBeNull();
     writeFileSync(join(store.dirFor('T-1'), 'explain.html'), '<html>page</html>');
     const page = await store.readExplain('T-1');

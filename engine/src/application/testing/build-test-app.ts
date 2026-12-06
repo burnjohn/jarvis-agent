@@ -8,6 +8,7 @@ import {
   type Task,
   type Thread,
 } from '../../domain/index.js';
+import type { AttachmentStore } from '../ports/attachment-store.js';
 import { createApplication, type Application } from '../create-application.js';
 import type { RunIdentity } from '../run-identity.js';
 import { ThreadMessages } from '../conversation/thread-messages.js';
@@ -34,6 +35,7 @@ import {
   FakeRepoResolver,
   FakeWorktreeManager,
   InMemoryArtifactStore,
+  InMemoryAttachmentStore,
   RecordingEventBus,
   RecordingLogger,
   RecordingOwnerChannel,
@@ -83,6 +85,7 @@ export interface TestApp extends Application {
   readonly worktrees: FakeWorktreeManager;
   readonly repos: FakeRepoResolver;
   readonly artifacts: InMemoryArtifactStore;
+  readonly attachments: InMemoryAttachmentStore;
   readonly codeHost: FakeCodeHost;
   /** ADR-0022: scripts what the gate's commands do, and records what it was asked to run. */
   readonly checkRunner: FakeCheckRunner;
@@ -147,6 +150,8 @@ export interface TestAppOptions {
   readonly hostConfigured?: boolean;
   /** Masks secrets in text that leaves the machine (a pull-request comment). Default: none. */
   readonly redact?: (text: string) => string;
+  /** ADR-0032: use this store (the file adapter in an HTTP test) instead of the in-memory one. */
+  readonly attachmentStore?: AttachmentStore;
 }
 
 /** In-memory fakes for every port plus the wired use cases; reused by later tasks' tests. */
@@ -159,6 +164,7 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
   const worktrees = new FakeWorktreeManager();
   const repos = new FakeRepoResolver();
   const artifacts = new InMemoryArtifactStore(clock);
+  const attachments = new InMemoryAttachmentStore();
   const codeHost = new FakeCodeHost();
   const checkRunner = new FakeCheckRunner();
   const branchPublisher = new FakeBranchPublisher(checkRunner);
@@ -186,6 +192,7 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     worktrees,
     repos,
     artifacts,
+    attachments: options.attachmentStore ?? attachments,
     codeHost,
     checkRunner,
     branchPublisher,
@@ -307,6 +314,7 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     worktrees,
     repos,
     artifacts,
+    attachments,
     codeHost,
     checkRunner,
     branchPublisher,

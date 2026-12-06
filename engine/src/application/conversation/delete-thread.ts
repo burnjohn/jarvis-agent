@@ -1,6 +1,7 @@
 import { DomainError, isActive } from '../../domain/index.js';
 import { NotFoundError } from '../errors.js';
 import type { ArtifactStore } from '../ports/artifact-store.js';
+import type { AttachmentStore } from '../ports/attachment-store.js';
 import { transact, type TransactionDeps } from '../transaction.js';
 
 /**
@@ -9,7 +10,12 @@ import { transact, type TransactionDeps } from '../transaction.js';
  * Branches, worktrees and pull requests are left alone.
  */
 export class DeleteThread {
-  constructor(private readonly deps: TransactionDeps & { readonly artifacts: ArtifactStore }) {}
+  constructor(
+    private readonly deps: TransactionDeps & {
+      readonly artifacts: ArtifactStore;
+      readonly attachments: AttachmentStore;
+    },
+  ) {}
 
   async execute(threadId: string): Promise<void> {
     const taskIds = await transact(this.deps, async (tx, outbox) => {
@@ -37,6 +43,14 @@ export class DeleteThread {
       outbox.threadDeleted(threadId);
       return tasks.map((task) => task.id);
     });
+    try {
+      await this.deps.attachments.removeThread(threadId);
+    } catch (error) {
+      this.deps.notifiers.logger.warn('could not remove thread attachments', {
+        threadId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     // The rows are gone for good; a leftover folder is only disk space, so a failure is not fatal.
     for (const taskId of taskIds) {
       try {

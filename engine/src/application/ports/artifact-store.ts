@@ -18,7 +18,7 @@ export interface ArtifactBlob {
   readonly sizeBytes: number;
 }
 
-/** ADR-0032: the visual page the worker draws from `spec.md` and `plan.md`. */
+/** ADR-0033: the visual page the worker draws from `spec.md` and `plan.md`. */
 export interface ExplainPage {
   readonly html: string;
   readonly updatedAt: IsoTime;
@@ -32,7 +32,7 @@ export interface ArtifactStore {
   read(taskId: string, name: ArtifactName): Promise<ArtifactFile>;
   /** All five artifact names, each with whether it was written. */
   list(taskId: string): Promise<readonly Pick<ArtifactFile, 'name' | 'exists'>[]>;
-  /** ADR-0032: `explain.html`, or null while the worker has not drawn it. It is not an SDD artifact name. */
+  /** ADR-0033: `explain.html`, or null while the worker has not drawn it. It is not an SDD artifact name. */
   readExplain(taskId: string): Promise<ExplainPage | null>;
   /**
    * Any file under the task's artifacts directory, by a relative path, as bytes. Rejects a path

@@ -1,12 +1,16 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useRef, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
+import { AttachmentTray } from './AttachmentTray';
+import type { AttachmentsApi } from './useAttachments';
 import styles from './Composer.module.css';
 
 interface ComposerProps {
   value: string;
   onValueChange: (value: string) => void;
-  /** May return a promise; a rejection puts the text back so nothing typed is lost. */
-  onSend: (text: string) => void | Promise<unknown>;
+  /** May return a promise; a rejection puts the text and the files back so nothing is lost (ATT-04). */
+  onSend: (text: string, attachmentIds?: string[]) => void | Promise<unknown>;
+  /** ATT-01: paste, pick and (through `DropZone`) drop files; absent, the composer takes text only. */
+  attachments?: AttachmentsApi;
   /** Engine unreachable: input and button are disabled and the reason is shown. */
   offline: boolean;
   /** Budget exhausted: input stays active, a note explains that new tasks queue. */
@@ -25,6 +29,7 @@ export function Composer({
   value,
   onValueChange,
   onSend,
+  attachments,
   offline,
   paused,
   thinking = false,
@@ -33,14 +38,33 @@ export function Composer({
   tools = null,
   queueHint = null,
 }: ComposerProps) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const hasFiles = (attachments?.readyIds.length ?? 0) > 0;
+  const uploading = attachments?.busy ?? false;
+  const canSend = !offline && !uploading && (value.trim() !== '' || hasFiles);
+
   const submit = () => {
     const text = value.trim();
-    if (offline || text === '') return;
+    if (!canSend) return;
+    const taken = attachments?.take() ?? [];
+    const ids = taken.flatMap((item) => (item.attachment === null ? [] : [item.attachment.id]));
     onValueChange('');
-    const result = onSend(text);
+    const result = ids.length === 0 ? onSend(text) : onSend(text, ids);
     if (result instanceof Promise) {
-      result.catch(() => onValueChange(text));
+      result.catch(() => {
+        onValueChange(text);
+        attachments?.restore(taken);
+      });
     }
+  };
+
+  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (attachments === undefined) return;
+    const files = [...event.clipboardData.files];
+    if (files.length === 0) return;
+    // Text that came along with the files is not pasted; the files are the point.
+    event.preventDefault();
+    attachments.addFiles(files);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -80,18 +104,45 @@ export function Composer({
           disabled={offline}
           onChange={(event) => onValueChange(event.target.value)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
         />
+        {attachments === undefined ? null : <AttachmentTray attachments={attachments} />}
         <div className={styles.bar}>
           <p className={styles.hint} data-queue={queueHint !== null || undefined} title={hint}>
             {hint}
           </p>
           {tools}
+          {attachments === undefined ? null : (
+            <>
+              <input
+                ref={fileInput}
+                type="file"
+                hidden
+                multiple
+                accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
+                onChange={(event) => {
+                  attachments.addFiles([...(event.target.files ?? [])]);
+                  event.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                className={styles.attach}
+                aria-label="Attach files"
+                title="Attach images or PDF files"
+                disabled={offline}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Icon name="paperclip" size="sm" />
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={styles.send}
             aria-label="Send"
             title="Send"
-            disabled={offline || value.trim() === ''}
+            disabled={!canSend}
             onClick={submit}
           >
             <Icon name="send" size="sm" />

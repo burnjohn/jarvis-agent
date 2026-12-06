@@ -13,7 +13,7 @@ export const toolDescriptions: Readonly<Record<ToolName, string>> = {
   cancel_task:
     'Cancel a task that is no longer wanted. Use it only on the owner\'s request; give a reason when you have one. Returns {"ok": true}.',
   send_to_task:
-    'Send a message to a running task\'s worker, for example new instructions or an answer from the owner. Returns {"ok": true}.',
+    'Send a message to a running task\'s worker, for example new instructions or an answer from the owner. When the owner sent files (images, PDF) that the worker needs, pass their ids in `attachments`; they must be files of this thread, which you see as absolute paths in the owner messages (the id is the file name without its extension). Returns {"ok": true}.',
   set_task_target_repo:
     'Point a task at a repo besides the default one, given as "owner/name". The repo must be allow-listed or owned by the configured GitHub account, or this is rejected with the reason; tell the owner why if it is. Returns {"ok": true}.',
   hold_task:

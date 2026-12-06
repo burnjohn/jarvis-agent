@@ -17,17 +17,17 @@ export function threadRoutes(app: Application): FastifyPluginAsync {
     );
 
     http.post('/threads', async (request, reply) => {
-      const { text } = parse(PostMessageBodySchema, request.body);
-      const posted = await app.postOwnerMessage.execute({ text });
+      const { text, attachmentIds } = parse(PostMessageBodySchema, request.body);
+      const posted = await app.postOwnerMessage.execute({ text, attachmentIds });
       const thread = await app.getThread.execute(posted.threadId);
       return reply.code(201).send(thread);
     });
 
     http.post<{ Params: IdParams }>('/threads/:id/messages', async (request, reply) => {
-      const { text } = parse(PostMessageBodySchema, request.body);
+      const { text, attachmentIds } = parse(PostMessageBodySchema, request.body);
       // A message for an unknown thread is a 404, not a foreign-key failure.
       await app.getThread.execute(request.params.id);
-      await app.postOwnerMessage.execute({ threadId: request.params.id, text });
+      await app.postOwnerMessage.execute({ threadId: request.params.id, text, attachmentIds });
       return reply.code(204).send();
     });
 

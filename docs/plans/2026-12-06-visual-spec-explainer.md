@@ -4,7 +4,7 @@
 card in a sandbox. `spec.md` and `plan.md` stay for agents.
 
 **Spec:** [`docs/specs/visual-spec-explainer.md`](../specs/visual-spec-explainer.md) (VIS-01…VIS-14).
-**ADR:** [`0032`](../decisions/architecture/0032-visual-explainer-page-served-in-a-sandbox.md).
+**ADR:** [`0033`](../decisions/architecture/0033-visual-explainer-page-served-in-a-sandbox.md).
 
 The first draft of this plan had a button, a request message and a status route. The owner chose the
 automatic design on 2026-12-06 (the page is a step of the spec stage, the card leads with it, answers go

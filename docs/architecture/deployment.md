@@ -210,6 +210,10 @@ this repo's script.
 Hetzner automatic backups (daily snapshot of the whole disk) cover Postgres, `~/.jarvis` and `~/.claude`.
 After a restore, check `claude -p "ping"`; log in again if the session expired.
 
+The owner's chat attachments (`~/.jarvis/attachments`, ADR-0032) are not backed up on purpose: they only serve to
+start a task and are deleted when it ends, so a restore can bring back files of a finished task or lose those of
+a running one; the owner sends them again. Do not count them in a restore check.
+
 ## 7. Hardening runbook (H2 egress, H3 root deploy)
 
 One-time, owner-run steps on the server, as root (`sudo -i` or `tailscale ssh root@<host>`), from the checkout

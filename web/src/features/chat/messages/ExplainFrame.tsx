@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { buildPath } from '../../../api/client';
 import styles from './Card.module.css';
 
-/** The `source` the engine's reply bridge puts on a message from the page (ADR-0032). */
+/** The `source` the engine's reply bridge puts on a message from the page (ADR-0033). */
 const MESSAGE_SOURCE = 'jarvis-explain';
 const REPLY_TYPE = 'visual-explainer:response';
 const MAX_REPLY = 20_000;
@@ -12,7 +12,7 @@ export const explainPath = (taskId: string) =>
   buildPath(`/tasks/${encodeURIComponent(taskId)}/explain`);
 
 /**
- * ADR-0032: agent-written HTML. `sandbox="allow-scripts"` without `allow-same-origin` gives it an opaque
+ * ADR-0033: agent-written HTML. `sandbox="allow-scripts"` without `allow-same-origin` gives it an opaque
  * origin, so its script cannot reach this app's DOM, storage or the owner API.
  */
 export function ExplainFrame({ taskId }: { taskId: string }) {

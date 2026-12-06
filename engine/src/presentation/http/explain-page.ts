@@ -1,5 +1,5 @@
 /**
- * ADR-0032: the page the worker draws is agent-written HTML with script. It is served with a
+ * ADR-0033: the page the worker draws is agent-written HTML with script. It is served with a
  * Content-Security-Policy that sandboxes it (an opaque origin, no request of any kind), so it can neither
  * read the owner API nor send data out. These helpers make it work inside that sandbox.
  */

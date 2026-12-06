@@ -70,6 +70,13 @@ Any element with `overflow: auto` and no focusable child needs `tabIndex={0}` pl
 `<main>` in `app/Shell.tsx` and the profile block in `ConfigPage.tsx`, which uses
 `role="region" aria-label`. axe reports this as serious on pages whose content holds no links.
 
+### 2026-12-06 — drag and drop needs the zone to be the element that is tested, and `File.size` is writable only by `defineProperty`
+
+- `DropZone` handles `dragenter/over/leave/drop` on its own `div`, with a depth counter because the events fire for every child. `ThreadView` makes the zone itself the `region` landmark, so a test (or a user) dropping on the thread hits it; wrapping an inner element and firing the event on the outer `section` reaches nothing, because events bubble up, not down.
+- jsdom has no `URL.createObjectURL`; `useAttachments` skips the thumbnail preview when it is missing, and the tray shows an icon instead. The tray shows the local file's size, not the stored one.
+- To test the size limit without a 10 MB buffer, `Object.defineProperty(file, 'size', { value })`. `userEvent.upload` filters by the input's `accept`, so pass `userEvent.setup({ applyAccept: false })` to test a refused type.
+- `fetch` stays in `api/client.ts` (ADR-0010): the upload and the PDF `HEAD` check are there too. A PDF cannot report a load error like an image, so `useAttachmentAvailable` asks with `HEAD` to show the "removed after the task ended" placeholder.
+
 ## Tool & Library Notes
 
 ### 2026-12-01 — vite dev serves stale CSS for files pulled in through `composes`

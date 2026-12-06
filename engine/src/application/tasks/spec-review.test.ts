@@ -45,7 +45,7 @@ describe('SubmitSpec', () => {
     expect(app.owner.delivered.map((m) => m.id)).toContain(cardId);
   });
 
-  describe('the visual page (ADR-0032)', () => {
+  describe('the visual page (ADR-0033)', () => {
     async function submitWith(explain: { html: string; updatedAt?: string } | null) {
       const app = buildTestApp();
       const { task } = await app.seed.task({ stage: 'Context' });

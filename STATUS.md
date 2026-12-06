@@ -20,6 +20,12 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
+- **Chat attachments** (2026-12-06, branch `feat/chat-image-attachments`, ADR-0032, `docs/specs/chat-attachments.md`, plan
+  `docs/plans/2026-12-06-chat-image-attachments.md`): the owner pastes, drops or picks images and PDF files; the
+  engine stores them in `~/.jarvis/attachments`, the dispatcher and worker read them by path, and they are deleted
+  when the task ends (no backups, by choice). Unit, HTTP and component tests pass; the Playwright spec
+  `web/e2e/07-attachments.spec.ts` passes (the 4 failures in `06-graphite` are the same on `main`). Not deployed. Do by hand after the deploy: a screenshot from the laptop, a photo from the phone, a task
+  started with a screenshot.
 - **The worker chooses the check commands** (2026-12-02, ADR-0022 amendment): the AGENTS.md parser read
   "`npm test` in `client/` or `server/`" as a root `npm test`, so T-14 finished its work and could not open
   its PR. Now the worker works the commands out in Context, runs each once on the base and passes them as

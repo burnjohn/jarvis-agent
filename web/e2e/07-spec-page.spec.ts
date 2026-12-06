@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// ADR-0032: the spec is read as a page with diagrams, in a sandboxed frame, and the owner answers in the
+// ADR-0033: the spec is read as a page with diagrams, in a sandboxed frame, and the owner answers in the
 // composer. The fake worker writes a fixture `explain.html` next to spec.md and plan.md; the page tries to
 // reach the owner API and has a Respond button, so the sandbox and the reply bridge are tested for real.
 test('the spec page opens in a sandbox, cannot reach the API, and its reply lands in the composer', async ({

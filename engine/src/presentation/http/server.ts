@@ -3,6 +3,7 @@ import type { Application } from '../../application/index.js';
 import { registerErrorHandling } from './errors.js';
 import { registerOwnerGuard } from './owner-guard.js';
 import { agentRoutes } from './routes/agent.js';
+import { attachmentRoutes } from './routes/attachments.js';
 import { capabilityRoutes } from './routes/capabilities.js';
 import { healthRoutes } from './routes/health.js';
 import { cardRoutes } from './routes/cards.js';
@@ -46,6 +47,7 @@ export function buildServer(app: Application, options: ServerOptions): FastifyIn
 
   const routes = [
     threadRoutes(app),
+    attachmentRoutes(app),
     cardRoutes(app),
     taskRoutes(app),
     sessionRoutes(app),

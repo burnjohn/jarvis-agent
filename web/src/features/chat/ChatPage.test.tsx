@@ -657,7 +657,7 @@ describe('answerable cards', () => {
     expect(posts(spy, '/api/messages/d1/answer')).toEqual([{ decision: 'approve' }]);
   });
 
-  describe('the spec page (ADR-0032)', () => {
+  describe('the spec page (ADR-0033)', () => {
     const withPage = () =>
       decision({
         body: {

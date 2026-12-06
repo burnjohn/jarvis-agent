@@ -8,6 +8,7 @@ import { DecisionCard } from './DecisionCard';
 import { PermissionCard } from './PermissionCard';
 import { QuestionCard } from './QuestionCard';
 import { ResultCard } from './ResultCard';
+import { MessageAttachments } from './MessageAttachments';
 import { StatusCard } from './StatusCard';
 import type { MessageOf } from './types';
 import { formatMessageTime } from './messageTime';
@@ -17,7 +18,7 @@ import { SystemLine } from './SystemLines';
 interface MessageItemProps {
   message: MessageDto;
   cancelled: boolean;
-  onRetry: (text: string) => void;
+  onRetry: (text: string, attachmentIds?: string[]) => void;
   /** The thread task's stage, for the line above a card that waits for the owner. */
   stage?: TaskStage | null;
   /** The run working in the thread, for the status block's running command and Stop. */
@@ -46,22 +47,36 @@ export function OwnerBubble({
   activeRun,
 }: {
   message: MessageOf<'owner'>;
-  onRetry: (text: string) => void;
+  onRetry: (text: string, attachmentIds?: string[]) => void;
   activeRun?: ActiveRunDto | null;
 }) {
-  const { text, delivery } = message.body;
+  const { text, delivery, attachments } = message.body;
   const behind = unreadBehind(message, activeRun);
   return (
     <div className={styles.bubbleRow}>
       <div className={`${styles.bubble} ${delivery === 'failed' ? styles.failed : ''}`}>
-        <p className={styles.text}>{text}</p>
+        {text === '' ? null : <p className={styles.text}>{text}</p>}
+        <MessageAttachments
+          threadId={message.threadId}
+          attachments={attachments}
+          sent={delivery !== 'failed'}
+        />
         {delivery === 'failed' ? (
           <div className={styles.footer}>
             <span className={styles.markDanger}>
               <Icon name="error" size="sm" />
               failed to send
             </span>
-            <button type="button" className={styles.footerAction} onClick={() => onRetry(text)}>
+            <button
+              type="button"
+              className={styles.footerAction}
+              onClick={() =>
+                onRetry(
+                  text,
+                  attachments.map((file) => file.id),
+                )
+              }
+            >
               Retry
             </button>
           </div>

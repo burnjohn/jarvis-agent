@@ -2,7 +2,7 @@ import { NotFoundError } from '../errors.js';
 import type { ArtifactStore, ExplainPage } from '../ports/artifact-store.js';
 import type { UnitOfWork } from '../ports/unit-of-work.js';
 
-/** `GET /api/tasks/:id/explain` (ADR-0032): the page the worker drew for the task's spec and plan. */
+/** `GET /api/tasks/:id/explain` (ADR-0033): the page the worker drew for the task's spec and plan. */
 export class GetExplain {
   constructor(
     private readonly deps: { readonly uow: UnitOfWork; readonly artifacts: ArtifactStore },
