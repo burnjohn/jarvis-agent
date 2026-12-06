@@ -58,12 +58,12 @@ the PR**.
 
 Write in the web chat the way you would to a teammate. Jarvis picks the route.
 
-| You write                                                           | Jarvis does                                                                        | You get                                  |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------- |
-| "Add tag filtering to the blog list, design is in this Notion page" | **Build**: context → spec for approval → plan → code → checks → review → draft PR  | a draft PR, then CI and review follow-up |
-| "Check the UI of PR #42"                                            | **UI check**: starts the app, walks the pages in a real browser, takes screenshots | a verdict with screenshots in the thread |
-| "Audit the auth flow of this repo for security issues"              | **Research**: read-only investigation, no spec, no code                            | a report with sources                    |
-| "What's the status of T-12?"                                        | answers directly from the engine's state                                           | a reply                                  |
+| You write                                                           | Jarvis does                                                                         | You get                                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------- |
+| "Add tag filtering to the blog list, design is in this Notion page" | **Build**: context → spec and plan for approval → code → review → checks → draft PR | a draft PR, then CI and review follow-up |
+| "Check the UI of PR #42"                                            | **UI check**: starts the app, walks the pages in a real browser, takes screenshots  | a verdict with screenshots in the thread |
+| "Audit the auth flow of this repo for security issues"              | **Research**: read-only investigation, no spec, no code                             | a report with sources                    |
+| "What's the status of T-12?"                                        | answers directly from the engine's state                                            | a reply                                  |
 
 ## Features
 
@@ -88,19 +88,19 @@ Write in the web chat the way you would to a teammate. Jarvis picks the route.
 
 ## How a build task flows
 
-| Stage        | What happens                                                                                       | What you get                        |
-| ------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 1. Chat      | you describe the task in the web chat                                                              | a thread and a task `T-n`           |
-| 2. Context   | reads the repo and linked docs, read-only; picks the check commands and runs each on main          | `context.md`                        |
-| 3. Spec      | it writes what will change and how it will be checked                                              | `spec.md` and an **Approve** button |
-| 4. Plan      | once you approve, it splits the spec into tasks and picks a mode: Quick, Small or Big              | `plan.md`, `tasks.md`               |
-| 5. Code      | own worktree on `jarvis/T-n`, a commit per task; Big plans run in lanes of `implementer` subagents | commits                             |
-| 6. Checks    | the **engine** runs the agreed checks itself                                                       | green, or exactly what is red       |
-| 7. Review    | one read-only reviewer gate, plus a browser UI check for UI work                                   | `review.md`, fixes, screenshots     |
-| 8. Draft PR  | the engine pushes the branch and opens a draft PR                                                  | `result.md` and the PR link         |
-| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report                                | a PR ready for a human merge        |
+| Stage        | What happens                                                                                                                                           | What you get                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| 1. Chat      | you describe the task in the web chat                                                                                                                  | a thread and a task `T-n`                    |
+| 2. Context   | reads the repo and linked docs, read-only; picks the check commands and runs each on main                                                              | `context.md`                                 |
+| 3. Spec      | it writes what will change and how it will be checked                                                                                                  | `spec.md`                                    |
+| 4. Plan      | it splits the spec into tasks, picks a mode (Quick, Small or Big) and asks for approval                                                                | `plan.md`, `tasks.md`, an **Approve** button |
+| 5. Code      | after you approve: own worktree on `jarvis/T-n`, a commit per task; Big plans run in lanes of `implementer` subagents, then the worker runs the checks | commits                                      |
+| 6. Review    | one read-only reviewer gate, plus a browser UI check for UI work                                                                                       | `review.md`, fixes, screenshots              |
+| 7. Checks    | on `open_pr` the **engine** runs the agreed checks itself                                                                                              | green, or exactly what is red                |
+| 8. Draft PR  | only if green: the engine pushes the branch and opens a draft PR                                                                                       | `result.md` and the PR link                  |
+| 9. Follow-up | the watcher polls CI and reviews; the worker fixes what they report                                                                                    | a PR ready for a human merge                 |
 
-A worker that stops mid-task, after a rate limit or a crash, is continued on its own; a message you send
+A worker that stops mid-task after a rate limit or a crash is continued on its own, up to a configured limit; a message you send
 while it works waits, marked unread, until the worker picks it up.
 
 ## The web app
@@ -117,7 +117,7 @@ the middle; the task panel on the right with its facts, stages, artifacts, runs 
 - **Threads and tasks.** Each task shows its stage, the branch and the PR right in the list; a question or an
   approval moves the thread to **Waiting for you**.
 - **Runs you can see into.** Every worker run lists the subagents and skills it started, with the tokens of
-  each, and the task page splits the total by run.
+  each subagent when the CLI reports them, and the task page splits the total by run.
 - **Limits in view.** Tokens used today against the daily budget, and the subscription's 5-hour and weekly
   windows, so a long task does not end in a rate limit by surprise.
 - **Phone layout.** A top bar and a sidebar drawer below 720 px; add it to the Home Screen and reach your
