@@ -1,20 +1,19 @@
 # Changelog
 
-What changed in Jarvis and when it reached the server. Newest first, one section per deploy day, no version
-numbers (there are no releases). `STATUS.md` keeps the current state and what is next; this file keeps what
-was done.
+What changed in Jarvis, by the day it landed in `main`. Newest first, no version numbers (there are no
+releases). `STATUS.md` keeps the current state and what is next; this file keeps what was done.
 
-**Rule:** after every `pnpm run redeploy` that succeeds, add the entry for it here, in the same session. See
-"After a deploy" in `.claude/skills/deployment/SKILL.md`.
+**Rule:** a change that reaches `main` brings its entry with it. Add the bullet in the same pull request, under
+the section for the day it will merge (create the section if it is missing). A direct commit to `main` carries
+its bullet in that commit. Nothing is written after a deploy: the commit the server runs is shown by
+`pnpm run redeploy`, and every commit before it is already listed here.
 
-**Entry format:** a heading `## YYYY-MM-DD — deployed <short sha>`, then bullets grouped as **Added**,
-**Changed**, **Fixed** or **Ops** (deploy, config, server, memory). Each bullet says what is different for the
-owner or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left
-out unless they change how people work.
+**Entry format:** a heading `## YYYY-MM-DD`, then bullets grouped as **Added**, **Changed**, **Fixed** or
+**Ops** (config, server and memory work that is not code). Each bullet says what is different for the owner
+or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
+unless they change how people work.
 
-## 2026-12-06 — deployed af5a131
-
-Also covers everything merged since 2026-12-01, which was deployed in between and is listed below by date.
+## 2026-12-06
 
 - **Fixed:** task-list checkboxes in rendered markdown are named by their item text, so screen readers and
   axe can tell them apart (#20).

@@ -38,23 +38,13 @@ A `flock` around the whole script stops two deploys from overlapping.
 Always invoke it as `pnpm run deploy`, never the bare `pnpm deploy` — that bare form is pnpm's own built-in
 `deploy` subcommand (for packaging a workspace project for publishing), unrelated to this repo's script.
 
-## After a deploy: write the changelog
+## The changelog is written before the deploy, not after
 
-A deploy is not finished until `CHANGELOG.md` says what went out. Do this in the same session, right after
-`redeploy` prints `done` and its health check passes:
-
-1. Take the range from the redeploy preview, `running..to deploy` (or `git log <old>..<new> --first-parent`).
-2. Add a section at the top of `CHANGELOG.md`: `## YYYY-MM-DD — deployed <short sha>`, with one bullet per
-   change that matters to the owner or the operator (**Added** / **Changed** / **Fixed** / **Ops**), each ending
-   in its PR number or short sha. If today's section exists from an earlier deploy, add under it and update the
-   sha. Leave out docs-only and test-only commits. Record server-side work done with the deploy (a config or
-   memory edit, a migration) under **Ops**.
-3. Commit it on its own as `docs(changelog): <sha>` and put it on `main`. It touches no code, so it does not
-   need a second deploy; the next `redeploy` carries it along. If a direct push to `main` is refused, open a
-   PR and ask the owner to merge it.
-4. If the deploy failed or was rolled back, write nothing for it; note the failure in the report to the owner.
-
-A deploy with nothing new on `main` (a restart of the same commit) gets no entry.
+`CHANGELOG.md` is filled when a change lands in `main` (rule in `AGENTS.md`), so a deploy adds nothing to it.
+Use it instead as a check before `redeploy`: the preview prints `running..to deploy`; every commit in that
+range that changes behavior should already have a bullet. If one is missing, add it in a small `docs(changelog)`
+commit to `main` (or a PR) first, so the file and the server agree. Server-side work done with a deploy (a
+config or memory edit, a one-off migration) goes under **Ops** in the section for that day.
 
 ## Practices this flow already follows
 
