@@ -136,9 +136,9 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
   const regionSvg = [...rects].map(([id, r]) => `<rect class="ve-bnd" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8"/><text class="ve-bnd-t" x="${r.x + 12}" y="${r.y + 20}">${esc(r.k.attrs.label || id)}</text>`);
   // tokens sit between the arrows and the boxes, so a token enters a box and leaves from the far side
   // on a page, 14-unit labels stay at 12 px or more on narrow screens, and a small drawing does not grow past 1.3×
-  // a plan's drawing that grew scrolls in its frame instead of shrinking its 15-unit labels below 11 px
-  const min = Math.ceil((w * 11) / 15);
-  if (!page && min > 480 && (W > MIN_W || GX > 84)) warnings.push(`${where(n)}: the drawing grew to hold its text and will scroll beside the tree; keep a box's lines to ${Math.floor((MIN_W - 16) / ch)} characters and a label between columns to ${Math.floor((84 - 8) / ch)}`);
-  const size = page ? ` ve-flow" style="--min: ${Math.ceil((w * 12) / 14)}px; --max: ${Math.round(w * 1.3)}px` : W > MIN_W || GX > 84 ? `" style="min-width: ${min}px` : "";
+  // a plan's drawing too wide to sit beside the tree goes above it at full width (plan.css, .is-wide), so nothing is cut off or shrunk
+  const min = Math.ceil((w * 11) / 15), wide = !page && min > 480 && (W > MIN_W || GX > 84);
+  if (wide) warnings.push(`${where(n)}: the drawing grew to hold its text and no longer fits beside the tree; keep a box's lines to ${Math.floor((MIN_W - 16) / ch)} characters and a label between columns to ${Math.floor((84 - 8) / ch)}`);
+  const size = page ? ` ve-flow" style="--min: ${Math.ceil((w * 12) / 14)}px; --max: ${Math.round(w * 1.3)}px` : wide ? ` is-wide" style="min-width: ${min}px; max-width: ${w}px` : "";
   return `<div class="frame"><svg class="ve-svg${size}" viewBox="${x0} ${y0} ${w} ${height - y0}" role="img" aria-label="${esc(n.attrs.label || "")}">${regionSvg.join("")}${edgeSvg.join("")}${toks.join("")}${nodeSvg.join("")}${callouts.join("")}</svg></div>${n.machine?.proof ?? ""}`;
 }
