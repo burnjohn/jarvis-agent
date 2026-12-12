@@ -227,6 +227,9 @@ figure { min-width: 0; }
 .hero .ve-svg { min-width: 520px; max-width: 42rem; font-size: 18px; }
 .hero .ve-el, .hero .ve-n .sub { font-size: 15px; }
 @media (min-width: 80rem) { .hero .ve-svg { min-width: 0; } }
+/* a hero drawing that grew past the side column (kit/flow.mjs) sits above the tree at full width */
+@media (min-width: 80rem) { .plan-grid:has(.hero .is-wide) { grid-template-columns: minmax(0, 1fr); } .plan-grid:has(.hero .is-wide) .plan-hero { order: -1; position: static; } }
+.hero .ve-svg.is-wide { margin: 0 auto; }
 figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
 .fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
 .ve-svg { width: 100%; min-width: 640px; height: auto; display: block; font: 500 17px var(--font-body); }
