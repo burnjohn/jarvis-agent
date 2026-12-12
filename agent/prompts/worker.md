@@ -185,7 +185,8 @@ You write the plan yourself, from `spec.md` (load `sdd-flow` for the contract):
       (`<ve-ask>`) only the decisions the spec leaves open, each with your suggested answer as the default.
    2. Render it with Node, never with a browser or the skill's Pi and MCP tools:
       `node <the skill's directory>/plan/render.mjs <artifactsDir>/explain.src.html --root <the worktree> -o <artifactsDir>/explain.html`.
-      Fix every `✗` with a small edit of the source and render again, at most 3 times.
+      Fix every `✗` with a small edit of the source and render again, at most 3 times. If a `⚠` says the
+      drawing grew, shorten the box lines and arrow labels it names so the picture fits beside the text.
    3. The page must name no network address and load no script, font or style from one: draw by hand what a
       library would draw.
    4. If it still does not render after 3 tries, skip the page: submit anyway and say in the `summary` that the
