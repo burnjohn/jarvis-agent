@@ -124,6 +124,17 @@ export class StartRun {
     return prepared;
   }
 
+  /**
+   * ADR-0030 (amended): a pull request that sat for longer than the prompt cache lives. Resuming its
+   * session would write the whole build back into the cache to read one comment.
+   */
+  private async wentCold(tx: Repositories, task: Task, session: Session): Promise<boolean> {
+    if (task.kind !== 'build' || (task.stage !== 'PR Open' && task.stage !== 'Fixing')) return false;
+    const last = (await tx.runs.listBySession(session.id)).at(-1);
+    if (last === undefined || last.finishedAt === null) return false;
+    return Date.parse(this.deps.clock.now()) - Date.parse(last.finishedAt) > SESSION_IDLE_MS;
+  }
+
   private async prepareWorker(
     tx: Repositories,
     outbox: Outbox,
@@ -142,6 +153,13 @@ export class StartRun {
 
     let session =
       task.workerSessionId === null ? null : await tx.sessions.get(task.workerSessionId);
+    if (session !== null && (await this.wentCold(tx, task, session))) {
+      await writer.note(tx, task.id, 'worker_session_released', 'system', {
+        sessionId: session.id,
+        reason: 'idle',
+      });
+      session = null;
+    }
     if (session === null) {
       session = {
         id: ids.sessionId(),
@@ -182,6 +200,10 @@ export class StartRun {
       fixLog,
       session.claudeSessionId !== null && task.kind === 'build' && (await oldRules(tx, task.id))
         ? MOVED_TO_OPEN_PR
+        : null,
+      // Only the first session of a task begins in Context; any other one begins mid-task.
+      session.claudeSessionId === null && task.kind === 'build' && task.stage !== 'Context'
+        ? FRESH_SESSION
         : null,
     ]);
     const run = startRun({
@@ -481,6 +503,16 @@ export class StartRun {
     }
   }
 }
+
+/** How long a session's prompt cache lives: on the server a resume was still warm after 31 min, cold after 77. */
+const SESSION_IDLE_MS = 60 * 60 * 1000;
+
+/** ADR-0030 (amended): said to a session that starts where another one left off. */
+const FRESH_SESSION =
+  'This is a new session of a task already under way: you remember nothing of its earlier stages. ' +
+  'Before anything else read context.md, spec.md, plan.md and tasks.md in artifactsDir, plus decisions.md, ' +
+  'review.md, pr-body.md and result.md when they exist, and `git log` of the branch. They are the hand-off: ' +
+  'do not redo a stage they record as finished, and do not explore the repository again beyond what they point to.';
 
 /** ADR-0022: said to a resumed session whose system prompt still describes pushing by hand. */
 const MOVED_TO_OPEN_PR =

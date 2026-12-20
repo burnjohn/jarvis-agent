@@ -52,13 +52,36 @@ clean context does well, deterministic checks for what scripts can check — rep
 
 ## Consequences
 
-- Fewer agents per task; the worker's context holds the spec and plan for the whole run.
+- Fewer agents per task; the worker's context holds the spec and plan for the whole run (changed by the
+  amendment below: per phase).
 - `plan-verifier` is removed: the owner reviews the plan, and the gate checks the result against the ACs.
 - A Big task's run is longer per worker turn; hand-offs keep implementer contexts bounded.
 - **Measure before keeping.** The previous pipeline is the commit before this ADR (`91c70bf`). Compare one
   feature of similar size on both: tokens and notional cost per task (Usage page, per-model breakdown fixed in
   `a071b26`), number of runs and subagents, review rounds, wall time, gate result. Revert this change if it does
   not pay off.
+
+## Amendment 2026-12-20: a session per phase, files as the hand-off
+
+The "main session" of decision 1 was one CLI session for the whole task. Server data showed what that costs.
+T-29 carried ~107k tokens of context reading and spec drafting into Implementing, so each of its 76 build
+turns read them again (8.0M cache-read tokens, $3.84 of $5.69). T-27 was resumed 14 days after its last run to
+call `open_pr`: 7 turns wrote 379k tokens back into the cache, $3.50. The session's cache lives about an hour
+(a resume was warm after 31 minutes and cold after 77).
+
+A build task now runs in up to three kinds of session:
+
+1. **Context to Spec Review:** one session, kept through every round of spec changes.
+2. **Approval starts a new session** for Implementing to PR. It reads `context.md`, `spec.md`, `plan.md` and
+   `tasks.md`; the engine's `notice` says so.
+3. **`PR Open` and `Fixing` after more than an hour without a run:** a new session, from the artifacts,
+   `pr-body.md`, `result.md` and `git log`. A follow-up within the hour resumes the same one.
+
+The worker is still the main session of each phase and still the only agent that starts helpers. Research and
+`ui_check` tasks keep one session. The earlier sessions stay on the session page with their runs.
+
+**Measure:** the same kind of feature as T-29 on quick-blog, cost per run and cache-read tokens of the build
+run. Revert if the build session spends more on reading the repository again than it saves.
 
 ## Relies on
 

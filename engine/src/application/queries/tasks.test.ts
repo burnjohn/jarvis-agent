@@ -81,7 +81,8 @@ describe('GetTask', () => {
       stage: 'PR Open',
       waitingFor: 'ci',
       reason: null,
-      workerSessionId: 's-1',
+      // ADR-0030: the build after approval runs in a session of its own.
+      workerSessionId: 's-2',
       counters: {
         // A red gate used one retry; the green one that opened the PR reset it (ADR-0022).
         checks: { used: 0, max: 3 },
@@ -132,7 +133,7 @@ describe('GetTask', () => {
         costUsd: 0.5,
         maxTurns: 60,
       },
-      { id: 'r-2', sessionId: 's-1', stage: 'Implementing', status: 'running' },
+      { id: 'r-2', sessionId: 's-2', stage: 'Implementing', status: 'running' },
     ]);
     expect(detail.artifacts).toEqual([
       { name: 'context.md', exists: false },
@@ -270,21 +271,21 @@ describe('GetSession / GetRunEvents', () => {
     const app = buildTestApp({ realRuns: true });
     const { taskId } = await taskInPrOpen(app);
 
-    const session = SessionDtoSchema.parse(await app.getSession.execute('s-1'));
+    // ADR-0030: the spec was written in `s-1`, the build after approval runs in `s-2`.
+    const session = SessionDtoSchema.parse(await app.getSession.execute('s-2'));
 
     expect(session).toMatchObject({
-      id: 's-1',
+      id: 's-2',
       role: 'worker',
       taskId,
       model: 'sonnet',
       status: 'running',
-      claudeSessionId: 'claude-1',
       stalled: false,
     });
-    expect(session.runs.map((r) => [r.id, r.status])).toEqual([
-      ['r-1', 'completed'],
-      ['r-2', 'running'],
-    ]);
+    expect(session.runs.map((r) => [r.id, r.status])).toEqual([['r-2', 'running']]);
+    const spec = SessionDtoSchema.parse(await app.getSession.execute('s-1'));
+    expect(spec.claudeSessionId).toBe('claude-1');
+    expect(spec.runs.map((r) => [r.id, r.status])).toEqual([['r-1', 'completed']]);
   });
 
   it('flags a silent run as stalled and a run waiting for the owner as waiting_for_permission', async () => {
@@ -292,10 +293,10 @@ describe('GetSession / GetRunEvents', () => {
     const { worker } = await taskInPrOpen(app);
 
     app.clock.advanceMinutes(10);
-    expect(await app.getSession.execute('s-1')).toMatchObject({ status: 'running', stalled: true });
+    expect(await app.getSession.execute('s-2')).toMatchObject({ status: 'running', stalled: true });
 
     await app.requestPermission.execute(worker, { tool_name: 'Bash', input: { command: 'ls' } });
-    expect(await app.getSession.execute('s-1')).toMatchObject({
+    expect(await app.getSession.execute('s-2')).toMatchObject({
       status: 'waiting_for_permission',
     });
   });

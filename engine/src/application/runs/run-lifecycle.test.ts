@@ -196,6 +196,70 @@ describe('sessions and events', () => {
     ]);
   });
 
+  /** A task whose first session `claude-abc` wrote the spec and ended its turn in Spec Review. */
+  async function specSubmitted() {
+    const a = app();
+    const { taskId } = await createTaskInNewThread(a);
+    const first = a.runner.forTask(taskId);
+    await first?.reportSession('claude-abc');
+    a.artifacts.write(taskId, 'spec.md', '# spec');
+    a.artifacts.write(taskId, 'plan.md', '# plan');
+    const { cardId } = await a.submitSpec.execute(a.identity.worker(a.task(taskId)), {
+      summary: 'Add /health',
+    });
+    await first?.succeed();
+    return { a, taskId, cardId };
+  }
+
+  it('builds an approved spec in a session of its own, told to read the artifacts (ADR-0030)', async () => {
+    const { a, taskId, cardId } = await specSubmitted();
+
+    await a.answerDecision.execute(cardId, { decision: 'approve' });
+
+    const build = a.runner.processes[1]?.spec;
+    expect(build?.resumeSessionId).toBeUndefined();
+    expect(build?.firstMessage).toContain('stage: Implementing');
+    expect(build?.firstMessage).toContain('notice: This is a new session of a task already under way');
+    expect(build?.firstMessage).toContain('## Task description');
+    expect(a.task(taskId).workerSessionId).toBe('s-2');
+    // The session that wrote the spec keeps its runs: the session page still shows them.
+    const runs = await a.uow.run((tx) => tx.runs.listByTask(taskId));
+    expect(runs.map((r) => r.sessionId)).toEqual(['s-1', 's-2']);
+  });
+
+  it('keeps the session when the owner sends the spec back', async () => {
+    const { a, cardId } = await specSubmitted();
+
+    await a.answerDecision.execute(cardId, { decision: 'request_changes', comment: 'Shorter.' });
+
+    expect(a.runner.processes[1]?.spec.resumeSessionId).toBe('claude-abc');
+    expect(a.runner.processes[1]?.spec.firstMessage).not.toContain('new session');
+  });
+
+  it('answers a pull request that sat for over an hour in a new session, a recent one in the same', async () => {
+    const { a, taskId, cardId } = await specSubmitted();
+    await a.answerDecision.execute(cardId, { decision: 'approve' });
+    const build = a.runner.processes[1];
+    await build?.reportSession('claude-build');
+    await a.openPr.execute(a.identity.worker(a.task(taskId)), { title: 'Add /health', body: '## What' });
+    expect(a.task(taskId).stage).toBe('PR Open');
+    await build?.succeed();
+
+    a.clock.advanceMinutes(30);
+    await a.scheduler.requestWorkerRun(taskId);
+    const warm = a.runner.processes[2];
+    expect(warm?.spec.resumeSessionId).toBe('claude-build');
+    await warm?.succeed();
+
+    a.clock.advanceMinutes(61);
+    await a.scheduler.requestWorkerRun(taskId);
+    const cold = a.runner.processes[3]?.spec;
+    expect(cold?.resumeSessionId).toBeUndefined();
+    expect(cold?.firstMessage).toContain('stage: PR Open');
+    expect(cold?.firstMessage).toContain('notice: This is a new session');
+    expect(a.task(taskId).workerSessionId).toBe('s-3');
+  });
+
   it('stores each event under the next seq and publishes it', async () => {
     const a = app();
     const { taskId } = await createTaskInNewThread(a);

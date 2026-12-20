@@ -291,6 +291,11 @@ export function assignWorkerSession(task: Task, sessionId: string, at: IsoTime):
   return { ...task, workerSessionId: sessionId, updatedAt: at };
 }
 
+/** ADR-0030 (amended): the task's next run starts a session of its own, from the artifacts. */
+export function releaseWorkerSession(task: Task, at: IsoTime): Task {
+  return { ...task, workerSessionId: null, updatedAt: at };
+}
+
 /** ADR-0012: names the repo this task's worktree is created in, besides the configured default. */
 export function setTargetRepo(task: Task, targetRepo: TargetRepo, at: IsoTime): Task {
   return { ...task, targetRepo, updatedAt: at };
