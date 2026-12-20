@@ -119,6 +119,16 @@ come from the CLI's `result.modelUsage`, and the usage report's "by model" group
 
 ## Recurring Errors & Fixes
 
+### 2026-12-20 — a short run on a long session is the expensive one; look for them first
+
+A resumed session whose cache has expired (an hour idle) rewrites its whole context before the first turn:
+150–365k tokens, $1.50–2.90, even when the run then says "nothing to do" in one turn. On the server 27 such
+runs (`turns <= 5 and tokens_cache_write > 100000`) were 23% of all worker cost. Their causes, all in the
+engine and none in the prompt: `ResumeAfterRestart` woke every task in a worker stage on each deploy (17 runs
+of T-1); a cancelled check on a closed PR read as a CI failure (T-24); a permission card held a run for 30
+minutes and its wait counted as worker time (T-14). When you audit cost, run that query with the journal
+event next to each run's start before you touch the pipeline or the models.
+
 ### 2026-12-04 — a fractional token count in a DTO hides the whole page
 
 `CACHE_READ_BUDGET_WEIGHT` makes the daily spend a fractional sum (cache reads count 0.1), while

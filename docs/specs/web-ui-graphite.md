@@ -36,7 +36,8 @@ becomes a dense night-navy interface with depth, a dot grid and a slow aurora, a
 - **GR-4** Top: collapse toggle, `Jarvis`, the deployment badge, the theme toggle. Below: search (title,
   task ID, repo), the existing filters behind a filter button, and `New thread`.
 - **GR-5** Threads are grouped `Waiting for you` → `Working` → `Settled`, each group with its count and
-  newest first. `Settled` is collapsed by default, and the collapsed state persists. The `Archived`
+  newest first. A conversation without a task moves to `Settled` after a day without activity.
+  `Settled` is collapsed by default, and the collapsed state persists. The `Archived`
   filter shows one flat list.
 - **GR-6** A row shows the repo badge, repo and time on the first line, the title (one line, full text in
   a tooltip) on the second, and the branch (mono) plus a state label (`Approve spec`, `Implementing 3/5`,

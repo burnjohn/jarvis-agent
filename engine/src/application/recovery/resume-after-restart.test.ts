@@ -90,6 +90,65 @@ describe('ResumeAfterRestart', () => {
     expect(asked).not.toContain(done.task.id);
   });
 
+  it('does not wake a worker that had ended its turn with nothing new, and says so once', async () => {
+    const app = buildTestApp();
+    const { task, thread } = await app.seed.task({ stage: 'Fixing' });
+    const run = startRun({
+      id: 'r-done',
+      sessionId: 's-1',
+      role: 'worker',
+      threadId: thread.id,
+      taskId: task.id,
+      at: app.clock.now(),
+    });
+    app.clock.advanceMinutes(1);
+    await app.uow.run((tx) =>
+      tx.runs.save({ ...run, status: 'completed', finishedAt: app.clock.now() }),
+    );
+    app.clock.advanceMinutes(60);
+    app.clearEffects();
+
+    await app.resumeAfterRestart.execute();
+    await app.resumeAfterRestart.execute();
+
+    expect(app.runs.calls).toEqual([]);
+    const lines = app.messagesOf(thread.id).filter((m) => m.kind === 'system');
+    expect(lines.map((m) => m.body.text)).toEqual([
+      `The worker of ${task.id} had stopped in Fixing before the restart and was not started again. Retry the stage or write to it to continue.`,
+    ]);
+  });
+
+  it('wakes that worker when the owner wrote to it after its last run', async () => {
+    const app = buildTestApp();
+    const { task, thread } = await app.seed.task({ stage: 'Fixing' });
+    const run = startRun({
+      id: 'r-done',
+      sessionId: 's-1',
+      role: 'worker',
+      threadId: thread.id,
+      taskId: task.id,
+      at: app.clock.now(),
+    });
+    await app.uow.run((tx) =>
+      tx.runs.save({ ...run, status: 'completed', finishedAt: app.clock.now() }),
+    );
+    app.clock.advanceMinutes(5);
+    await app.uow.run((tx) =>
+      tx.journal.append({
+        taskId: task.id,
+        type: 'owner_input',
+        at: app.clock.now(),
+        actor: 'owner',
+        data: { messageId: 'm-1' },
+      }),
+    );
+    app.clearEffects();
+
+    await app.resumeAfterRestart.execute();
+
+    expect(app.runs.calls).toEqual([{ type: 'worker_run', taskId: task.id, reason: 'resume' }]);
+  });
+
   it('gives a thread with unprocessed owner messages and no task its dispatcher turn', async () => {
     const app = buildTestApp();
     const idle = await app.seed.thread();
