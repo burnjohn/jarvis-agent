@@ -15,6 +15,11 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Fixed:** a task ends when its pull request does. A merged PR moves the task to `Done`, a closed one to
+  `Cancelled`, each with a line in the thread; before, the task stayed in `PR Open` for good and a cancelled
+  check on a closed PR started a fix round (T-24 was woken five times for about $1.50 each).
+- **Fixed:** the time a run waits on a permission card no longer counts as worker time. Four unanswered
+  `propose_checks` cards overnight had used 104 of T-14's 90 minutes and failed it.
 - **Changed:** the usage meter in the sidebar shows the limits of the owner's Claude plan. The engine reads
   the plan (Pro, Max, Ultra) from the account profile the `claude` CLI keeps in `.claude.json` and sends it
   in `GET /api/overview`; the meter names the plan and shows the 5-hour row only on Pro and Max, or while

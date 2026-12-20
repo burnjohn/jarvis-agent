@@ -225,6 +225,40 @@ export class HandleCodeHostChange {
     outbox.requestWorkerRun(fixing.id, 'resume');
   }
 
+  /** The owner merged or closed the pull request: the task is over, whatever CI and review say. */
+  async pullRequestEnded(
+    tx: Repositories,
+    outbox: Outbox,
+    task: Task,
+    state: 'merged' | 'closed',
+  ): Promise<void> {
+    const merged = state === 'merged';
+    const ended = await this.deps.writer.move(tx, outbox, task, merged ? 'Done' : 'Cancelled', {
+      cause: merged ? 'pr_merged' : 'pr_closed',
+    });
+    const number = ended.pr?.number ?? '?';
+    if (merged) {
+      const body: BodyOf<'result'> = {
+        taskId: ended.id,
+        summary: `PR #${number} was merged. The task is done.`,
+        prUrl: ended.pr?.url ?? null,
+      };
+      await this.deps.messages.post(tx, outbox, {
+        threadId: ended.threadId,
+        taskId: ended.id,
+        kind: 'result',
+        body,
+      });
+    } else {
+      await this.say(
+        tx,
+        outbox,
+        ended,
+        `PR #${number} was closed without a merge. The task is cancelled.`,
+      );
+    }
+  }
+
   /** CI-08: green and approved. Jarvis never merges. */
   private async finish(
     tx: Repositories,
