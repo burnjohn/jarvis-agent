@@ -273,9 +273,9 @@ svg.has-lit g[data-ref]:not(.is-lit):not(.ve-co) text, svg.has-lit text[data-ref
 
 /* done when */
 .done { display: grid; gap: var(--s-3); }
-.done table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
-.done th { text-align: left; font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); text-transform: uppercase; letter-spacing: .08em; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border-bright); }
-.done td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+.done table, table.alts { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.done th, .alts th { text-align: left; font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); text-transform: uppercase; letter-spacing: .08em; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border-bright); }
+.done td, .alts td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); vertical-align: top; }
 .done td:first-child a { font: 600 var(--t-label) var(--font-mono); margin-right: var(--s-2); }
 
 /* response bar and dialog: the plan's own parts (the shared ones are in kit/reply.js) */

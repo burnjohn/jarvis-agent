@@ -13,6 +13,19 @@ its bullet in that commit. Nothing is written after a deploy: the commit the ser
 or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
 unless they change how people work.
 
+## 2026-12-21
+
+- **Changed:** the task page shows one section at a time (Timeline, Spec & artifacts, PR · CI · Review, Runs
+  & tokens, Journal) instead of all five stacked on one long page. The chips at the top are now tabs; the open
+  one is in the address (`#task-runs`), so links to a section still work.
+- **Changed:** the spec page a worker draws opens with the architecture after the change (who starts it, the
+  entry point, the parts, the data, outside systems), shows the alternatives behind a design choice as a table
+  on its claim, and states what the owner must know before approving.
+- **Fixed:** the spec page follows the app's theme, not only the system's: with the dark theme chosen in
+  Jarvis on a light system it was light. Pages drawn earlier are fixed too.
+- **Fixed:** an arrow of a spec-page diagram no longer runs under another box with its label half hidden: it
+  turns on the free side, and when there is none the renderer tells the worker which box to move.
+
 ## 2026-12-20
 
 - **Changed:** a build task no longer runs in one CLI session from first to last. Approving the spec starts a

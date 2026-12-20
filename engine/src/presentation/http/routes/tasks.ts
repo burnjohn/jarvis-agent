@@ -24,15 +24,24 @@ export function taskRoutes(app: Application): FastifyPluginAsync {
 
     // ADR-0033: agent-written HTML. The sandbox policy makes it an opaque origin with no network, also
     // when it is opened in a tab of its own; nosniff and no-store keep it from being cached or re-typed.
-    http.get<{ Params: TaskParams }>('/tasks/:id/explain', async (request, reply) => {
-      const page = await app.getExplain.execute(request.params.id);
-      return reply
-        .type('text/html; charset=utf-8')
-        .header('Content-Security-Policy', EXPLAIN_CSP)
-        .header('X-Content-Type-Options', 'nosniff')
-        .header('Cache-Control', 'no-store')
-        .send(prepareExplainPage(page.html));
-    });
+    http.get<{ Params: TaskParams; Querystring: { theme?: string } }>(
+      '/tasks/:id/explain',
+      async (request, reply) => {
+        const page = await app.getExplain.execute(request.params.id);
+        const { theme } = request.query;
+        return reply
+          .type('text/html; charset=utf-8')
+          .header('Content-Security-Policy', EXPLAIN_CSP)
+          .header('X-Content-Type-Options', 'nosniff')
+          .header('Cache-Control', 'no-store')
+          .send(
+            prepareExplainPage(
+              page.html,
+              theme === 'dark' || theme === 'light' ? theme : undefined,
+            ),
+          );
+      },
+    );
 
     http.post<{ Params: TaskParams }>('/tasks/:id/cancel', async (request, reply) => {
       await app.cancelTask.execute({ taskId: request.params.id });

@@ -67,6 +67,9 @@ never list it.
 - `SubmitSpec.explainIsCurrent` sets `explain: true` on the decision card only when the page's mtime is not
   older than `spec.md` and `plan.md`. A worker that edits the spec after drawing the page makes the card fall
   back to the Markdown files; the prompt says to draw the page last.
+- The page picks light or dark with `prefers-color-scheme`, and a sandboxed frame only sees the system
+  setting, never the app's `data-theme`. `GET …/explain?theme=dark|light` makes `prepareExplainPage` rewrite
+  those media queries to `all` / `not all` at serve time, so stored pages follow the app without a redraw.
 - The skill's renderer writes `fonts.googleapis.com` links; `prepareExplainPage` removes them (the policy would
   block them anyway). The `xmlns` of inline SVG is a namespace, not a request.
 - The renderer (`agent/skills/visual-explainer/plan/render.mjs`) is plain Node with no browser, so it runs in a

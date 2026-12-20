@@ -49,8 +49,21 @@ document.addEventListener('click', function (event) {
 });
 </script>`;
 
-export function prepareExplainPage(html: string): string {
-  const clean = html.replace(FONT_LINK, '');
+/**
+ * The page picks light or dark from the system setting, but the app has a theme of its own (GR-15). With a
+ * `theme`, the page's `prefers-color-scheme` rules are made to always or never match, so it shows that theme.
+ */
+function withTheme(html: string, theme: 'dark' | 'light'): string {
+  return html
+    .replace(/\(prefers-color-scheme:\s*(dark|light)\)/g, (_, scheme) =>
+      scheme === theme ? 'all' : 'not all',
+    )
+    .replace(/color-scheme:\s*light dark/g, `color-scheme: ${theme}`);
+}
+
+export function prepareExplainPage(html: string, theme?: 'dark' | 'light'): string {
+  const fontless = html.replace(FONT_LINK, '');
+  const clean = theme ? withTheme(fontless, theme) : fontless;
   const added = `${PHONE_FIT}\n${REPLY_BRIDGE}`;
   return /<\/body>/i.test(clean)
     ? clean.replace(/<\/body>/i, () => `${added}\n</body>`)

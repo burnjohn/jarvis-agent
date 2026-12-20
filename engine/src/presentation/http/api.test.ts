@@ -311,6 +311,23 @@ describe('tasks', () => {
       expect(res.body).toContain('<main>spec</main>');
     });
 
+    it("shows the page in the app's theme when one is asked for", async () => {
+      const { http, app } = start();
+      const { task } = await app.seed.task({ stage: 'Spec Review' });
+      const themed =
+        '<style>:root { color-scheme: light dark; } @media (prefers-color-scheme: light) { :root { --bg: #fff; } }</style>';
+      app.artifacts.writeExplain(task.id, themed);
+      const get = (query: string) =>
+        http.inject({ method: 'GET', url: `/api/tasks/${task.id}/explain${query}` });
+
+      const dark = (await get('?theme=dark')).body;
+      expect(dark).toContain('color-scheme: dark;');
+      expect(dark).toContain('@media not all {');
+      expect((await get('?theme=light')).body).toContain('@media all {');
+      // No theme, or an unknown one: the page follows the system setting, as written.
+      expect((await get('?theme=pink')).body).toContain(themed);
+    });
+
     it('answers 404 for a task without a page and for an unknown task', async () => {
       const { http, app } = start();
       const { task } = await app.seed.task({ stage: 'Spec Review' });

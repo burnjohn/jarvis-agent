@@ -34,7 +34,9 @@ The tree sits beside the sticky hero; hovering a claim lights its parts. Draw th
 </figure>
 ```
 
-`claim="1 2"` links a part to those claims; the first box naming a claim gets its callout. Arrows within a row or column are straight; others turn once, so keep arrows off other boxes. No stepper in the hero. For a shape `<ve-flow>` cannot draw, draw SVG by hand at a viewBox near `560×340`, with `data-ref="claim-N"` on parts and a `<g class="ve-co">` callout.
+`claim="1 2"` links a part to those claims; the first box naming a claim gets its callout. Arrows within a row or column are straight; others turn once, on the side that misses the other boxes. When neither side does, the renderer warns that the arrow runs under a box: move a box to a free cell until the warning goes.
+
+The hero is the architecture after the change, not the diff: who starts it (a user, a job, another service), the entry point, the parts that do the work, where state lives, and any outside system. A box is a part of the system, named as the owner would name it, with the function or file in `sub`. Follow one request or one piece of data from start to end, and mark what is `new`, changed (`key`) or `gone`. A change to an order of calls, a state machine or a data model gets a second `<ve-flow>` as the exhibit of the claim that explains it. No stepper in the hero. For a shape `<ve-flow>` cannot draw, draw SVG by hand at a viewBox near `560×340`, with `data-ref="claim-N"` on parts and a `<g class="ve-co">` callout.
 
 ## The tree
 
@@ -95,6 +97,18 @@ The tree sits beside the sticky hero; hovering a claim lights its parts. Draw th
 ## Decisions
 
 Ask only about forks that change what gets built, 2 to 5 per plan, on the claim each changes (after the exhibit, before child claims). `default` is the option you would build. Questions about 15 words, option notes about 12.
+
+## Alternatives
+
+A fork you already decided, where the reader may wonder "why not the other way", gets a table on its claim, after the exhibit: the chosen option first, then each rejected one with the cost that ruled it out. One line per cell, 2 to 4 rows. A fork the reader should decide is a `<ve-ask>` instead, never both.
+
+```html
+<table class="alts">
+  <tr><th>Option</th><th>Trade-off</th></tr>
+  <tr><td><b>A field on the row</b> (chosen)</td><td>One atomic update, no join for the list.</td></tr>
+  <tr><td>A table of events</td><td>Allows deduplication, but every list needs an aggregate.</td></tr>
+</table>
+```
 
 ## Evidence, checks, revisions, receipts
 

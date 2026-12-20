@@ -8,8 +8,13 @@ const REPLY_TYPE = 'visual-explainer:response';
 const MAX_REPLY = 20_000;
 
 /** The page the worker drew for a task's spec and plan, as the engine serves it. */
-export const explainPath = (taskId: string) =>
-  buildPath(`/tasks/${encodeURIComponent(taskId)}/explain`);
+export const explainPath = (taskId: string) => {
+  // The page follows the system colour scheme on its own; the app's theme (GR-15) is passed to the engine.
+  // shortcut: read once per render, so an open page keeps its theme until the card is reopened
+  return buildPath(`/tasks/${encodeURIComponent(taskId)}/explain`, {
+    theme: document.documentElement.dataset.theme,
+  });
+};
 
 /**
  * ADR-0033: agent-written HTML. `sandbox="allow-scripts"` without `allow-same-origin` gives it an opaque

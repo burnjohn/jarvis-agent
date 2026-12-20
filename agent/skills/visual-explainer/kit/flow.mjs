@@ -75,6 +75,8 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
   for (const b of boxes.values()) b.x = PAD + b.c * (W + GX);
   const pairs = new Set(edges.map((e) => `${e.attrs.from}>${e.attrs.to}`));
   const toks = [];
+  // the id of a box, other than an arrow's own two, that one of its segments [x1, y1, x2, y2] crosses
+  const under = (segs, a, b) => [...boxes].find(([, o]) => o !== a && o !== b && segs.some(([sx, sy, ex, ey]) => Math.max(sx, ex) > o.x && Math.min(sx, ex) < o.x + W && Math.max(sy, ey) > o.y && Math.min(sy, ey) < o.y + H))?.[0];
   const lifts = new Map(); // region id → the sides its lifted arrows already leave from
   const width = Math.max(...[...boxes.values()].map((b) => b.x)) + W + PAD, height = Math.max(...[...boxes.values()].map((b) => b.y)) + H + PAD;
   const rects = new Map([...regions].filter(([, g]) => g.ids.length).map(([id, g]) => {
@@ -100,15 +102,23 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
     const off = pairs.has(`${e.attrs.to}>${e.attrs.from}`) ? (e.attrs.from < e.attrs.to ? -12 : 12) : 0;
     const [ax, ay, bx, by] = [a.x + W / 2, a.y + H / 2, b.x + W / 2, b.y + H / 2];
     const x1 = bx > ax ? a.x + W : a.x, y2 = by > ay ? b.y : b.y + H;
-    let d, mx, my, vertical = false;
+    let d, mx, my, vertical = false, segs = [];
     if (lift) {
       // a step every other node of a region takes to one of them: out of the region's side and back in to that node
       const out = Math.abs(a.y + a.h / 2 - by) < 20 ? a.y + a.h - 8 : a.y + a.h / 2, edge = side < 0 ? a.x : a.x + a.w;
       d = `M${edge} ${out}H${edge + side * 32}V${by}H${side < 0 ? b.x : b.x + W}`; mx = edge + side * 32; my = (out + by) / 2; vertical = true;
     }
-    else if (ay === by) { const x2 = bx > ax ? b.x : b.x + W; d = `M${x1} ${ay + off}H${x2}`; mx = (x1 + x2) / 2; my = ay + off; }
-    else if (ax === bx) { const y1 = by > ay ? a.y + H : a.y; d = `M${ax + off} ${y1}V${y2}`; mx = ax + off; my = (y1 + y2) / 2; vertical = true; }
-    else { d = `M${x1} ${ay + off}H${bx + off}V${y2}`; mx = (x1 + bx) / 2; my = ay + off; } // out of the side, then into the top or bottom
+    else if (ay === by) { const x2 = bx > ax ? b.x : b.x + W; segs = [[x1, ay + off, x2, ay + off]]; d = `M${x1} ${ay + off}H${x2}`; mx = (x1 + x2) / 2; my = ay + off; }
+    else if (ax === bx) { const y1 = by > ay ? a.y + H : a.y; segs = [[ax + off, y1, ax + off, y2]]; d = `M${ax + off} ${y1}V${y2}`; mx = ax + off; my = (y1 + y2) / 2; vertical = true; }
+    else {
+      // one turn: out of the side, then into the top or bottom; when that runs under another box, out of the top or bottom, then into the side
+      const y1 = by > ay ? a.y + H : a.y, x2 = bx > ax ? b.x : b.x + W;
+      const side1 = [[x1, ay + off, bx + off, ay + off], [bx + off, ay + off, bx + off, y2]], top1 = [[ax, y1, ax, by], [ax, by, x2, by]];
+      if (under(side1, a, b) && !under(top1, a, b)) { segs = top1; d = `M${ax} ${y1}V${by}H${x2}`; mx = (ax + x2) / 2; my = by; }
+      else { segs = side1; d = `M${x1} ${ay + off}H${bx + off}V${y2}`; mx = (x1 + bx) / 2; my = ay + off; }
+    }
+    const hit = under(segs, a, b);
+    if (hit) warnings.push(`${where(e)}: the arrow${e.attrs.label ? ` "${e.attrs.label}"` : ""} from ${e.attrs.from} to ${e.attrs.to} runs under the box ${hit}, which hides part of it and its label; move a box to a free cell so the arrow has a clear path`);
     const r = ref(e);
     // an arrow that appears at a step draws in; one drawn from the start (step 0) just lights
     const draw = page && e.attrs["data-s"] && !/^\s*0\b/.test(e.attrs["data-s"]) ? ' pathLength="1"' : "";

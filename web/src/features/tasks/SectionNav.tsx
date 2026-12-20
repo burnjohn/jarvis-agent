@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { Link } from 'react-router';
 import styles from './SectionNav.module.css';
 
 export interface NavSection {
@@ -8,31 +8,22 @@ export interface NavSection {
   hint?: string;
 }
 
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** A compact in-page nav: real `#id` links that scroll smoothly, or instantly under reduced motion. */
-export function SectionNav({ sections }: { sections: NavSection[] }) {
-  const jump = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
-    const target = document.getElementById(id);
-    if (!target) return;
-    event.preventDefault();
-    target.scrollIntoView?.({
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      block: 'start',
-    });
-    window.history.replaceState(null, '', `#${id}`);
-  };
+/** The task page's sections as tabs: real `#id` links, so a section can be linked to and reloaded. */
+export function SectionNav({ sections, active }: { sections: NavSection[]; active: string }) {
   return (
     <nav aria-label="Task sections" className={styles.nav}>
       <ul className={styles.list}>
         {sections.map((section) => (
           <li key={section.id}>
-            <a href={`#${section.id}`} className={styles.link} onClick={(e) => jump(e, section.id)}>
+            <Link
+              to={{ hash: `#${section.id}` }}
+              replace
+              className={styles.link}
+              aria-current={section.id === active ? 'page' : undefined}
+            >
               {section.label}
               {section.hint ? <span className={styles.hint}>{section.hint}</span> : null}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

@@ -34,3 +34,9 @@
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
+
+.link[aria-current='page'] {
+  color: var(--color-text-strong);
+  background: var(--surface-hover);
+  border-color: var(--color-text-2);
+}
