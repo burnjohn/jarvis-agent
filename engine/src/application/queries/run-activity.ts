@@ -14,7 +14,10 @@ function argumentOf(
   for (const key of ARGUMENT_KEYS) {
     const value = input[key];
     if (typeof value === 'string' && value !== '') {
-      const line = value.split('\n')[0] ?? value;
+      const first = value.split('\n')[0] ?? value;
+      // An absolute path is the engine machine's: the chat gets the file and its folder, no more.
+      const isPath = (key === 'file_path' || key === 'path') && first.startsWith('/');
+      const line = isPath ? first.split('/').slice(-2).join('/') : first;
       const max = key === 'command' ? maxCommand : MAX_ARGUMENT;
       return line.length > max ? `${line.slice(0, max - 1)}…` : line;
     }

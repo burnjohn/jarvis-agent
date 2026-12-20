@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { thread } from '../../test/fixtures';
 import {
   groupThreads,
@@ -7,6 +7,14 @@ import {
   threadGroup,
   threadStateLabel,
 } from './threadFilters';
+
+// The fixtures' threads are from 2026-10-26: keep "now" there, or a quiet chat without a task is Settled (GR-5).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-26T12:00:00.000Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('threadGroup (GR-5)', () => {
   it('puts a thread waiting for the owner first, whatever its stage', () => {
@@ -25,8 +33,11 @@ describe('threadGroup (GR-5)', () => {
     },
   );
 
-  it('keeps a thread without a task working', () => {
+  it('keeps a thread without a task working for a day after its last activity, or while a run is live', () => {
+    const quiet = thread({ stage: null, lastActivityAt: '2026-10-25T08:00:00.000Z' });
     expect(threadGroup(thread({ stage: null }))).toBe('working');
+    expect(threadGroup(quiet)).toBe('settled');
+    expect(threadGroup({ ...quiet, working: true })).toBe('working');
   });
 });
 

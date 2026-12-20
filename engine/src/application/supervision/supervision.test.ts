@@ -248,7 +248,11 @@ describe('PostProgressUpdates', () => {
     });
     await append({
       kind: 'tool_use',
-      payload: { toolUseId: 'u1', name: 'Edit', input: { file_path: 'client/src/Chart.tsx' } },
+      payload: {
+        toolUseId: 'u1',
+        name: 'Edit',
+        input: { file_path: '/home/jarvis/.jarvis/worktrees/T-1/client/src/Chart.tsx' },
+      },
     });
     await append({
       kind: 'tool_result',
@@ -263,7 +267,7 @@ describe('PostProgressUpdates', () => {
     app.clock.advanceMinutes(15 / 60);
     await app.postProgressUpdates.execute();
     expect(systemTexts(app, seeded.thread.id)).toEqual([
-      `The worker of ${seeded.task.id} is working — PR Open, 35 s in. Last note: Applying fixes: icon, sticky band. · Now: Edit client/src/Chart.tsx.`,
+      `The worker of ${seeded.task.id} is working — PR Open, 35 s in. Last note: Applying fixes: icon, sticky band. · Now: Edit src/Chart.tsx.`,
     ]);
 
     // The next one waits a whole `progressUpdateMinutes`.

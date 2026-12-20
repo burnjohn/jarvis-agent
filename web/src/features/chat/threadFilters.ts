@@ -47,11 +47,17 @@ export const GROUP_LABELS: Record<ThreadGroupId, string> = {
 };
 
 /**
- * The sidebar group (GR-5): waiting for the owner first; a task in a terminal stage is settled;
- * everything else, including a conversation without a task, is still working.
+/** A conversation without a task stays in `Working` this long after its last activity. */
+const IDLE_CHAT_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The sidebar group (GR-5): waiting for the owner first; a task in a terminal stage is settled, and so is
+ * a conversation without a task that has been quiet for a day; everything else is still working.
  */
-export function threadGroup(thread: ThreadDto): ThreadGroupId {
+export function threadGroup(thread: ThreadDto, now: number = Date.now()): ThreadGroupId {
   if (thread.waitingForOwner) return 'waiting';
+  const quiet = now - Date.parse(thread.lastActivityAt) > IDLE_CHAT_MS;
+  if (thread.stage === null && !thread.working && quiet) return 'settled';
   return isTerminalStage(thread.stage) ? 'settled' : 'working';
 }
 

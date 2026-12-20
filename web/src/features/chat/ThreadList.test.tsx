@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ThreadDto } from '@jarvis/shared';
 import { FakeEventSource } from '../../test/FakeEventSource';
 import { stubFetch } from '../../test/fakeFetch';
@@ -8,6 +8,14 @@ import { thread } from '../../test/fixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { SETTLED_COLLAPSED_KEY, ThreadList } from './ThreadList';
 import { threadStateLabel } from './threadFilters';
+
+// The fixtures' threads are from 2026-10-26: keep "now" there, or a quiet chat without a task is Settled (GR-5).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-26T12:00:00.000Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const threads = [
   thread({ id: 'a', title: 'Older active', lastActivityAt: '2026-10-26T08:00:00.000Z' }),

@@ -1,12 +1,20 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCanMutate } from '../api/queries';
 import { stubFetch } from '../test/fakeFetch';
 import { FakeEventSource } from '../test/FakeEventSource';
 import { overview, thread, usage } from '../test/fixtures';
 import { renderApp, renderWithProviders } from '../test/renderWithProviders';
 import { SIDEBAR_COLLAPSED_KEY } from './Sidebar';
+
+// The fixtures' threads are from 2026-10-26: keep "now" there, or a quiet chat without a task is Settled (GR-5).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-26T12:00:00.000Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const connections = { billingEnvDetected: false, claudeSubscription: true, connections: [] };
 
