@@ -3,10 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { toolInputSchemas, toolsByRole, type ToolName } from '@jarvis/shared';
 
-const prompt = readFileSync(
-  fileURLToPath(new URL('../../../../agent/prompts/worker.md', import.meta.url)),
-  'utf8',
-);
+const promptFile = (name: string) =>
+  readFileSync(
+    fileURLToPath(new URL(`../../../../agent/prompts/${name}`, import.meta.url)),
+    'utf8',
+  );
+// The sections of the two short task kinds live in their own files and are appended for that kind only.
+const research = promptFile('worker.research.md');
+const prompt = [promptFile('worker.md'), promptFile('worker.ui_check.md'), research].join('\n');
 
 describe('agent/prompts/worker.md (ADR-0022)', () => {
   // The engine pushes and opens the PR; a prompt that still teaches the old steps sends the worker
@@ -62,7 +66,7 @@ describe('research tasks in the prompts (docs/specs/research-tasks.md)', () => {
   });
 
   it('tells the research worker it is read-only and how to report (RT-10, RT-11, RT-13, RT-15)', () => {
-    const section = prompt.slice(prompt.indexOf('## Researching on demand'));
+    const section = research;
     expect(section).toContain('`taskKind: research`');
     expect(section).toMatch(/read-only/);
     expect(section).toMatch(/ranked by severity/);

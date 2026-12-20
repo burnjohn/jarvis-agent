@@ -13,6 +13,16 @@ its bullet in that commit. Nothing is written after a deploy: the commit the ser
 or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
 unless they change how people work.
 
+## 2026-12-20
+
+- **Fixed:** the spec page on a phone. A diagram fits the screen width instead of showing its left half (a tap
+  on it switches to the full-size, scrolling picture and back), and the "Done when" table no longer makes the
+  whole page wider than the screen. The engine adds this to the page it serves, so pages already drawn get it too.
+- **Changed:** a worker run that raised a decision or a question card posts no closing text. It repeated the
+  card and, on a phone, pushed `Approve` off the screen.
+- **Changed:** the `ui_check` and `research` sections of the worker prompt live in `agent/prompts/worker.ui_check.md`
+  and `worker.research.md` and are added only for a task of that kind; a build worker's prompt is a quarter shorter.
+
 ## 2026-12-06
 
 - **Fixed:** page loaders (`Loading thread…`, `Loading task…`) sit centered instead of at the left edge (#30).
