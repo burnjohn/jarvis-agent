@@ -91,6 +91,33 @@ describe('PollPullRequests: nothing changed', () => {
   });
 });
 
+describe('PollPullRequests: the pull request ended', () => {
+  it('finishes the task when the PR was merged, without judging its checks', async () => {
+    const app = buildTestApp();
+    const { task, thread } = await openPr(app);
+
+    await poll(app, snapshot({ state: 'merged', checks: [check(1, 'review-bot', 'failure')] }));
+
+    expect(app.task(task.id).stage).toBe('Done');
+    expect(workerRuns(app)).toEqual([]);
+    const results = app.messagesOf(thread.id).filter((m) => m.kind === 'result');
+    expect(results.at(-1)?.body.summary).toBe('PR #7 was merged. The task is done.');
+  });
+
+  it('cancels the task when the PR was closed, instead of starting a fix round', async () => {
+    const app = buildTestApp();
+    const { task, thread } = await openPr(app);
+
+    await poll(app, snapshot({ state: 'closed', checks: [check(1, 'review-bot', 'failure')] }));
+
+    expect(app.task(task.id).stage).toBe('Cancelled');
+    expect(workerRuns(app)).toEqual([]);
+    expect(systemTexts(app, thread.id)).toEqual([
+      'PR #7 was closed without a merge. The task is cancelled.',
+    ]);
+  });
+});
+
 describe('PollPullRequests: CI result', () => {
   it('posts the green result and waits for review, then finishes on approval (CI-03, CI-08)', async () => {
     const app = buildTestApp();

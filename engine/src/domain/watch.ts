@@ -40,6 +40,8 @@ export interface PullRequestComment {
 
 /** What the code host reports about one PR at one moment. */
 export interface PullRequestSnapshot {
+  /** Absent means open. A merged or closed pull request ends its task; nothing on it is judged. */
+  readonly state?: 'open' | 'closed' | 'merged';
   readonly headSha: string;
   /** Check runs of `headSha` only; older commits are the adapter's concern, not ours (CI-07). */
   readonly checks: readonly CheckRun[];

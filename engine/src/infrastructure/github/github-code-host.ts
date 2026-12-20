@@ -132,7 +132,9 @@ export class GitHubCodeHost implements CodeHost, ConnectionChecker {
         this.reviewsFor(where, prNumber),
         this.commentsFor(where, prNumber),
       ]);
-      return { headSha, checks, reviews, comments };
+      const state =
+        pr.data.merged_at !== null ? 'merged' : pr.data.state === 'closed' ? 'closed' : 'open';
+      return { state, headSha, checks, reviews, comments };
     });
   }
 
