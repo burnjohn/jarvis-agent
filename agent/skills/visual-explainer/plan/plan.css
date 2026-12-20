@@ -312,3 +312,16 @@ svg.has-lit g[data-ref]:not(.is-lit):not(.ve-co) text, svg.has-lit text[data-ref
   svg * { filter: none !important; }
   .js-motion main > * { opacity: 1 !important; transform: none !important; }
 }
+
+/* how it works: the data flow, its steps, the terms and what to know before approving; always open, under the header */
+.how { display: grid; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); }
+.how-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+@media (min-width: 64rem) { .how-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.how ol, .how ul { padding-left: var(--s-5); display: grid; gap: var(--s-2); font-size: var(--t-small); }
+.how ol li::marker { font: 600 var(--t-label) var(--font-mono); color: var(--accent); }
+.how-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--border); }
+.how-notes > div { display: grid; gap: var(--s-2); align-content: start; }
+.how dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-3); font-size: var(--t-small); }
+.how dt { font: 600 var(--t-small) var(--font-mono); }
+.how dd { color: var(--text-dim); }
+.how .risks li::marker { color: var(--warn); }

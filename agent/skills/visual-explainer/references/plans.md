@@ -98,6 +98,32 @@ The hero is the architecture after the change, not the diff: who starts it (a us
 
 Ask only about forks that change what gets built, 2 to 5 per plan, on the claim each changes (after the exhibit, before child claims). `default` is the option you would build. Questions about 15 words, option notes about 12.
 
+## How it works
+
+A plan whose reader must understand the mechanism before judging it ends its `<header>` with this block. It is always open and full width. The hero shows what changes; this shows how it runs.
+
+```html
+<section class="how">
+  <p class="ve-label caps">How it works</p>
+  <div class="how-grid">
+    <ve-flow label="…">                                   <!-- follow one request or record; number the arrows -->
+      <ve-node id="h-reader" at="1 1" sub="no token">Reader</ve-node>
+      <ve-node id="h-api" at="2 1" key>API</ve-node>
+      <ve-edge from="h-reader" to="h-api" label="1 opens"/>
+    </ve-flow>
+    <ol><li>One sentence per numbered arrow: who does what, and what happens otherwise.</li></ol>
+  </div>
+  <div class="how-notes">
+    <div><p class="ve-label caps">Terms</p><dl><dt>view</dt><dd>One open of a published article without a panel token.</dd></dl></div>
+    <div><p class="ve-label caps">Know before you approve</p><ul class="risks"><li>No migration: old rows read as 0.</li></ul></div>
+  </div>
+</section>
+```
+
+- Node ids here must differ from the hero's (`h-` prefix). 4 to 7 boxes, 3 to 6 steps, labels between columns of 8 characters or fewer.
+- Terms: 2 to 5 words of the project or the stack that the claims use and the reader may not know. Know before you approve: migrations, risks to existing data or behaviour, and what is left out.
+- Write the three labels in the page's language.
+
 ## Alternatives
 
 A fork you already decided, where the reader may wonder "why not the other way", gets a table on its claim, after the exhibit: the chosen option first, then each rejected one with the cost that ruled it out. One line per cell, 2 to 4 rows. A fork the reader should decide is a `<ve-ask>` instead, never both.
