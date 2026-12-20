@@ -15,6 +15,15 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Fixed:** an engine restart no longer wakes a worker that had ended its turn with nothing new to do. Such
+  a task gets one line in its thread instead (`Retry the stage or write to it to continue`). T-1 sat in
+  `Fixing` and was woken on every deploy: 17 runs of one turn, about $2.90 each, to rewrite a 365k-token context.
+- **Changed:** a conversation without a task moves from `Working` to `Settled` after a day without activity.
+- **Changed:** progress lines show a file as `folder/file`, not as an absolute path of the engine's machine.
+- **Changed:** the `project-knowledge` skill tells the worker to publish a UI check on the project's port plus
+  20000; default ports (5173, 5180) were busy on the server and each refusal cost a start attempt.
+- **Ops:** `limits.taskTimeoutMinutes` on the server is 180 (was 90); T-19 and T-22 had failed at 90 in the
+  middle of real work. T-1, T-20, T-23 and T-24 cancelled by hand.
 - **Fixed:** a task ends when its pull request does. A merged PR moves the task to `Done`, a closed one to
   `Cancelled`, each with a line in the thread; before, the task stayed in `PR Open` for good and a cancelled
   check on a closed PR started a fix round (T-24 was woken five times for about $1.50 each).
