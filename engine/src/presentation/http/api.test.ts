@@ -306,6 +306,8 @@ describe('tasks', () => {
       expect(res.body).not.toContain('fonts.googleapis.com');
       expect(res.body).toContain('window.glimpse');
       expect(res.body).toContain('data-send-back');
+      // Phone: a diagram fits the width instead of showing its left half.
+      expect(res.body).toContain('.frame:not(.is-full) .ve-svg');
       expect(res.body).toContain('<main>spec</main>');
     });
 

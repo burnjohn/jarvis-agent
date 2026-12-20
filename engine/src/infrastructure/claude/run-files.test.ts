@@ -73,6 +73,13 @@ describe('writeRunFiles', () => {
     const prompt = read(join(REPO_AGENT, 'prompts', 'worker.md')).trimEnd();
     expect(system).toBe(`${soul}\n\n${prompt}\n`);
 
+    expect(system).not.toContain('taskKind: research`)');
+
+    await writeRunFiles(runDir, specOf({ role: 'worker', taskKind: 'research' }), ctxOf());
+    const researching = read(join(runDir, 'system.md'));
+    expect(researching).toContain(`${prompt}\n\n## Researching on demand`);
+    expect(researching).not.toContain('## Checking a pull request on demand');
+
     await writeRunFiles(runDir, specOf({ role: 'dispatcher' }), ctxOf());
     expect(read(join(runDir, 'system.md'))).toContain(
       read(join(REPO_AGENT, 'prompts', 'dispatcher.md')).trimEnd(),

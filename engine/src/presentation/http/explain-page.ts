@@ -30,9 +30,29 @@ window.glimpse = { send: function (message) {
 } };
 </script>`;
 
+/**
+ * The skill's page keeps a diagram at 520–700 px and lets its frame scroll, so a phone shows the left half of
+ * the picture; and the "Done when" table widens the whole page. On a narrow screen a diagram fits the width,
+ * and a tap on its frame switches to the full-size, scrolling one and back.
+ */
+const PHONE_FIT = `<style>
+@media (max-width: 40rem) {
+  .plan-col { grid-template-columns: minmax(0, 1fr); }
+  .done { overflow-x: auto; }
+  .frame:not(.is-full) .ve-svg, .frame:not(.is-full) .ve-mermaid > svg { min-width: 0 !important; }
+}
+</style>
+<script>
+document.addEventListener('click', function (event) {
+  var frame = event.target.closest && event.target.closest('.frame');
+  if (frame && matchMedia('(max-width: 40rem)').matches) frame.classList.toggle('is-full');
+});
+</script>`;
+
 export function prepareExplainPage(html: string): string {
   const clean = html.replace(FONT_LINK, '');
+  const added = `${PHONE_FIT}\n${REPLY_BRIDGE}`;
   return /<\/body>/i.test(clean)
-    ? clean.replace(/<\/body>/i, () => `${REPLY_BRIDGE}\n</body>`)
-    : `${clean}\n${REPLY_BRIDGE}`;
+    ? clean.replace(/<\/body>/i, () => `${added}\n</body>`)
+    : `${clean}\n${added}`;
 }

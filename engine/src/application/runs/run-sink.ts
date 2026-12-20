@@ -145,13 +145,17 @@ export class RunSink implements RunListener {
    * What a worker says at the end of its turn is an answer to the owner — a summary, or the reply
    * to a question asked in the task's thread. The live view shows it while the run streams and
    * drops it when the run ends, so unless it is posted here the owner sees it flash and vanish.
-   * The dispatcher answers through its `reply` tool and is left alone.
+   * The dispatcher answers through its `reply` tool and is left alone. A run that raised a decision or
+   * a question card has already said what the owner must read: its closing text repeats the card and
+   * pushes it off a phone screen, so it is dropped.
    */
   private async postClosingText(run: Run, outcome: RunOutcome): Promise<void> {
     if (run.role !== 'worker' || run.status !== 'completed' || outcome.type !== 'result') return;
     const text = outcome.message?.trim() ?? '';
     if (text === '') return;
     await transact(this.deps, async (tx, outbox) => {
+      const cards = run.taskId === null ? [] : await tx.messages.openCards(run.taskId);
+      if (cards.some((card) => card.kind !== 'permission' && card.at >= run.startedAt)) return;
       await this.deps.messages.post(tx, outbox, {
         threadId: run.threadId,
         taskId: run.taskId,
