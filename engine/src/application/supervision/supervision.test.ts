@@ -186,6 +186,26 @@ describe('activeWorkerMs', () => {
     const runs = [run('a', 0, 50), run('b', 60, 70), run('d', 61, 69, 'dispatcher')];
     expect(activeWorkerMs(runs, [retry(55)], at(80))).toBe(10 * 60_000);
   });
+
+  it('takes out the time a run waited on a permission card, answered, timed out or still open', () => {
+    const event = (type: string, minutes: number, permissionId: string) => ({
+      taskId: 'T-1',
+      type,
+      at: at(minutes),
+      actor: 'system' as const,
+      data: { permissionId },
+    });
+    const runs = [run('a', 0, 40), run('b', 50, null)];
+    const journal = [
+      event('permission_requested', 5, 'p1'),
+      event('permission_timeout', 35, 'p1'),
+      event('permission_requested', 36, 'p2'),
+      event('permission_answered', 38, 'p2'),
+      event('permission_requested', 55, 'p3'),
+    ];
+    // 40 + 20 minutes of runs, minus 30 + 2 + 15 minutes of waiting.
+    expect(activeWorkerMs(runs, journal, at(70))).toBe((60 - 47) * 60_000);
+  });
 });
 
 describe('PostProgressUpdates', () => {

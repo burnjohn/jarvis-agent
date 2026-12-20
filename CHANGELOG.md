@@ -15,6 +15,11 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Fixed:** a task ends when its pull request does. A merged PR moves the task to `Done`, a closed one to
+  `Cancelled`, each with a line in the thread; before, the task stayed in `PR Open` for good and a cancelled
+  check on a closed PR started a fix round (T-24 was woken five times for about $1.50 each).
+- **Fixed:** the time a run waits on a permission card no longer counts as worker time. Four unanswered
+  `propose_checks` cards overnight had used 104 of T-14's 90 minutes and failed it.
 - **Fixed:** the spec page on a phone. A diagram fits the screen width instead of showing its left half (a tap
   on it switches to the full-size, scrolling picture and back), and the "Done when" table no longer makes the
   whole page wider than the screen. The engine adds this to the page it serves, so pages already drawn get it too.

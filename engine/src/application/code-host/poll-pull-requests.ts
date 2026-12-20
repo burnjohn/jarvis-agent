@@ -99,6 +99,11 @@ export class PollPullRequests {
         return NOTHING;
       }
       if (current.prNumber !== watch.prNumber) return NOTHING;
+      // A cancelled check on a closed pull request used to read as a CI failure and wake the worker.
+      if (snapshot.state === 'merged' || snapshot.state === 'closed') {
+        await handler.pullRequestEnded(tx, outbox, task, snapshot.state);
+        return NOTHING;
+      }
 
       const context = { botLogin, reviewers: config.current().allowlist.githubReviewers };
       const diff = diffPullRequest(current.state, snapshot, context);

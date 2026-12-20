@@ -146,6 +146,8 @@ export type TransitionCause =
   | 'review_comment'
   | 'owner_request'
   | 'ci_green_approved'
+  | 'pr_merged'
+  | 'pr_closed'
   | 'owner_done'
   | 'ask_owner'
   | 'source_unavailable'
@@ -172,6 +174,8 @@ export const CAUSE_ACTOR: Readonly<Record<TransitionCause, EventActor>> = {
   review_comment: 'system',
   owner_request: 'owner',
   ci_green_approved: 'system',
+  pr_merged: 'system',
+  pr_closed: 'system',
   owner_done: 'owner',
   ask_owner: 'agent',
   source_unavailable: 'system',
