@@ -69,7 +69,8 @@ export function PullRequestBlock({ task }: { task: TaskDetailDto }) {
                 <strong>{comment.author}</strong>
                 <span className={styles.mark}>{HANDLING_LABEL[comment.handling]}</span>
               </p>
-              <Markdown>{comment.body}</Markdown>
+              {/* Review bots hide markers in HTML comments; shown as text they are noise. */}
+              <Markdown>{comment.body.replace(/<!--[\s\S]*?-->/g, '')}</Markdown>
             </li>
           ))}
         </ul>

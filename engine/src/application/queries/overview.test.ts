@@ -168,6 +168,9 @@ describe('GetOverview', () => {
       },
     ]);
     expect(waitingForOwner).toBe(1);
+
+    await app.archiveThread.execute({ threadId: task.threadId, archived: true });
+    expect((await app.getOverview.execute()).waitingForOwner).toBe(0);
   });
 
   it('lists the newest journal events across tasks first, grouped for the filters', async () => {
