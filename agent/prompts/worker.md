@@ -185,13 +185,30 @@ You write the plan yourself, from `spec.md` (load `sdd-flow` for the contract):
 4. **Draw the spec page** (`explain.html`, ADR-0033). The owner reads the spec as a page with diagrams, not as
    `spec.md` and `plan.md`: those two stay for agents. After the self-check, and before you submit:
    1. Load the `visual-explainer` skill and write `<artifactsDir>/explain.src.html` as a **visual plan**
-      (`references/plans.md`), from `spec.md`, `plan.md` and the code they cite, in the language the owner wrote
-      the task in. Open with a picture of the change and one sentence; keep every requirement ID; ask the owner
-      (`<ve-ask>`) only the decisions the spec leaves open, each with your suggested answer as the default.
+      (`references/plans.md`), from `spec.md`, `plan.md` and the code they cite. **Language:** write the page
+      in the language the owner used with you in this task's thread: Ukrainian if they wrote in Ukrainian,
+      English if in English, and English when you cannot tell. That covers every word you write on it:
+      the title, claims, steps, terms, questions, options, the section labels and the labels inside
+      diagrams. Code, identifiers and file paths stay as they are; `spec.md` and `plan.md` stay in English.
+      Open with one sentence and a picture of the **architecture after the change**: who starts
+      it, the entry point, the parts that do the work, where the data lives and any outside system, with one
+      request followed from start to end and the new and changed parts marked. Boxes are parts of the system,
+      not files or functions. Keep every requirement ID. Ask the owner (`<ve-ask>`) only the decisions the spec
+      leaves open, each with your suggested answer as the default and a `note` on what every other option
+      costs. For a design choice you already made between real alternatives, show them on its claim
+      (`<table class="alts">`, `references/plans.md`): the chosen one and why each other one lost. Say what
+      the owner must know before approving, such as a migration, a risk to existing data or behaviour, or
+      something left out, as claims, not as fine print.
+      End the `<header>` with the **How it works** block (`<section class="how">`, `references/plans.md`):
+      a second diagram that follows the data through the system with numbered arrows, the same steps in
+      words, the terms the owner may not know, and what to know before approving. It is always open, so it
+      is where the owner learns how the change will work before reading any claim.
    2. Render it with Node, never with a browser or the skill's Pi and MCP tools:
       `node <the skill's directory>/plan/render.mjs <artifactsDir>/explain.src.html --root <the worktree> -o <artifactsDir>/explain.html`.
       Fix every `✗` with a small edit of the source and render again, at most 3 times. If a `⚠` says the
-      drawing grew, shorten the box lines and arrow labels it names so the picture fits beside the text.
+      drawing grew, shorten the box lines and arrow labels it names so the picture fits beside the text. If a
+      `⚠` says an arrow runs under a box, move a box to a free cell until it goes: a hidden arrow makes the
+      picture wrong.
    3. The page must name no network address and load no script, font or style from one: draw by hand what a
       library would draw.
    4. If it still does not render after 3 tries, skip the page: submit anyway and say in the `summary` that the

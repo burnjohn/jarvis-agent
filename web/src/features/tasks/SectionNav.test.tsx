@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, useLocation } from 'react-router';
+import { describe, expect, it } from 'vitest';
 import { SectionNav } from './SectionNav';
 
 const sections = [
@@ -8,39 +9,29 @@ const sections = [
   { id: 'b', label: 'Runs & tokens', hint: '1.3M tokens' },
 ];
 
-function setup(reduced: boolean) {
-  vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
-  const scrollIntoView = vi.fn();
-  render(
-    <>
-      <SectionNav sections={sections} />
-      <section id="a" />
-      <section id="b" />
-    </>,
-  );
-  document.getElementById('b')!.scrollIntoView = scrollIntoView;
-  return scrollIntoView;
-}
-
-afterEach(() => vi.unstubAllGlobals());
+const Where = () => <output>{useLocation().hash}</output>;
 
 describe('SectionNav', () => {
-  it('renders real anchor links in a labelled nav', () => {
-    setup(false);
+  it('renders a link per section and marks the open one', () => {
+    render(
+      <MemoryRouter>
+        <SectionNav sections={sections} active="a" />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('navigation', { name: 'Task sections' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Runs & tokens/ })).toHaveAttribute('href', '#b');
+    expect(screen.getByRole('link', { name: 'Spec' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Runs & tokens/ })).not.toHaveAttribute('aria-current');
     expect(screen.getByText('1.3M tokens')).toBeInTheDocument();
   });
 
-  it('scrolls smoothly to the section', async () => {
-    const scroll = setup(false);
+  it('puts the chosen section in the address', async () => {
+    render(
+      <MemoryRouter>
+        <SectionNav sections={sections} active="a" />
+        <Where />
+      </MemoryRouter>,
+    );
     await userEvent.click(screen.getByRole('link', { name: /Runs & tokens/ }));
-    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-  });
-
-  it('jumps instantly under prefers-reduced-motion', async () => {
-    const scroll = setup(true);
-    await userEvent.click(screen.getByRole('link', { name: /Runs & tokens/ }));
-    expect(scroll).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+    expect(screen.getByRole('status')).toHaveTextContent('#b');
   });
 });
