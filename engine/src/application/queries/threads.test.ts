@@ -75,6 +75,17 @@ describe('GetThreads / GetThread', () => {
     });
   });
 
+  it('does not wait on the open card of a cancelled task: it takes no answer', async () => {
+    const app = buildTestApp({ realRuns: true });
+    const { taskId } = await createTaskInNewThread(app);
+    const token = app.runner.forTask(taskId)?.spec.runToken ?? '';
+    await app.askOwner.execute(app.resolveRunIdentity.execute(token), { question: 'Which one?' });
+
+    await app.cancelTask.execute({ taskId });
+    expect((await app.getThreads.execute())[0]).toMatchObject({ waitingForOwner: false });
+    expect((await app.getOverview.execute()).waitingForOwner).toBe(0);
+  });
+
   it('returns a thread with its messages, the dispatcher session and the busy flag', async () => {
     const app = buildTestApp({ realRuns: true });
     const thread = await app.seed.thread('Ask about Notion');

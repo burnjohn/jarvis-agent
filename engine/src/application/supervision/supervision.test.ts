@@ -218,7 +218,11 @@ describe('PostProgressUpdates', () => {
         run.id,
         {
           kind: 'tool_use',
-          payload: { toolUseId: 't1', name: 'Bash', input: { command: 'npm run lint' } },
+          payload: {
+            toolUseId: 't1',
+            name: 'Bash',
+            input: { command: 'cd /home/jarvis/.jarvis/worktrees/T-1 && npm run lint' },
+          },
         },
         app.clock.now(),
       ),

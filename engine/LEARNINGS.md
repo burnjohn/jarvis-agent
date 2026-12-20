@@ -158,3 +158,8 @@ the task's worker stays `queued`.
 ## Session Notes
 
 ## Open Questions
+
+- **A check command's folder is part of the command (2026-12-20).** Workers write checks as
+  `cd server && npm test`. Anything the engine does around a check (the install on the merge base) must
+  happen in that folder: `commandFolder` in `base-comparison.ts` reads it. A root lockfile proves nothing;
+  `quick-blog` has `package-lock.json` in the root with no `package.json`, so `npm ci` there always fails.

@@ -15,6 +15,13 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Fixed:** the comparison with the merge base installs dependencies in the folder each red check runs in
+  (`cd client && …` → `client/`), not only in the repository root. In a repository whose packages live in
+  subfolders the root install failed, the comparison was void, and the worker had to fix lint errors that were
+  already on `main` (T-29 on the server: one extra check round and two unrelated files in the PR).
+- **Fixed:** a thread whose only open card belongs to a cancelled task no longer sits under "Waiting for
+  you": that card takes no answer.
+- **Fixed:** a heartbeat line shows the command itself, not the `cd <worktree> &&` in front of it.
 - **Fixed:** `start_dev_server` refuses at once, as `disabled`, when the chromium build of the UI check is
   not installed on the engine's machine, and names the install command. Before, the app came up, the
   `ui-tester` found no browser and the worker spent two attempts on it.

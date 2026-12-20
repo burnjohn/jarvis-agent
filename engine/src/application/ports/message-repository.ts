@@ -24,6 +24,6 @@ export interface MessageRepository {
   threadsWithQueuedDispatcherInput(): Promise<readonly string[]>;
   /** Every message of the thread, oldest first. */
   listByThread(threadId: string): Promise<readonly Message[]>;
-  /** Threads that have a decision, question or permission card nobody answered yet. */
+  /** Threads with a decision, question or permission card that still waits; a cancelled task's card does not. */
   threadsWithOpenCards(): Promise<readonly string[]>;
 }

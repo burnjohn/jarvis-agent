@@ -743,7 +743,7 @@ export function uiBrowserMissing(
   exists: (path: string) => boolean = existsSync,
 ): string | null {
   const cache = platform() === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright';
-  const root = env['PLAYWRIGHT_BROWSERS_PATH'] ?? join(homedir(), cache);
+  const root = env['PLAYWRIGHT_BROWSERS_PATH'] || join(homedir(), cache);
   const found = ['chromium_headless_shell', 'chromium'].some((name) =>
     exists(join(root, `${name}-${PLAYWRIGHT_CHROMIUM_REVISION}`)),
   );
