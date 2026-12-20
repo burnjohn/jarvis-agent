@@ -123,6 +123,7 @@ class InMemoryMessageRepository implements MessageRepository {
     ...new Set(
       this.all()
         .filter((m) => isCard(m) && !isAnswered(m))
+        .filter((m) => this.db.tables.tasks.get(m.taskId ?? '')?.stage !== 'Cancelled')
         .sort(byTime)
         .map((m) => m.threadId),
     ),

@@ -346,6 +346,11 @@ function contract(name: string, make: () => Repositories): void {
           }),
         );
         await repos.messages.add(message('plain', { kind: 'jarvis', threadId: 'th-4' }));
+        // A card of a cancelled task takes no answer, so its thread waits for nobody.
+        await seedTask(repos, 'T-4', { stage: 'Cancelled' }, 'th-4');
+        await repos.messages.add(
+          message('dead', { kind: 'question', taskId: 'T-4', threadId: 'th-4', at: at(1) }),
+        );
 
         expect(await repos.messages.threadsWithOpenCards()).toEqual(['th-2', 'th-1']);
       });

@@ -8,6 +8,7 @@ import { ForbiddenError } from '../errors.js';
 import { buildTestApp, type TestApp } from '../testing/build-test-app.js';
 import { createTaskInNewThread } from '../testing/create-task-flow.js';
 import { identityOfProcess } from '../testing/pr-open-flow.js';
+import { commandFolder } from './base-comparison.js';
 import type { OpenPrResult } from './open-pr.js';
 
 const TEXT = { title: 'Add /health', body: '## What\nA route.' };
@@ -855,6 +856,13 @@ describe('OpenPr — red on main too', () => {
     expect(
       other.app.db.tables.journal.find((e) => e.type === 'base_comparison_failed')?.data['detail'],
     ).toContain('did not succeed on the merge base');
+  });
+
+  it('installs on base in the folder a command runs in, never outside the checkout', () => {
+    expect(commandFolder('cd client && npm run lint')).toBe('client');
+    expect(commandFolder('pnpm test')).toBe('.');
+    expect(commandFolder('cd ../other && npm test')).toBe('.');
+    expect(commandFolder('cd /etc && ls')).toBe('.');
   });
 
   it('a command that could not be started on base is green on base', async () => {
