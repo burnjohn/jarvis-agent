@@ -49,6 +49,9 @@ export const PLAYWRIGHT_MCP = '@playwright/mcp@0.0.84';
  */
 export const PLAYWRIGHT_BROWSER_VERSION = '1.65.0-alpha-2026-10-30';
 
+/** The chromium build that release launches; `uiBrowserMissing` looks for its folder. */
+export const PLAYWRIGHT_CHROMIUM_REVISION = '1252';
+
 /**
  * ADR-0014: what the `ui-tester` subagent may do in the browser. Everything that drives the UI
  * the way a person would, plus what it needs to read console and network.
