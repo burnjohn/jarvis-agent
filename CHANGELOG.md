@@ -15,6 +15,10 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Changed:** the stage timeline and the runs table of a task show clock times ("13:46", "19 Dec, 13:46")
+  instead of "3 hours ago → 3 hours ago"; a run and its subagents now use the same format.
+- **Fixed:** the Overview's "Waiting for you" no longer counts archived threads, so it matches the sidebar.
+- **Fixed:** PR comments of review bots are shown without their hidden HTML comment markers.
 - **Fixed:** the comparison with the merge base installs dependencies in the folder each red check runs in
   (`cd client && …` → `client/`), not only in the repository root. In a repository whose packages live in
   subfolders the root install failed, the comparison was void, and the worker had to fix lint errors that were

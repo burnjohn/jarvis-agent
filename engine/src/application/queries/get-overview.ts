@@ -59,6 +59,9 @@ export class GetOverview {
         watches: await tx.watches.listActive(),
         recent: await tx.journal.recent(RECENT_EVENTS),
         subscription: await tx.subscriptionLimits.get(),
+        archived: new Set(
+          (await tx.threads.list()).filter((t) => t.archivedAt !== null).map((t) => t.id),
+        ),
       };
     });
     const tasks = new Map(data.tasks.map((task) => [task.id, task]));
@@ -138,7 +141,8 @@ export class GetOverview {
           },
         ];
       }),
-      waitingForOwner: needingOwner.size,
+      // An archived thread is out of the sidebar, so it is out of this count too.
+      waitingForOwner: [...needingOwner].filter((id) => !data.archived.has(id)).length,
       prsOpen: data.tasks.filter((task) => isActive(task) && task.pr !== null).length,
       events: data.recent.map((entry) => {
         const { text, group } = describeJournalEvent(entry);

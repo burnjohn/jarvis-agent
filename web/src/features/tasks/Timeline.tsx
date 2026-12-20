@@ -1,6 +1,6 @@
 import type { TaskKind } from '@jarvis/shared';
-import { RelativeTime } from '../../components/RelativeTime';
 import { StageBadge } from '../../components/StageBadge';
+import { formatMessageTime } from '../chat/messages/messageTime';
 import { elapsedMs, formatDuration } from './format';
 import type { StageSpan } from './types';
 import styles from './Timeline.module.css';
@@ -32,10 +32,12 @@ export function Timeline({
             <span className={styles.detail}>
               {visit > 1 ? <span className={styles.repeat}>again (×{visit})</span> : null}
               <span className={styles.times}>
-                <RelativeTime at={span.enteredAt} />
+                {/* Clock times: "3 hours ago → 3 hours ago" says nothing about a 4-minute stage. */}
+                {formatMessageTime(span.enteredAt, now).short}
                 {' → '}
-                {span.exitedAt === null ? 'now' : <RelativeTime at={span.exitedAt} />} ·{' '}
-                {spanDuration(span, now)}
+                {span.exitedAt === null
+                  ? 'now'
+                  : formatMessageTime(span.exitedAt, now).short} · {spanDuration(span, now)}
               </span>
             </span>
             {span.reason !== null ? (

@@ -8,7 +8,7 @@ import {
   type RunStep,
   type RunStepStatus,
 } from '@jarvis/shared';
-import { RelativeTime } from '../../components/RelativeTime';
+import { formatMessageTime } from '../chat/messages/messageTime';
 import {
   describeTokens,
   elapsedMs,
@@ -229,8 +229,8 @@ export function RunsTable({ runs, now }: { runs: RunDto[]; now: Date }) {
                     {model ? <span className={table.muted}> · {model}</span> : null}
                   </td>
                   <td>{run.stage ?? '—'}</td>
-                  <td className={table.nowrap}>
-                    <RelativeTime at={run.startedAt} />
+                  <td className={table.nowrap} title={formatMessageTime(run.startedAt, now).full}>
+                    {formatMessageTime(run.startedAt, now).short}
                   </td>
                   <td className={table.numeric}>
                     {formatDuration(elapsedMs(run.startedAt, run.endedAt, now))}
@@ -313,9 +313,7 @@ function StepCells({
         {step.description ? <div className={table.muted}>{step.description}</div> : null}
       </td>
       <td />
-      <td className={table.mono}>
-        {new Date(step.startedAt).toLocaleTimeString('en', { timeStyle: 'short' })}
-      </td>
+      <td className={table.mono}>{formatMessageTime(step.startedAt).short}</td>
       <td className={table.numeric}>
         {timed ? formatDuration(elapsedMs(step.startedAt, step.endedAt ?? null, now)) : '—'}
       </td>
