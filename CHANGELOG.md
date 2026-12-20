@@ -20,6 +20,10 @@ unless they change how people work.
   check on a closed PR started a fix round (T-24 was woken five times for about $1.50 each).
 - **Fixed:** the time a run waits on a permission card no longer counts as worker time. Four unanswered
   `propose_checks` cards overnight had used 104 of T-14's 90 minutes and failed it.
+- **Changed:** the usage meter in the sidebar shows the limits of the owner's Claude plan. The engine reads
+  the plan (Pro, Max, Ultra) from the account profile the `claude` CLI keeps in `.claude.json` and sends it
+  in `GET /api/overview`; the meter names the plan and shows the 5-hour row only on Pro and Max, or while
+  the CLI reports a current one. On Ultra the stale `5h 0%` row is gone. (T-28, #31)
 - **Fixed:** the spec page on a phone. A diagram fits the screen width instead of showing its left half (a tap
   on it switches to the full-size, scrolling picture and back), and the "Done when" table no longer makes the
   whole page wider than the screen. The engine adds this to the page it serves, so pages already drawn get it too.

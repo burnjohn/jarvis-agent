@@ -1,4 +1,4 @@
-import type { TaskStage, TaskKind } from '@jarvis/shared';
+import type { SubscriptionPlan, TaskStage, TaskKind } from '@jarvis/shared';
 import {
   attachPullRequest,
   createTask,
@@ -148,6 +148,8 @@ export interface TestAppOptions {
   readonly realRuns?: boolean;
   /** ADR-0022: `false` plays an engine with no GitHub token (`open_pr` answers `host_unconfigured`). */
   readonly hostConfigured?: boolean;
+  /** The owner's Claude plan the overview reports; unknown when left out. */
+  readonly subscriptionPlan?: SubscriptionPlan | null;
   /** Masks secrets in text that leaves the machine (a pull-request comment). Default: none. */
   readonly redact?: (text: string) => string;
   /** ADR-0032: use this store (the file adapter in an HTTP test) instead of the in-memory one. */
@@ -212,6 +214,9 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     logger,
     ...(options.realRuns === true ? {} : { coordinator: runs }),
     ...(options.hostConfigured === undefined ? {} : { hostConfigured: options.hostConfigured }),
+    ...(options.subscriptionPlan === undefined
+      ? {}
+      : { subscriptionPlan: { current: async () => options.subscriptionPlan ?? null } }),
   });
   const threadMessages = new ThreadMessages({ ids, clock });
   const statusCard = new StatusCard({ messages: threadMessages, config });

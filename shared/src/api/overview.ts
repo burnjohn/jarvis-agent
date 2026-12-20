@@ -30,6 +30,10 @@ export const SubscriptionDtoSchema = z.object({
 });
 export type SubscriptionDto = z.infer<typeof SubscriptionDtoSchema>;
 
+/** The owner's Claude plan, as the CLI's account profile names it. */
+export const SubscriptionPlanSchema = z.enum(['pro', 'max', 'ultra']);
+export type SubscriptionPlan = z.infer<typeof SubscriptionPlanSchema>;
+
 const WorkerSlotSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('free') }),
   z.object({
@@ -50,6 +54,8 @@ export const OverviewDtoSchema = z.object({
   usage: UsageDtoSchema,
   /** Null until a run has reported the subscription's limits. */
   subscription: SubscriptionDtoSchema.nullable().optional(),
+  /** Null when the plan cannot be read; then the meter shows what the CLI reported. */
+  plan: SubscriptionPlanSchema.nullable().optional(),
   dispatcher: z.object({
     status: z.enum(['idle', 'running', 'waiting_for_permission', 'error']),
     action: z.string().nullable(),
