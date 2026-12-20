@@ -240,11 +240,21 @@ export async function buildWorkerSettings(
   };
 }
 
-/** `agent/SOUL.md` followed by the role prompt: the CLI takes a single system prompt file. */
-export async function buildSystemPrompt(ctx: RunContext, role: RunSpec['role']): Promise<string> {
-  const soul = await readFile(join(ctx.agentDir, 'SOUL.md'), 'utf8');
-  const prompt = await readFile(join(ctx.agentDir, 'prompts', `${role}.md`), 'utf8');
-  return `${soul.trimEnd()}\n\n${prompt.trimEnd()}\n`;
+/**
+ * `agent/SOUL.md` followed by the role prompt: the CLI takes a single system prompt file. A `ui_check` or
+ * `research` worker also gets its own section (`worker.<kind>.md`); a build worker never reads those two.
+ */
+export async function buildSystemPrompt(
+  ctx: RunContext,
+  role: RunSpec['role'],
+  taskKind?: RunSpec['taskKind'],
+): Promise<string> {
+  const read = (name: string) => readFile(join(ctx.agentDir, name), 'utf8');
+  const parts = [await read('SOUL.md'), await read(`prompts/${role}.md`)];
+  if (role === 'worker' && (taskKind === 'ui_check' || taskKind === 'research')) {
+    parts.push(await read(`prompts/worker.${taskKind}.md`));
+  }
+  return `${parts.map((part) => part.trimEnd()).join('\n\n')}\n`;
 }
 
 function substitute(value: unknown, secrets: RunContext['connectorSecrets']): unknown {
@@ -329,7 +339,7 @@ export async function writeRunFiles(runDir: string, spec: RunSpec, ctx: RunConte
       ? await buildWorkerSettings(ctx, spec.taskKind)
       : buildDispatcherSettings(ctx);
   const [system, mcp] = await Promise.all([
-    buildSystemPrompt(ctx, spec.role),
+    buildSystemPrompt(ctx, spec.role, spec.taskKind),
     buildMcpConfig(spec, ctx),
   ]);
   const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;

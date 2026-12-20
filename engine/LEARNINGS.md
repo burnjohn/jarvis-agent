@@ -33,6 +33,13 @@ Measured with claude 2.1.337 on the subscription, `--allowedTools Read`, files o
 
 ## What Doesn't Work
 
+### 2026-12-20 — editing an engine file while a local task runs kills the run
+
+`pnpm dev` runs the engine under `tsx watch`: saving any file in `engine/src` restarts it and the live worker
+run ends as `interrupted / killed`. Recovery restarts the worker at the same stage, so nothing is lost, but the
+run's usage is recorded as 0 and the numbers of that smoke task are no longer clean. Wait for the run to end
+(or use `pnpm --filter @jarvis/engine start`) when you measure a pipeline.
+
 ### 2026-12-01 — local runs of tasks that target another repo
 
 When a task's `targetRepo` (e.g. `burnjohn/quick-blog`) differs from the local `repo.path` and
@@ -66,6 +73,11 @@ never list it.
   worker run. It checks cited files against `--root`, so a page that cites a path that does not exist is
   refused with a `✗` and nothing is written.
 - The fake worker for e2e (`engine/test/fake-claude/e2e.worker.context.json`) writes a fixture `explain.html`.
+- 2026-12-20: phone fixes for the page go into `prepareExplainPage` (`PHONE_FIT`), not into the vendored skill's
+  CSS: they survive a skill update and reach pages already drawn. What broke at 327–390 px: `.ve-svg` has
+  `min-width: 520–700px` and its `.frame` scrolls, so half the diagram is hidden; `.plan-col` is a grid with an
+  auto column, so the `.done` table's min-content widens the page. Measure in the embedded frame (327 px wide
+  in the card), not only at 390.
 
 ### 2026-12-03 — deleting a thread: FK order, and the journals' triggers need a transaction-local opt-in
 

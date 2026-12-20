@@ -277,6 +277,19 @@ describe('run exit', () => {
     expect(said).toEqual([{ taskId, text: 'PR #40 is ready.' }]);
   });
 
+  it('drops the closing text of a run that raised a question card, which already says it', async () => {
+    const a = app();
+    const { taskId, thread } = await createTaskInNewThread(a);
+    const task = await a.uow.run((tx) => tx.tasks.get(taskId));
+    await a.askOwner.execute(a.identity.worker(task!), { question: 'Kyiv time or local?' });
+
+    await a.runner
+      .forTask(taskId)
+      ?.exit({ ...result('success'), message: 'I asked about the time zone.' });
+
+    expect(a.messagesOf(thread.id).filter((m) => m.kind === 'jarvis')).toEqual([]);
+  });
+
   it('posts nothing for a turn that ended without text or without success', async () => {
     const a = app();
     const { taskId, thread } = await createTaskInNewThread(a);

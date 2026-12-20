@@ -2,8 +2,8 @@
 layout: home
 hero:
   name: Jarvis
-  text: Personal AI development agent
-  tagline: Task in chat → context → spec → plan → code → checks → review → draft PR → CI and review follow-up. Runs Claude only through the claude CLI on the subscription.
+  text: A self-hosted AI development agent on your Claude Code subscription
+  tagline: You write the task and approve the spec. Jarvis delivers a tested draft pull request, then fixes it until CI is green and the review is answered. Your machine, your subscription, no API key.
   actions:
     - theme: brand
       text: Read the spec

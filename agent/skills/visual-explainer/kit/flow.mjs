@@ -8,21 +8,19 @@
 import { esc, hasClass, kids, textOf } from "./html.mjs";
 import { drawAuto, drawModel } from "./machine.mjs";
 
-const W = 140, H = 64, GY = 56, PAD = 16;
+const MIN_W = 140, H = 64, GY = 56, PAD = 16;
 const RX = 14, RT = 30; // a region's padding beside and below its nodes, and above them, where its label sits; two regions in adjacent rows keep GY − RX − RT apart
 const CH = 8.4; // one mono character of a 14-unit label
 export const ifAttrs = (k, cls = "") => `${k.attrs["data-if"] ? ` data-if="${esc(k.attrs["data-if"])}"` : ""}${cls || k.ifOff ? ` class="${cls}${k.ifOff ? `${cls ? " " : ""}is-if-off` : ""}"` : ""}`;
 const flags = (k, base) => [base, ...["key", "new", "gone", "hot", "async", "breaks", "may-break", "bug-path"].filter((f) => f in k.attrs).map((f) => `is-${f}`)].join(" ");
 
 export function expandFlow(n, { errors, warnings, where, ref, callout = () => "", page = false, root = process.cwd(), models = true }) {
-  // plans keep three columns near the 560×340 hero; a page has room for longer arrow labels between columns
-  const GX = page ? 124 : 84;
   const boxes = new Map(), edges = [], scripts = [], regions = new Map(), before = errors.length;
   const place = (k, region) => {
     const m = (k.attrs.at || "").match(/^(\d+(?:\.5)?)[\s,]+(\d+(?:\.5)?)$/);
     if (!k.attrs.id || !m) errors.push(`${where(k)}: needs id="name" and at="column row", for example at="2 1"`);
     else if (boxes.has(k.attrs.id)) errors.push(`${where(k)}: id="${k.attrs.id}" is used twice`);
-    else { boxes.set(k.attrs.id, { k, x: PAD + (m[1] - 1) * (W + GX), y: PAD + (m[2] - 1) * (H + GY) }); region?.ids.push(k.attrs.id); }
+    else { boxes.set(k.attrs.id, { k, c: m[1] - 1, y: PAD + (m[2] - 1) * (H + GY) }); region?.ids.push(k.attrs.id); }
   };
   for (const k of kids(n)) {
     if (k.name === "ve-node") place(k);
@@ -65,6 +63,16 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
     edges.splice(0, edges.length, ...m.edges);
     n.machine = m;
   }
+  // a box grows to hold its longest line and a gap to hold its longest arrow label, so no text is cut off or hidden under a box
+  const ch = page ? CH : 9; // a plan's hero draws subs and arrow labels at 15 units
+  const lines = [...boxes.values()].flatMap(({ k }) => [k.children.filter((c) => c.name !== "small").map(textOf).join("").trim().length * 9.5, (k.attrs.sub || "").length * ch, ...kids(k).filter((s) => s.name === "small").map((s) => textOf(s).trim().length * ch)]);
+  const W = Math.max(MIN_W, ...lines.map((l) => Math.ceil(l) + 16));
+  // plans keep three columns near the 560×340 hero; a page has room for longer arrow labels between columns
+  const GX = Math.max(page ? 124 : 84, ...edges.map((e) => {
+    const span = Math.abs((boxes.get(e.attrs.from)?.c ?? NaN) - (boxes.get(e.attrs.to)?.c ?? NaN)); // NaN: a lifted arrow, whose label sits beside it
+    return span > 0 && e.attrs.label ? Math.ceil((e.attrs.label.length * ch + 8 + W) / span - W) : 0;
+  }));
+  for (const b of boxes.values()) b.x = PAD + b.c * (W + GX);
   const pairs = new Set(edges.map((e) => `${e.attrs.from}>${e.attrs.to}`));
   const toks = [];
   const lifts = new Map(); // region id → the sides its lifted arrows already leave from
@@ -105,10 +113,9 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
     // an arrow that appears at a step draws in; one drawn from the start (step 0) just lights
     const draw = page && e.attrs["data-s"] && !/^\s*0\b/.test(e.attrs["data-s"]) ? ' pathLength="1"' : "";
     if (page && e.attrs["data-s"]) toks.push(`<circle class="ve-tok" data-s="${esc(e.attrs["data-s"])}" r="5" style="offset-path: path('${d}')"/>`);
-    if (page && e.attrs.label && !vertical && e.attrs.label.length * CH > Math.abs(bx - ax) - W - 8) warnings.push(`${where(e)}: label="${e.attrs.label}" is wider than the gap between its boxes; shorten it`);
     // of two vertical arrows side by side, the left one's label goes on its left, so the labels never cross the other arrow
     const left = lift ? side < 0 : vertical && off < 0, lx = vertical ? (left ? mx - 8 : mx + 8) : mx;
-    if (vertical && e.attrs.label) { const span = e.attrs.label.length * CH + 4; if (left) lo = Math.min(lo, lx - span); else hi = Math.max(hi, lx + span); }
+    if (vertical && e.attrs.label) { const span = e.attrs.label.length * ch + 4; if (left) lo = Math.min(lo, lx - span); else hi = Math.max(hi, lx + span); }
     const label = e.attrs.label ? `<text class="ve-el${vertical ? (left ? " l" : " r") : ""}"${r} x="${lx}" y="${vertical ? my + 5 : off > 0 ? my + 17 : my - 9}">${esc(e.attrs.label)}</text>` : "";
     return `<g${ifAttrs(e)}><path class="${flags(e, "ve-e")}"${r}${draw} d="${d}"/>${label}${"gone" in e.attrs ? `<text class="ve-x" x="${mx}" y="${my}">✕</text>` : ""}</g>`;
   });
@@ -129,6 +136,9 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
   const regionSvg = [...rects].map(([id, r]) => `<rect class="ve-bnd" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8"/><text class="ve-bnd-t" x="${r.x + 12}" y="${r.y + 20}">${esc(r.k.attrs.label || id)}</text>`);
   // tokens sit between the arrows and the boxes, so a token enters a box and leaves from the far side
   // on a page, 14-unit labels stay at 12 px or more on narrow screens, and a small drawing does not grow past 1.3×
-  const size = page ? ` ve-flow" style="--min: ${Math.ceil((w * 12) / 14)}px; --max: ${Math.round(w * 1.3)}px` : "";
+  // a plan's drawing too wide to sit beside the tree goes above it at full width (plan.css, .is-wide), so nothing is cut off or shrunk
+  const min = Math.ceil((w * 11) / 15), wide = !page && min > 480 && (W > MIN_W || GX > 84);
+  if (wide) warnings.push(`${where(n)}: the drawing grew to hold its text and no longer fits beside the tree; keep a box's lines to ${Math.floor((MIN_W - 16) / ch)} characters and a label between columns to ${Math.floor((84 - 8) / ch)}`);
+  const size = page ? ` ve-flow" style="--min: ${Math.ceil((w * 12) / 14)}px; --max: ${Math.round(w * 1.3)}px` : wide ? ` is-wide" style="min-width: ${min}px; max-width: ${w}px` : "";
   return `<div class="frame"><svg class="ve-svg${size}" viewBox="${x0} ${y0} ${w} ${height - y0}" role="img" aria-label="${esc(n.attrs.label || "")}">${regionSvg.join("")}${edgeSvg.join("")}${toks.join("")}${nodeSvg.join("")}${callouts.join("")}</svg></div>${n.machine?.proof ?? ""}`;
 }
