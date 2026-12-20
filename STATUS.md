@@ -2,7 +2,7 @@
 
 Where Jarvis stands, what is done, what is next. Updated as work lands — see the rules at the bottom.
 
-**Last updated:** 2026-12-02 · **Branch:** `main` ·
+**Last updated:** 2026-12-20 · **Branch:** `main` ·
 **uncommitted:** nothing
 
 Registers this file deliberately does not duplicate:
@@ -20,6 +20,13 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
+- **Cost audit of the server's runs** (2026-12-20, #34–#36, deployed `d0c1167`): 27 short runs on cold sessions
+  were 23% of worker cost, all from engine behaviour. Fixed: a restart no longer wakes a worker that had ended
+  its turn; a merged or closed PR ends its task; a permission wait is not worker time. Also: the spec page fits
+  a phone, no closing text after a card, the worker prompt is split by task kind, plan-based usage meter (#31).
+  `taskTimeoutMinutes` on the server is 180. **Not done:** a check that the UI-check browser is installed;
+  Sonnet against Opus for implementation on real tasks; an owner message to a long-idle task still pays a
+  full context write.
 - **Chat attachments** (2026-12-06, branch `feat/chat-image-attachments`, ADR-0032, `docs/specs/chat-attachments.md`, plan
   `docs/plans/2026-12-06-chat-image-attachments.md`): the owner pastes, drops or picks images and PDF files; the
   engine stores them in `~/.jarvis/attachments`, the dispatcher and worker read them by path, and they are deleted
