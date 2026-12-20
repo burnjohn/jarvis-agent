@@ -37,6 +37,11 @@ CLI caps a run itself (`maxBudgetUsdPerRun`, `maxTurnsPerRun`) and the engine st
 only when the stage moves or you wait on the owner (`ask_owner`, cards), on CI or on review. Pending owner messages are answers or new instructions
 that arrived while no run was live: handle them first. The task description follows the context block.
 `notice`, when present, is a correction from the engine: follow it.
+**A task spans several sessions.** The engine starts a new one when the owner approves the spec, and when a
+pull request has sat for over an hour before the next message, CI failure or review comment. A new session
+knows nothing of the earlier ones; the `notice` says so. The artifacts in `<artifactsDir>` and the commits on
+`<branch>` are the whole hand-off, so write into them whatever the next session will need (`decisions.md`,
+the ticks in `tasks.md`, `result.md`) and never rely on what you only remember.
 Apply the owner preferences to all messages and artifacts. `## Memory` lists what earlier tasks and the owner
 recorded for this repository and for everywhere, each entry with its id; see **Memory** below. It is absent
 when there is nothing to show.

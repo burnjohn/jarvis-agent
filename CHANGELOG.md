@@ -15,6 +15,11 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Changed:** a build task no longer runs in one CLI session from first to last. Approving the spec starts a
+  new session that builds from `spec.md` and `plan.md`, and a pull request that sat for over an hour is
+  answered in a new session too (ADR-0030 amendment). The task page links the latest session; earlier ones stay
+  reachable from the runs table. Why: on the server every build turn re-read ~107k tokens of spec drafting,
+  and one late `open_pr` call cost $3.50 to restore a 379k-token session.
 - **Changed:** the stage timeline and the runs table of a task show clock times ("13:46", "19 Dec, 13:46")
   instead of "3 hours ago → 3 hours ago"; a run and its subagents now use the same format.
 - **Fixed:** the Overview's "Waiting for you" no longer counts archived threads, so it matches the sidebar.

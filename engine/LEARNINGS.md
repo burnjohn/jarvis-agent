@@ -129,6 +129,12 @@ of T-1); a cancelled check on a closed PR read as a CI failure (T-24); a permiss
 minutes and its wait counted as worker time (T-14). When you audit cost, run that query with the journal
 event next to each run's start before you touch the pipeline or the models.
 
+A task is not one session (ADR-0030 amendment, same day). `AnswerDecision` clears `workerSessionId` on approval
+and `StartRun.wentCold` drops a `PR Open`/`Fixing` session idle for over an hour, so `prepareWorker` creates
+the next one and adds the `FRESH_SESSION` notice. A test that expects `s-1` after approval is now `s-2`. Before
+you make another stage start a new session, check that everything it needs is in an artifact or a commit:
+`Context` and `Implementing` hold work that is only in the session, which is why they keep theirs.
+
 ### 2026-12-04 — a fractional token count in a DTO hides the whole page
 
 `CACHE_READ_BUDGET_WEIGHT` makes the daily spend a fractional sum (cache reads count 0.1), while
