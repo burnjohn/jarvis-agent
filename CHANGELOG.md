@@ -15,6 +15,9 @@ unless they change how people work.
 
 ## 2026-12-20
 
+- **Fixed:** `start_dev_server` refuses at once, as `disabled`, when the chromium build of the UI check is
+  not installed on the engine's machine, and names the install command. Before, the app came up, the
+  `ui-tester` found no browser and the worker spent two attempts on it.
 - **Fixed:** an engine restart no longer wakes a worker that had ended its turn with nothing new to do. Such
   a task gets one line in its thread instead (`Retry the stage or write to it to continue`). T-1 sat in
   `Fixing` and was woken on every deploy: 17 runs of one turn, about $2.90 each, to rewrite a 365k-token context.

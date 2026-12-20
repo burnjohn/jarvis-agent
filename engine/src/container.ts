@@ -15,7 +15,10 @@ import { ShellCheckRunner } from './infrastructure/checks/shell-check-runner.js'
 import { GitBranchPublisher } from './infrastructure/git/git-branch-publisher.js';
 import { FileArtifactStore } from './infrastructure/artifacts/file-artifact-store.js';
 import { FileAttachmentStore } from './infrastructure/attachments/file-attachment-store.js';
-import { DockerDevServer } from './infrastructure/dev-server/docker-dev-server.js';
+import {
+  DockerDevServer,
+  uiBrowserMissing,
+} from './infrastructure/dev-server/docker-dev-server.js';
 import { HttpHeartbeat } from './infrastructure/heartbeat/http-heartbeat.js';
 import { buildChildEnv } from './infrastructure/claude/child-env.js';
 import { claudePlanSource } from './infrastructure/claude/claude-plan-source.js';
@@ -313,6 +316,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
     ui: () => provider.current().ui,
     logger,
     env: options.env,
+    browserMissing: () => uiBrowserMissing(options.env),
   });
   await devServers.recover();
 

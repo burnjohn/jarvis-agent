@@ -40,6 +40,10 @@ without running work, hold the task: `POST /api/tasks/<id>/hold` with `X-Jarvis-
 - **What it exercises:** context → spec → implement → checks → review, plus every token, cost, turns and
   session counter.
 - **Expected stop:** the run stops at the PR, because `GITHUB_TOKEN` is empty locally.
+- **UI check locally (2026-12-20):** the pinned Playwright MCP launches chromium 1252 and no other build;
+  older ones in `~/Library/Caches/ms-playwright` do not count. Install it once with
+  `npx playwright@1.65.0-alpha-2026-10-30 install chromium` (the version is `PLAYWRIGHT_BROWSER_VERSION` in
+  `run-files.ts`). With it a static page was checked in 47 s: 3 scenarios, screenshots in the task's artifacts.
 
 ### 2026-12-01 — parallel implementers in one worktree need explicit file ownership
 

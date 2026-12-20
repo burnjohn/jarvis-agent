@@ -5,7 +5,12 @@ import {
 } from '@jarvis/shared';
 import { describe, expect, it } from 'vitest';
 import type { Logger } from '../../application/index.js';
-import { DockerDevServer, splitCommandArgs, type DockerResult } from './docker-dev-server.js';
+import {
+  DockerDevServer,
+  splitCommandArgs,
+  uiBrowserMissing,
+  type DockerResult,
+} from './docker-dev-server.js';
 
 const logger: Logger = { debug() {}, info() {}, warn() {}, error() {} } as unknown as Logger;
 const OK: DockerResult = { code: 0, output: '', timedOut: false };
@@ -29,6 +34,7 @@ interface Setup {
   answers?: Record<string, DockerResult>;
   portFree?: (port: number) => Promise<boolean>;
   appAnswers?: boolean;
+  browserMissing?: () => string | null;
 }
 
 function setup(options: Setup = {}) {
@@ -48,6 +54,7 @@ function setup(options: Setup = {}) {
     logger,
     pollMs: 1,
     portFree: options.portFree ?? (async () => true),
+    ...(options.browserMissing === undefined ? {} : { browserMissing: options.browserMissing }),
     fetch: (async () => {
       if (options.appAnswers === false) throw new Error('refused');
       return new Response('ok');
@@ -223,6 +230,21 @@ describe('DockerDevServer (ADR-0026)', () => {
     expect(result).toMatchObject({ ok: false, reason: 'not_ready', step: 'app' });
     if (result.ok) throw new Error('expected a refusal');
     expect(result.detail).toContain('0.0.0.0');
+  });
+
+  it('refuses as disabled, before any container, when the browser of the check is not installed', async () => {
+    const none = setup({ browserMissing: () => 'no chromium here' });
+    expect(await none.server.start('T-1', '/w', plan())).toMatchObject({
+      reason: 'disabled',
+      detail: 'no chromium here',
+    });
+    expect(none.calls).toHaveLength(0);
+
+    const env = { PLAYWRIGHT_BROWSERS_PATH: '/ms-playwright' };
+    expect(
+      uiBrowserMissing(env, (path) => path === '/ms-playwright/chromium_headless_shell-1252'),
+    ).toBeNull();
+    expect(uiBrowserMissing(env, () => false)).toContain('npx playwright@');
   });
 
   it('refuses without starting anything: disabled, no daemon, a taken port', async () => {
