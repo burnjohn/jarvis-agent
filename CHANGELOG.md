@@ -15,6 +15,9 @@ unless they change how people work.
 
 ## 2026-12-22
 
+- **Added:** a push on the phone and the desktop when a task waits for the owner (ADR-0035): after a minute, and
+  once more after an hour. Off until `NTFY_URL` holds an ntfy topic URL. A push names only the task and what it
+  waits for.
 - **Changed:** the console of a run has a path at the top: task / all runs / this run / the subagent the log was
   opened at. From a subagent you return to the whole run's log, and from there to the list of runs. Before, the
   only link led to the task's Timeline.
