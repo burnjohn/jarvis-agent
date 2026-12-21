@@ -164,6 +164,17 @@ the task's worker stays `queued`.
 - A transient error is posted once per distinct text per task (`startErrorSaid`).
 - New adapter failures that a retry can't fix must throw `NonRetryableStartError`, not a plain `Error`.
 
+### 2026-12-22 — a stuck task: look at who is allowed to move it, not only at the worker
+
+- `Fixing` and `Blocked` have no timer. If the reason for the stage disappears outside (CI re-run, PR merged),
+  something in the engine must notice; the worker is not running.
+- GitHub keeps every run of a check on a commit. Any "is CI red" question goes through `latestByName` or
+  `ciState` in `domain/watch.ts`; filtering the raw list finds failures that were already replaced.
+- A task can change its session while the old process still runs (`workerSessionId` against
+  `LiveRun.sessionId`). Send input to a live run only when they match; `RunScheduler.afterExit` starts the rest.
+- The scheduler's queue is in memory. A journal event that means "a run was queued" belongs in `NEW_WORK` of
+  `resume-after-restart.ts`.
+
 ## Session Notes
 
 ## Open Questions

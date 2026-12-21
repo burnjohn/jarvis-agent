@@ -611,6 +611,12 @@ describe('GitHubCodeHost.failedCheckLogs (ADR-0022)', () => {
     expect(h.fake.calls.some((c) => c.includes('/logs'))).toBe(false);
   });
 
+  it('ignores a failure that a later run of the same check replaced', async () => {
+    const h = host(runs([failed(6, { name: 'deploy' }), check(9, { name: 'deploy' })]));
+
+    expect(await h.host.failedCheckLogs(7, 'abc123')).toEqual([]);
+  });
+
   it('counts timed-out jobs as failed and ignores skipped ones', async () => {
     const host = withLogs(
       runs([failed(4, { conclusion: 'timed_out' }), check(5, { conclusion: 'skipped' })]),
