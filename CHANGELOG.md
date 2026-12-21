@@ -15,6 +15,10 @@ unless they change how people work.
 
 ## 2026-12-22
 
+- **Changed:** the console of a run has a path at the top: task / all runs / this run / the subagent the log was
+  opened at. From a subagent you return to the whole run's log, and from there to the list of runs. Before, the
+  only link led to the task's Timeline.
+- **Fixed:** the console names the subagent of a call again (the CLI renamed the tool from `Task` to `Agent`).
 - **Added:** a research task can read Jarvis's own run statistics with two read-only tools (ADR-0034):
   `task_stats` (one task: time per stage, longest stay and its cause, runs, tokens and cost per phase,
   questions, check and CI rounds, errors and refusals; details per section on request) and `period_stats`
