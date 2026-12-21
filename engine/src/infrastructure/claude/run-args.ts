@@ -53,6 +53,9 @@ const RESEARCH_HIDDEN_JARVIS_TOOLS = [
   'comment_on_pr',
 ];
 
+/** ADR-0034: the run statistics are for research tasks; build and ui_check runs do not see them. */
+const STATS_TOOLS = ['task_stats', 'period_stats'];
+
 /** `//` is how a permission rule names an absolute path. */
 const writeRuleFor = (dir: string): string => `Write(/${dir.replace(/\/+$/, '')}/**)`;
 
@@ -123,8 +126,14 @@ export function buildRunArgs(
   if (spec.role === 'worker' && spec.taskKind === 'ui_check') {
     args.push(
       '--disallowedTools',
-      [...UI_CHECK_DENIED_TOOLS, ...UI_CHECK_HIDDEN_MEMORY_TOOLS.map(mcpToolName)].join(','),
+      [
+        ...UI_CHECK_DENIED_TOOLS,
+        ...[...UI_CHECK_HIDDEN_MEMORY_TOOLS, ...STATS_TOOLS].map(mcpToolName),
+      ].join(','),
     );
+  }
+  if (spec.role === 'worker' && (spec.taskKind ?? 'build') === 'build') {
+    args.push('--disallowedTools', STATS_TOOLS.map(mcpToolName).join(','));
   }
   if (spec.role === 'worker' && spec.taskKind === 'research') {
     args.push(

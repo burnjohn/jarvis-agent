@@ -169,11 +169,22 @@ describe('buildRunArgs', () => {
     );
   });
 
-  it('build worker: no tool restrictions, no resume by default', () => {
+  it('build worker: only the run statistics are hidden, no resume by default', () => {
     const args = buildRunArgs(specOf(), ctx);
     expect(args).not.toContain('--resume');
     expect(args).not.toContain('--allowedTools');
-    expect(args).not.toContain('--disallowedTools');
+    expect(valueOf(args, '--disallowedTools')).toBe(
+      'mcp__jarvis__task_stats,mcp__jarvis__period_stats',
+    );
+  });
+
+  it('hides the run statistics from build and ui_check workers, not from research (ADR-0034, AC3)', () => {
+    const stats = ['mcp__jarvis__task_stats', 'mcp__jarvis__period_stats'];
+    const denied = (taskKind: 'build' | 'ui_check' | 'research') =>
+      valueOf(buildRunArgs(specOf({ taskKind }), ctx), '--disallowedTools')?.split(',') ?? [];
+    expect(denied('build')).toEqual(expect.arrayContaining(stats));
+    expect(denied('ui_check')).toEqual(expect.arrayContaining(stats));
+    for (const tool of stats) expect(denied('research')).not.toContain(tool);
   });
 
   it('resumes the session when an id is known', () => {
