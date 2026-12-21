@@ -31,6 +31,7 @@ import { GetHealth } from './queries/get-health.js';
 import { GetOverview } from './queries/get-overview.js';
 import { GetModels } from './queries/get-models.js';
 import { GetUsage } from './queries/get-usage.js';
+import { GetTaskStats } from './queries/get-task-stats.js';
 import { GetRunEvents } from './queries/get-run-events.js';
 import { GetSession } from './queries/get-session.js';
 import { GetTask } from './queries/get-task.js';
@@ -230,6 +231,8 @@ export interface Application {
   readonly getConnections: GetConnections;
   readonly getHealth: GetHealth;
   readonly getUsage: GetUsage;
+  /** ADR-0034: run statistics for research workers (`task_stats`). */
+  readonly taskStats: GetTaskStats;
   /** The `claude --model` aliases with the model version each last resolved to. */
   readonly getModels: GetModels;
   /** ADR-0025: the Capabilities page and the owner's own skills and subagents. */
@@ -447,6 +450,7 @@ export function createApplication(ports: ApplicationPorts): Application {
     }),
     getConnections: new GetConnections({ checks: ports.connections, clock }),
     getUsage: new GetUsage({ uow, clock }),
+    taskStats: new GetTaskStats({ uow, clock }),
     getModels: new GetModels({ uow }),
     listCapabilities: new ListCapabilities({ catalog: ports.capabilities }),
     getOwnerCapability: new GetOwnerCapability(capabilityDeps),

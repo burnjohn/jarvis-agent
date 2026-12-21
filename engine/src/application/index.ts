@@ -39,6 +39,7 @@ export { GetTasks } from './queries/get-tasks.js';
 export { GetThread } from './queries/get-thread.js';
 export { GetThreads } from './queries/get-threads.js';
 export { GetUsage } from './queries/get-usage.js';
+export { GetTaskStats } from './queries/get-task-stats.js';
 export { GetModels } from './queries/get-models.js';
 
 export { AnswerPermission } from './permissions/answer-permission.js';

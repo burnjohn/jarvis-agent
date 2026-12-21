@@ -22,7 +22,9 @@ describe('statText (ADR-0034)', () => {
   });
 
   it('keeps short ordinary text and puts it on one line', () => {
-    expect(statText('Which CI check\n  should   I skip?', 200)).toBe('Which CI check should I skip?');
+    expect(statText('Which CI check\n  should   I skip?', 200)).toBe(
+      'Which CI check should I skip?',
+    );
   });
 
   it('cuts at the limit with an ellipsis, after masking', () => {
