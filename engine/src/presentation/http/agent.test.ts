@@ -26,6 +26,17 @@ async function workerRun() {
   return { app, http, taskId, thread, process, token: process.spec.runToken };
 }
 
+/** A worker run of a research task (ADR-0034: the only caller of the run statistics). */
+async function researchRun() {
+  const app = buildTestApp({ realRuns: true });
+  const http = asOwner(buildServer(app, { stream: new SseHub() }));
+  servers.push(http);
+  const { taskId } = await createTaskInNewThread(app, { kind: 'research' });
+  const process = app.runner.forTask(taskId);
+  if (process === undefined) throw new Error('the worker did not start');
+  return { app, http, taskId, token: process.spec.runToken };
+}
+
 async function dispatcherRun() {
   const app = buildTestApp({ realRuns: true });
   const http = asOwner(buildServer(app, { stream: new SseHub() }));
@@ -351,6 +362,44 @@ describe('agent tools: worker', () => {
 
     expect(res.json()).toEqual({ cardId: expect.any(String) });
     expect(app.task(taskId).stage).toBe('Blocked');
+  });
+});
+
+describe('agent tools: run statistics (ADR-0034)', () => {
+  it('answers a research worker with the summary and a period', async () => {
+    const { http, token, taskId } = await researchRun();
+
+    const task = await call(http, 'task_stats', token, { task: taskId });
+    const period = await call(http, 'period_stats', token, {
+      from: '2025-12-01',
+      to: '2026-06-01',
+    });
+
+    expect(task.statusCode).toBe(200);
+    expect(task.json()).toMatchObject({ ok: true, task: { id: taskId, kind: 'research' } });
+    expect(period.statusCode).toBe(200);
+    expect(period.json()).toMatchObject({ ok: true, tasks: { count: 1 } });
+  });
+
+  it('refuses a build worker with wrong_kind as a value and a dispatcher with 403 (AC2)', async () => {
+    const worker = await workerRun();
+    const dispatcher = await dispatcherRun();
+    const dispatcherToken = dispatcher.app.runner.processes[0]?.spec.runToken ?? '';
+
+    const refused = await call(worker.http, 'task_stats', worker.token, { task: worker.taskId });
+    const forbidden = await call(dispatcher.http, 'period_stats', dispatcherToken, {});
+
+    expect(refused.statusCode).toBe(200);
+    expect(refused.json()).toMatchObject({ ok: false, reason: 'wrong_kind' });
+    expect(forbidden.statusCode).toBe(403);
+  });
+
+  it('rejects an unknown section with 400 (AC16)', async () => {
+    const { http, token, taskId } = await researchRun();
+
+    const res = await call(http, 'task_stats', token, { task: taskId, section: 'timeline' });
+
+    expect(res.statusCode).toBe(400);
   });
 });
 
