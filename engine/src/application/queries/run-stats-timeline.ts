@@ -44,7 +44,7 @@ export function agentOrEngineReason(event: TaskEvent | undefined): string | null
 }
 
 /**
- * ADR-0034: the task's stays from its stage spans. A terminal stage is where the clock stops, so it
+ * ADR-0034: the task's stays from its stage spans. The last span, when terminal, is where the clock stops, so it
  * is not a stay; every other open span counts until `now`.
  */
 export function timelineOf(
