@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import {
   acceptsFollowUp,
+  ciState,
   assignWorkerSession,
   startRun,
   type Message,
@@ -129,7 +130,8 @@ export class StartRun {
    * session would write the whole build back into the cache to read one comment.
    */
   private async wentCold(tx: Repositories, task: Task, session: Session): Promise<boolean> {
-    if (task.kind !== 'build' || (task.stage !== 'PR Open' && task.stage !== 'Fixing')) return false;
+    if (task.kind !== 'build' || (task.stage !== 'PR Open' && task.stage !== 'Fixing'))
+      return false;
     const last = (await tx.runs.listBySession(session.id)).at(-1);
     if (last === undefined || last.finishedAt === null) return false;
     return Date.parse(this.deps.clock.now()) - Date.parse(last.finishedAt) > SESSION_IDLE_MS;
@@ -326,7 +328,19 @@ export class StartRun {
     const prNumber = found.task.pr.number;
     const repo = task.targetRepo ?? undefined;
     try {
-      const headSha = found.headSha ?? (await codeHost.snapshot(prNumber, repo)).headSha;
+      const now = await codeHost.snapshot(prNumber, repo).catch((error: unknown) => {
+        if (found.headSha === null) throw error;
+        return null;
+      });
+      const headSha = found.headSha ?? now?.headSha ?? '';
+      // The failure may be old news: a re-run of the same commit can be green or going by now.
+      const ci = now?.headSha === headSha ? ciState(now) : 'failed';
+      if (ci === 'passed') {
+        return `CI passes on ${shortSha(headSha)} now: the failure in the earlier message is gone, do not look for its cause. Do what the pending messages ask; if they ask for no code change, call open_pr without a new commit.`;
+      }
+      if (ci === 'running') {
+        return `CI is running again on ${shortSha(headSha)}; the failure in the earlier message may be gone. Check pr_status before you change anything for it.`;
+      }
       const relative = fixLogPath(headSha);
       const logs = await codeHost.failedCheckLogs(prNumber, headSha, repo);
       if (logs.length === 0) {
@@ -433,6 +447,7 @@ export class StartRun {
       role: run.role,
       threadId: run.threadId,
       taskId: run.taskId,
+      sessionId: session.id,
       token: registry.issue(identity),
       handle: null,
     };

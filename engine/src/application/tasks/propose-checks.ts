@@ -22,8 +22,11 @@ export type ProposeChecksResult =
       readonly detail: string;
     };
 
-/** Stages after spec approval in which the worker may still call `open_pr`. */
-const ALLOWED_STAGES: readonly TaskStage[] = ['Implementing', 'Reviewing', 'Fixing'];
+/**
+ * Stages after spec approval in which the worker may still call `open_pr`. `Verifying` is where a command
+ * that could not start leaves the task, which is exactly when the list needs correcting.
+ */
+const ALLOWED_STAGES: readonly TaskStage[] = ['Implementing', 'Verifying', 'Reviewing', 'Fixing'];
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];

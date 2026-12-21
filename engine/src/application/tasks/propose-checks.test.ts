@@ -106,8 +106,8 @@ describe('ProposeChecks — a corrected list after the spec (ADR-0022, amendment
     expect(app.db.tables.journal.map((e) => e.type)).toContain('checks_refresh_denied');
   });
 
-  it('works from Reviewing and Fixing too', async () => {
-    for (const stage of ['Reviewing', 'Fixing'] as const) {
+  it('works from Verifying, Reviewing and Fixing too', async () => {
+    for (const stage of ['Verifying', 'Reviewing', 'Fixing'] as const) {
       const { app, thread, worker } = await setup(stage);
       const pending = app.proposeChecks.execute(worker, { commands: FIXED, reason: REASON });
       await app.answerPermission.execute(permissionIdOf(await firstCard(app, thread.id)), 'allow');

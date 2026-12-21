@@ -143,6 +143,7 @@ export type TransitionCause =
   | 'checks_red'
   | 'pr_opened'
   | 'ci_failed'
+  | 'ci_recovered'
   | 'review_comment'
   | 'owner_request'
   | 'ci_green_approved'
@@ -171,6 +172,7 @@ export const CAUSE_ACTOR: Readonly<Record<TransitionCause, EventActor>> = {
   checks_red: 'system',
   pr_opened: 'system',
   ci_failed: 'system',
+  ci_recovered: 'system',
   review_comment: 'system',
   owner_request: 'owner',
   ci_green_approved: 'system',

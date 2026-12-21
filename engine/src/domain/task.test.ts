@@ -287,7 +287,7 @@ describe('journal event', () => {
   });
 
   it('has an actor for every cause', () => {
-    expect(Object.keys(CAUSE_ACTOR)).toHaveLength(25);
+    expect(Object.keys(CAUSE_ACTOR)).toHaveLength(26);
   });
 
   it('carries the reason for Failed', () => {

@@ -486,6 +486,32 @@ Confirmation:
 - RULE: `propose_checks` runs nothing before the owner allows it; allow freezes `worker_proposed`, deny keeps
   the list; a worker list is not refreshed from main. CHECK: `propose-checks.test.ts`.
 
+## Amendment 2026-12-22: a task that waits only for CI comes back by itself
+
+**What went wrong.** T-29 and T-30 had red CI that no commit could fix. Someone re-ran the job, it went green,
+and the tasks stayed where they were: the watcher read a pull request only in `PR Open`, a fix round told the
+worker "CI failed" without looking again, and the worker, which has no GitHub token, could not check.
+
+**Decision.**
+
+1. **The watcher may return a task to `PR Open`.** When a task leaves `PR Open` only because CI is red, the
+   engine journals `waits_on_ci {headSha}`. A task in `Fixing` or `Blocked` with no live run goes back when the
+   latest run of every check on that same commit is green (cause `ci_recovered`). A review comment in the same
+   round, an answer or message from the owner, or another commit cancels this.
+2. **The gate still holds.** The row is written only on the way out of `PR Open`, so the commit has already
+   passed the engine's checks and is already pushed. Nothing new reaches GitHub on this path. `OpenPr` remains
+   the only way to *open* or update a pull request.
+3. **A merged or closed pull request ends the task from `Fixing` and `Blocked` too**, when no run is live.
+4. **`pr_status`**, a read-only worker tool: state, head and the latest result of each check of the task's own
+   pull request. Check names are wrapped as untrusted content (ADR-0017). Research runs do not get it.
+5. **`propose_checks` works in `Verifying`**, where a command that could not start leaves the task.
+
+Confirmation:
+
+- RULE: only `open-pr.ts` and `handle-code-host-change.ts` move a task to `PR Open`. CHECK: `open-pr.test.ts`.
+- RULE: the return needs the same commit, all latest checks green, no live run and nothing new from the owner
+  or a reviewer. CHECK: `code-host.test.ts`, "a task that waits only for CI".
+
 ## More Information
 
 - Plan: `docs/plans/engine-side-checks-and-pr.md`.

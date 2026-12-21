@@ -48,6 +48,7 @@ const RESEARCH_HIDDEN_JARVIS_TOOLS = [
   'submit_spec_for_approval',
   'propose_checks',
   'open_pr',
+  'pr_status',
   'start_dev_server',
   'stop_dev_server',
   'comment_on_pr',

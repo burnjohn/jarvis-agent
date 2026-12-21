@@ -2,7 +2,7 @@
 
 Where Jarvis stands, what is done, what is next. Updated as work lands — see the rules at the bottom.
 
-**Last updated:** 2026-12-20 · **Branch:** `main` ·
+**Last updated:** 2026-12-22 · **Branch:** `main` ·
 **uncommitted:** nothing
 
 Registers this file deliberately does not duplicate:
@@ -20,6 +20,10 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
+- **Tasks that got stuck** (2026-12-22, branch `fix/stuck-tasks`, ADR-0022 amendment): the causes found in the
+  server's journal are fixed; the list is in `CHANGELOG.md`. Not deployed. **Not done:** a push notification
+  when a task waits for the owner (the channel is not chosen); a check of push access before the work starts
+  (T-27 lost a finished task to it).
 - **Cost audit of the server's runs** (2026-12-20, #34–#36, deployed `d0c1167`): 27 short runs on cold sessions
   were 23% of worker cost, all from engine behaviour. Fixed: a restart no longer wakes a worker that had ended
   its turn; a merged or closed PR ends its task; a permission wait is not worker time. Also: the spec page fits
