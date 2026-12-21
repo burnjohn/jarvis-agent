@@ -882,6 +882,63 @@ function contract(name: string, make: () => Repositories): void {
         expect(found.get('r-3')?.map((e) => e.seq)).toEqual([0]);
         expect((await repos.runs.stepEvents([])).size).toBe(0);
       });
+
+      it('counts failed tool calls and Jarvis refusal codes, never their content (ADR-0034)', async () => {
+        const repos = make();
+        await seedThread(repos);
+        await seedRun(repos, 'r-1');
+        await seedRun(repos, 'r-2');
+        const call = async (
+          runId: string,
+          id: string,
+          name: string,
+          content: string,
+          isError: boolean,
+          minute: number,
+        ) => {
+          await repos.runs.appendEvent(
+            runId,
+            { kind: 'tool_use', payload: { toolUseId: id, name, input: { secret: 'IN-MARK' } } },
+            at(minute),
+          );
+          await repos.runs.appendEvent(
+            runId,
+            { kind: 'tool_result', payload: { toolUseId: id, content, isError } },
+            at(minute + 1),
+          );
+        };
+        await call('r-1', 'b1', 'Bash', 'OUT-MARK exit 1', true, 1);
+        await call('r-1', 'b2', 'Bash', 'OUT-MARK exit 2', true, 3);
+        await call('r-1', 'b3', 'Bash', 'fine', false, 5);
+        await call(
+          'r-1',
+          'j1',
+          'mcp__jarvis__open_pr',
+          '{"ok":false,"reason":"checks_failed","tail":"OUT-MARK"}',
+          false,
+          7,
+        );
+        await call('r-1', 'j2', 'mcp__jarvis__open_pr', '{"ok": true, "number": 3}', false, 9);
+        await call(
+          'r-1',
+          'j3',
+          'mcp__jarvis__post_update',
+          '{"ok":false,"reason":"Not A Code"}',
+          false,
+          11,
+        );
+        // Not a Jarvis tool: its "ok": false is not a refusal.
+        await call('r-2', 'x1', 'mcp__other__tool', '{"ok":false,"reason":"nope"}', false, 13);
+
+        const found = await repos.runs.toolFailures(['r-1', 'r-2']);
+
+        expect([...found].sort((a, b) => a.tool.localeCompare(b.tool))).toEqual([
+          { runId: 'r-1', tool: 'Bash', errors: 2, refusals: {} },
+          { runId: 'r-1', tool: 'mcp__jarvis__open_pr', errors: 0, refusals: { checks_failed: 1 } },
+        ]);
+        expect(JSON.stringify(found)).not.toMatch(/MARK/);
+        expect(await repos.runs.toolFailures([])).toEqual([]);
+      });
     });
 
     describe('permissions', () => {
@@ -916,6 +973,34 @@ function contract(name: string, make: () => Repositories): void {
           'p-early',
           'p-late',
         ]);
+      });
+
+      it('lists the requests of one task oldest first (ADR-0034)', async () => {
+        const repos = make();
+        await seedThread(repos);
+        await seedTask(repos, 'T-1');
+        await seedRun(repos, 'r-1');
+        const request = (id: string, taskId: string | null, minutes: number) =>
+          requestPermission({
+            id,
+            runId: 'r-1',
+            threadId: THREAD,
+            taskId,
+            tool: 'Bash',
+            description: `run ${id}`,
+            input: {},
+            at: at(minutes),
+            timeoutMinutes: 30,
+          });
+        await repos.permissions.save(request('p-2', 'T-1', 5));
+        await repos.permissions.save(request('p-1', 'T-1', 1));
+        await repos.permissions.save(request('p-x', null, 2));
+
+        expect((await repos.permissions.listByTask('T-1')).map((p) => p.id)).toEqual([
+          'p-1',
+          'p-2',
+        ]);
+        expect(await repos.permissions.listByTask('T-9')).toEqual([]);
       });
     });
 
