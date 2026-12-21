@@ -6,6 +6,7 @@ export * from './run-event.js';
 export * from './run-step.js';
 export * from './stream.js';
 export * from './mcp.js';
+export * from './run-stats.js';
 export * from './api/errors.js';
 export * from './api/threads.js';
 export * from './api/tasks.js';

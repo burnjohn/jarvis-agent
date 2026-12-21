@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TaskIdSchema } from './common.js';
 import { EnvironmentPlanSchema } from './environment-plan.js';
 import { TaskKindSchema, TaskModelSchema, type Role } from './enums.js';
+import { RunStatsSectionSchema } from './run-stats.js';
 
 /**
  * Tool inputs (ADR-0004). The caller's identity (run, role, task, thread) comes from the
@@ -224,6 +225,22 @@ export const toolInputSchemas = {
     commentId: z.number().int().positive().optional(),
   }),
 
+  /**
+   * ADR-0034: statistics of one task's runs, for a research worker. Without `section` a fixed-size
+   * summary; a section lists details. `task` names the task asked about, not the caller.
+   */
+  task_stats: z.strictObject({ task: TaskIdSchema, section: RunStatsSectionSchema.optional() }),
+  /**
+   * ADR-0034: a summary over the tasks started in `[from, to)` (default the last 30 days, at most
+   * 366). `top` is the length of each top list.
+   */
+  period_stats: z.strictObject({
+    from: z.iso.datetime({ offset: true }).or(z.iso.date()).optional(),
+    to: z.iso.datetime({ offset: true }).or(z.iso.date()).optional(),
+    kind: TaskKindSchema.optional(),
+    top: z.number().int().min(1).max(10).optional(),
+  }),
+
   approve: z.object({
     tool_name: z.string().min(1),
     input: z.record(z.string(), z.unknown()),
@@ -269,6 +286,8 @@ export const toolsByRole = {
     'confirm_insight',
     'contradict_insight',
     'remember_owner',
+    'task_stats',
+    'period_stats',
     'approve',
   ],
 } as const satisfies Record<Role, readonly ToolName[]>;

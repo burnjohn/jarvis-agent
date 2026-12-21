@@ -10,14 +10,18 @@ import {
 } from '@jarvis/shared';
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import type { RunEventBody } from '../../application/ports/agent-runner.js';
-import type {
-  RunRepository,
-  RunTotals,
-  UsageAggregate,
-  UsageBreakdown,
-  UsageFigures,
-  UsageGroup,
-  UsageWindow,
+import {
+  JARVIS_REFUSAL_OK,
+  JARVIS_REFUSAL_REASON,
+  JARVIS_TOOL_PREFIX,
+  type RunRepository,
+  type RunTotals,
+  type ToolFailure,
+  type UsageAggregate,
+  type UsageBreakdown,
+  type UsageFigures,
+  type UsageGroup,
+  type UsageWindow,
 } from '../../application/ports/run-repository.js';
 import { CACHE_READ_BUDGET_WEIGHT, type IsoTime, type Run } from '../../domain/index.js';
 import type { Executor } from './client.js';
@@ -332,6 +336,53 @@ export class PgRunRepository implements RunRepository {
       order by max(r.started_at) desc, m.key asc
       limit ${limit}`);
     return result.rows.map((row) => row.id);
+  }
+
+  async toolFailures(runIds: readonly string[]): Promise<readonly ToolFailure[]> {
+    if (runIds.length === 0) return [];
+    // ADR-0034: counts and a reason code only; the result content never leaves the database.
+    const result = await this.db.execute<{
+      run_id: string;
+      tool: string;
+      reason: string | null;
+      errors: number;
+      calls: number;
+    }>(sql`
+      select u.run_id, u.payload->>'name' as tool, f.reason,
+        (count(*) filter (where (r.payload->>'isError')::boolean))::int as errors,
+        count(*)::int as calls
+      from run_events u
+      join run_events r on r.run_id = u.run_id and r.kind = 'tool_result'
+        and r.payload->>'toolUseId' = u.payload->>'toolUseId'
+      cross join lateral (select case
+        when starts_with(u.payload->>'name', ${JARVIS_TOOL_PREFIX})
+          and r.payload->>'content' ~ ${JARVIS_REFUSAL_OK.source}
+        then substring(r.payload->>'content' from ${JARVIS_REFUSAL_REASON.source})
+      end as reason) f
+      where u.kind = 'tool_use' and u.run_id in (${sql.join(
+        runIds.map((id) => sql`${id}`),
+        sql`, `,
+      )})
+      group by u.run_id, u.payload->>'name', f.reason`);
+    const found = new Map<
+      string,
+      { runId: string; tool: string; errors: number; refusals: Record<string, number> }
+    >();
+    for (const row of result.rows) {
+      if (row.errors === 0 && row.reason === null) continue;
+      const key = `${row.run_id}\u0000${row.tool}`;
+      const entry = found.get(key) ?? {
+        runId: row.run_id,
+        tool: row.tool,
+        errors: 0,
+        refusals: {},
+      };
+      entry.errors += row.errors;
+      if (row.reason !== null)
+        entry.refusals[row.reason] = (entry.refusals[row.reason] ?? 0) + row.calls;
+      found.set(key, entry);
+    }
+    return [...found.values()];
   }
 
   async events(runId: string, afterSeq = -1): Promise<readonly RunEvent[]> {

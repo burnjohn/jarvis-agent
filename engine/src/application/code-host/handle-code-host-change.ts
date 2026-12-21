@@ -72,15 +72,19 @@ export class HandleCodeHostChange {
     const ci = diff.changes.find((c) => c.type === 'ci_completed');
     if (ci !== undefined) {
       const sha = shortSha(ci.headSha);
+      const failed = summary.checks.filter((c) => c.status === 'failed');
       await this.deps.writer.note(tx, task.id, 'ci_completed', 'system', {
         headSha: ci.headSha,
         conclusion: ci.conclusion,
+        // T-32: which checks failed, for the run statistics (ADR-0034).
+        ...(ci.conclusion === 'success'
+          ? {}
+          : { failedChecks: failed.slice(0, 20).map((c) => c.name) }),
       });
       if (ci.conclusion === 'success') {
         await say(`CI passed on ${sha} (${summary.checks.length} checks).`);
         lastGreen = { headSha: ci.headSha, checkNames: summary.checks.map((c) => c.name) };
       } else {
-        const failed = summary.checks.filter((c) => c.status === 'failed');
         await say(`CI failed on ${sha}: ${names(failed)}.`);
         const flaky =
           lastGreen?.headSha === ci.headSha &&

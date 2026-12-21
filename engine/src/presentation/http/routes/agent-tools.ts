@@ -145,4 +145,11 @@ export const toolCalls: Readonly<Partial<Record<ToolName, Call>>> = {
   comment_on_pr: tool(schemas.comment_on_pr, (app, identity, input) =>
     app.commentOnPr.execute(identity, input),
   ),
+
+  task_stats: tool(schemas.task_stats, (app, identity, input) =>
+    app.taskStats.execute(identity, input),
+  ),
+  period_stats: tool(schemas.period_stats, (app, identity, input) =>
+    app.periodStats.execute(identity, input),
+  ),
 };

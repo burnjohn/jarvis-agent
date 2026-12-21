@@ -28,7 +28,13 @@ import type {
 import type { JournalEntry, JournalRepository } from '../ports/journal-repository.js';
 import type { MessageRepository } from '../ports/message-repository.js';
 import type { PermissionRepository } from '../ports/permission-repository.js';
-import type { RunRepository } from '../ports/run-repository.js';
+import {
+  JARVIS_REFUSAL_OK,
+  JARVIS_REFUSAL_REASON,
+  JARVIS_TOOL_PREFIX,
+  type RunRepository,
+  type ToolFailure,
+} from '../ports/run-repository.js';
 import type { SessionRepository } from '../ports/session-repository.js';
 import type { TaskRepository } from '../ports/task-repository.js';
 import type { ThreadRepository } from '../ports/thread-repository.js';
@@ -360,6 +366,32 @@ class InMemoryRunRepository implements RunRepository {
     }
     return found;
   };
+  toolFailures = async (runIds: readonly string[]): Promise<readonly ToolFailure[]> => {
+    const found: ToolFailure[] = [];
+    for (const runId of runIds) {
+      const events = this.db.tables.runEvents.get(runId) ?? [];
+      const byTool = new Map<string, { errors: number; refusals: Record<string, number> }>();
+      for (const use of events) {
+        if (use.kind !== 'tool_use') continue;
+        const result = events.find(
+          (e) => e.kind === 'tool_result' && e.payload.toolUseId === use.payload.toolUseId,
+        );
+        if (result?.kind !== 'tool_result') continue;
+        const content = result.payload.content;
+        const reason =
+          use.payload.name.startsWith(JARVIS_TOOL_PREFIX) && JARVIS_REFUSAL_OK.test(content)
+            ? (JARVIS_REFUSAL_REASON.exec(content)?.[1] ?? null)
+            : null;
+        if (!result.payload.isError && reason === null) continue;
+        const entry = byTool.get(use.payload.name) ?? { errors: 0, refusals: {} };
+        if (result.payload.isError) entry.errors += 1;
+        if (reason !== null) entry.refusals[reason] = (entry.refusals[reason] ?? 0) + 1;
+        byTool.set(use.payload.name, entry);
+      }
+      for (const [tool, entry] of byTool) found.push({ runId, tool, ...entry });
+    }
+    return found;
+  };
   appendEvent = async (runId: string, body: RunEventBody, at: string): Promise<RunEvent> => {
     const events = this.db.tables.runEvents.get(runId) ?? [];
     const stored: RunEvent = { ...body, seq: events.length, runId, at };
@@ -381,6 +413,10 @@ class InMemoryPermissionRepository implements PermissionRepository {
   listPending = async () =>
     [...this.db.tables.permissions.values()]
       .filter((r) => r.status === 'pending')
+      .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
+  listByTask = async (taskId: string) =>
+    [...this.db.tables.permissions.values()]
+      .filter((r) => r.taskId === taskId)
       .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
 }
 

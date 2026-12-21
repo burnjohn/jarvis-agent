@@ -311,7 +311,9 @@ From a security review of the 2026-11-10/11 changes (three High, five Medium, th
    one, off by default. Owner rulings (2026-11-09): the report is always posted, the threshold only
    classifies proposals as significant/minor, and percentages are computed on tokens. Spec:
    `docs/specs/run-retrospective.md`; execution decided in ADR-0020 (a `retro` run role over an
-   engine-precomputed input file, no worker slot, one at a time).
+   engine-precomputed input file, no worker slot, one at a time). Since T-32 (ADR-0034) a research task
+   can already read the numbers itself with `task_stats` and `period_stats`; not recorded yet: why a run
+   started (start, resume, retry) and cost per stage inside one run.
 10. **Deliberate limit probes** once the happy path works: `max_turns`, the daily budget, a permission
     timeout, the stall warning, the task timeout, and killing the engine mid-run to exercise
     `ResumeAfterRestart`.

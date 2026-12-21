@@ -15,6 +15,12 @@ unless they change how people work.
 
 ## 2026-12-22
 
+- **Added:** a research task can read Jarvis's own run statistics with two read-only tools (ADR-0034):
+  `task_stats` (one task: time per stage, longest stay and its cause, runs, tokens and cost per phase,
+  questions, check and CI rounds, errors and refusals; details per section on request) and `period_stats`
+  (all tasks of a window: medians, the most expensive, longest and most blocked tasks, Blocked and Failed
+  causes, stop reasons, failing tools). Build and ui_check runs do not see them; answers carry no owner
+  messages or tool output. A red CI result now also records the names of the failed checks in the journal.
 - **Fixed:** a task that was stuck in Fixing or Blocked only because of red CI returns to PR Open by itself when
   the same commit turns green, and its open question is closed. A PR merged or closed meanwhile ends the task.
 - **Fixed:** a fix round looks at CI again before it starts. The worker no longer hunts for the cause of a
