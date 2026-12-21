@@ -23,6 +23,20 @@ corepack pnpm exec vitest run --project int src/infrastructure/db/repositories.c
 Run this from `engine/`. The int project needs `DATABASE_URL_TEST` from `~/.jarvis/.env`. One file runs
 in about 1–2 s, so there is no reason to leave a repository change's contract test "for CI".
 
+Without `~/.jarvis/.env` (a Jarvis worker's worktree, 2026-12-21 T-32), a throwaway container works:
+`docker run -d --rm --name pg-test -p 127.0.0.1:55433:5432 -e POSTGRES_PASSWORD=<any> -e POSTGRES_DB=jarvis_test postgres:18-alpine`,
+then `DATABASE_URL_TEST=postgres://postgres:<any>@127.0.0.1:55433/jarvis_test` before the same command; the
+tests run the migrations themselves. `docker stop pg-test` removes it.
+
+### 2026-12-21 — a hand-written `in` list in Drizzle `sql` needs its own parentheses
+
+`sql\`… u.run_id in ${sql.join(ids.map((id) => sql\`${id}\`), sql\`, \`)}\`` renders `in $1, $2` and
+Postgres answers a bare `42601` syntax error with only a character position. Write
+`in (${sql.join(…)})`. The in-memory fake cannot catch this; only the Postgres half of
+`repositories.contract.int.test.ts` does. A JS `RegExp.source` such as `"ok"\s*:\s*false` passes as a
+parameter to Postgres `~` and `substring(… from …)` unchanged, so one regex can serve both the SQL
+and the fake (`JARVIS_REFUSAL_*` in `ports/run-repository.ts`).
+
 ### 2026-12-06 — `claude -p` `Read` opens a 10 MB image and a 10 MB PDF; a long PDF needs `pages`
 
 Measured with claude 2.1.337 on the subscription, `--allowedTools Read`, files outside the cwd:

@@ -15,6 +15,12 @@ unless they change how people work.
 
 ## 2026-12-21
 
+- **Added:** a research task can read Jarvis's own run statistics with two read-only tools (ADR-0034):
+  `task_stats` (one task: time per stage, longest stay and its cause, runs, tokens and cost per phase,
+  questions, check and CI rounds, errors and refusals; details per section on request) and `period_stats`
+  (all tasks of a window: medians, the most expensive, longest and most blocked tasks, Blocked and Failed
+  causes, stop reasons, failing tools). Build and ui_check runs do not see them; answers carry no owner
+  messages or tool output. A red CI result now also records the names of the failed checks in the journal.
 - **Changed:** the task page shows one section at a time (Timeline, Spec & artifacts, PR · CI · Review, Runs
   & tokens, Journal) instead of all five stacked on one long page. The chips at the top are now tabs; the open
   one is in the address (`#task-runs`), so links to a section still work.

@@ -22,6 +22,18 @@ alone). Read with `Read`, `Glob`, `Grep`; look things up with `WebSearch`, `WebF
 `mcp__claude_ai_*` connector tools you were given. A review of a pull request reads its diff from the
 repository or the web; you never comment on it — the report stays in Jarvis.
 
+### Jarvis's own runs (ADR-0034)
+
+When the question is about how Jarvis itself worked — a retro, where a task stood longest, what runs
+cost, how many questions, fix rounds or tool failures there were — read the engine's numbers instead of
+guessing from the code: `task_stats` for one task and `period_stats` for all tasks of a period. **Summary
+first:** call `task_stats({task})` without `section`, and ask for one `section` (`runs`, `questions`,
+`rounds`, `errors`) only where the summary points at something worth a closer look. Use `period_stats`
+for medians and the most expensive, longest and most blocked tasks, then `task_stats` on the ones it
+names. A run counts in the stage the task was in when it started. Quote the numbers with their source
+("`task_stats` T-29: Blocked 9.5 h over 2 stays"); whether questions repeat is your judgement from their
+texts. These tools never return owner messages or tool output, so do not report on what they lack.
+
 ### How to work
 
 1. `post_update` what you are about to look at, then every few minutes of reading.
