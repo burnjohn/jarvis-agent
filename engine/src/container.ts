@@ -20,6 +20,7 @@ import {
   uiBrowserMissing,
 } from './infrastructure/dev-server/docker-dev-server.js';
 import { HttpHeartbeat } from './infrastructure/heartbeat/http-heartbeat.js';
+import { NtfyNotifier } from './infrastructure/notifications/ntfy-notifier.js';
 import { buildChildEnv } from './infrastructure/claude/child-env.js';
 import { claudePlanSource } from './infrastructure/claude/claude-plan-source.js';
 import { ClaudeCliRunner } from './infrastructure/claude/index.js';
@@ -219,6 +220,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
     env.githubToken ?? '',
     env.notionToken ?? '',
     env.heartbeatUrl ?? '',
+    env.ntfyUrl ?? '',
   ]);
   const logger = new ConsoleLogger({ redact, level: env.logLevel });
   const pool = await connectDatabase(env.databaseUrl);
@@ -402,6 +404,7 @@ export async function createContainer(options: ContainerOptions): Promise<Contai
     version: readEngineVersion(),
     subscriptionPlan: claudePlanSource(options.env),
     owner: new WebOwnerChannel(hub),
+    ...(env.ntfyUrl === undefined ? {} : { notifier: new NtfyNotifier(env.ntfyUrl) }),
     events: hub,
   });
 

@@ -48,7 +48,7 @@ carries a secret value — compose and systemd reference variables, never litera
   an `ANTHROPIC_API_KEY`; `GITHUB_TOKEN` is the bot's fine-grained PAT scoped to the allowed repos;
   `NOTION_TOKEN` and the Google Drive OAuth triplet feed the connector MCP servers; `POSTGRES_PASSWORD`
   / `DATABASE_URL` / `DATABASE_URL_TEST` for the database; `HEARTBEAT_URL` and
-  `OTEL_EXPORTER_OTLP_HEADERS` for observability (ADR-0016); `SLACK_BOT_TOKEN` / `SLACK_APP_TOKEN` in
+  `OTEL_EXPORTER_OTLP_HEADERS` for observability (ADR-0016); `NTFY_URL` for pushes to the owner (ADR-0035); `SLACK_BOT_TOKEN` / `SLACK_APP_TOKEN` in
   iteration 2.
 - **Child processes** keep the long-standing guarantees: secrets are read only in
   `engine/src/infrastructure/config/**`, redacted in logs, and children receive an allow-listed

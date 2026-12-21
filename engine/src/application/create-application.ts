@@ -40,10 +40,12 @@ import { GetTask } from './queries/get-task.js';
 import { GetTasks } from './queries/get-tasks.js';
 import { GetThread } from './queries/get-thread.js';
 import { GetThreads } from './queries/get-threads.js';
+import { TaskWaiting } from './queries/waiting.js';
 import { ResumeAfterRestart } from './recovery/resume-after-restart.js';
 import { DetectStalls } from './supervision/detect-stalls.js';
 import { EnforceTaskTimeouts } from './supervision/enforce-task-timeouts.js';
 import { ExpireOrphanedPermissions } from './supervision/expire-orphaned-permissions.js';
+import { NotifyOwner } from './supervision/notify-owner.js';
 import { PostProgressUpdates } from './supervision/post-progress-updates.js';
 import { LiveRuns } from './runs/live-runs.js';
 import { ResetDailyUsage } from './runs/reset-daily-usage.js';
@@ -81,6 +83,7 @@ import type { ProfileFiles } from './ports/profile-files.js';
 import type { ProfileStore } from './ports/profile-store.js';
 import type { RepoInfo } from './ports/repo-info.js';
 import type { RepoResolver } from './ports/repo-resolver.js';
+import type { OwnerNotifier } from './ports/owner-notifier.js';
 import type { RunCoordinator } from './ports/run-coordinator.js';
 import type { UnitOfWork } from './ports/unit-of-work.js';
 import type { WorktreeManager } from './ports/worktree-manager.js';
@@ -130,6 +133,8 @@ export interface ApplicationPorts extends Omit<Notifiers, 'runs'> {
    * before it runs anything. Left out (true) in tests.
    */
   readonly hostConfigured?: boolean;
+  /** ADR-0035: pushes to the owner's phone; absent when no `NTFY_URL` is set. */
+  readonly notifier?: OwnerNotifier;
   readonly runner: AgentRunner;
   readonly profile: ProfileStore;
   /** Read side of the Config and Connections screens. */
@@ -217,6 +222,7 @@ export interface Application {
   readonly pollPullRequests: PollPullRequests;
   readonly detectStalls: DetectStalls;
   readonly postProgressUpdates: PostProgressUpdates;
+  readonly notifyOwner: NotifyOwner;
   readonly enforceTaskTimeouts: EnforceTaskTimeouts;
   readonly expireOrphanedPermissions: ExpireOrphanedPermissions;
   readonly resumeAfterRestart: ResumeAfterRestart;
@@ -424,6 +430,11 @@ export function createApplication(ports: ApplicationPorts): Application {
     }),
     detectStalls: new DetectStalls({ ...deps, config }),
     postProgressUpdates: new PostProgressUpdates({ ...deps, config }),
+    notifyOwner: new NotifyOwner({
+      ...deps,
+      waiting: new TaskWaiting(notifiers.runs),
+      ...(ports.notifier === undefined ? {} : { notifier: ports.notifier }),
+    }),
     enforceTaskTimeouts: new EnforceTaskTimeouts({ ...deps, config, artifacts }),
     expireOrphanedPermissions,
     resumeAfterRestart: new ResumeAfterRestart({

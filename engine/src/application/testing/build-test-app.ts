@@ -9,6 +9,7 @@ import {
   type Thread,
 } from '../../domain/index.js';
 import type { AttachmentStore } from '../ports/attachment-store.js';
+import type { OwnerNotifier } from '../ports/owner-notifier.js';
 import { createApplication, type Application } from '../create-application.js';
 import type { RunIdentity } from '../run-identity.js';
 import { ThreadMessages } from '../conversation/thread-messages.js';
@@ -148,6 +149,8 @@ export interface TestAppOptions {
   readonly realRuns?: boolean;
   /** ADR-0022: `false` plays an engine with no GitHub token (`open_pr` answers `host_unconfigured`). */
   readonly hostConfigured?: boolean;
+  /** ADR-0035: where notifications go; off when left out. */
+  readonly notifier?: OwnerNotifier;
   /** The owner's Claude plan the overview reports; unknown when left out. */
   readonly subscriptionPlan?: SubscriptionPlan | null;
   /** Masks secrets in text that leaves the machine (a pull-request comment). Default: none. */
@@ -212,6 +215,7 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     ownerPlugin,
     version: '0.0.0-test',
     logger,
+    ...(options.notifier === undefined ? {} : { notifier: options.notifier }),
     ...(options.realRuns === true ? {} : { coordinator: runs }),
     ...(options.hostConfigured === undefined ? {} : { hostConfigured: options.hostConfigured }),
     ...(options.subscriptionPlan === undefined

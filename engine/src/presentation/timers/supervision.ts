@@ -11,6 +11,7 @@ export interface SupervisionDeps {
     Application,
     | 'detectStalls'
     | 'postProgressUpdates'
+    | 'notifyOwner'
     | 'enforceTaskTimeouts'
     | 'expireOrphanedPermissions'
     | 'sweepAttachments'
@@ -40,6 +41,7 @@ export function createSupervision(deps: SupervisionDeps): Supervision {
         ['post progress updates', () => app.postProgressUpdates.execute()],
         ['enforce task timeouts', () => app.enforceTaskTimeouts.execute()],
         ['expire orphaned permissions', () => app.expireOrphanedPermissions.execute()],
+        ['notify owner', () => app.notifyOwner.execute()],
         ['sweep attachments', () => app.sweepAttachments.execute()],
       ];
       for (const [name, step] of steps) {
