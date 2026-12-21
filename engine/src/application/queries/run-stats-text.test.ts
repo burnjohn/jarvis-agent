@@ -7,7 +7,7 @@ describe('statText (ADR-0034)', () => {
     ['github_pat_' + 'B'.repeat(30)],
     ['sk-ant-' + 'c'.repeat(40)],
     ['xoxb-1234567890-abcdef'],
-    ['AKIAABCDEFGHIJKLMNOP'],
+    ['AKIA' + 'ABCDEFGHIJKLMNOP'],
     ['Bearer abc.def.ghi123'],
     ['e3'.repeat(24)],
   ])('masks %s', (secret) => {
