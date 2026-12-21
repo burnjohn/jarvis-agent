@@ -219,12 +219,42 @@ describe('sessions and events', () => {
     const build = a.runner.processes[1]?.spec;
     expect(build?.resumeSessionId).toBeUndefined();
     expect(build?.firstMessage).toContain('stage: Implementing');
-    expect(build?.firstMessage).toContain('notice: This is a new session of a task already under way');
+    expect(build?.firstMessage).toContain(
+      'notice: This is a new session of a task already under way',
+    );
     expect(build?.firstMessage).toContain('## Task description');
     expect(a.task(taskId).workerSessionId).toBe('s-2');
     // The session that wrote the spec keeps its runs: the session page still shows them.
     const runs = await a.uow.run((tx) => tx.runs.listByTask(taskId));
     expect(runs.map((r) => r.sessionId)).toEqual(['s-1', 's-2']);
+  });
+
+  it('starts that session only after the old process ends, with what the owner wrote meanwhile', async () => {
+    const a = app();
+    const { taskId } = await createTaskInNewThread(a);
+    const first = a.runner.forTask(taskId);
+    await first?.reportSession('claude-abc');
+    a.artifacts.write(taskId, 'spec.md', '# spec');
+    a.artifacts.write(taskId, 'plan.md', '# plan');
+    const { cardId } = await a.submitSpec.execute(a.identity.worker(a.task(taskId)), {
+      summary: 'Add /health',
+    });
+
+    // The process that wrote the spec is still finishing its turn.
+    await a.answerDecision.execute(cardId, { decision: 'approve' });
+    await a.postOwnerMessage.execute({
+      threadId: a.task(taskId).threadId,
+      text: 'Use port 4000',
+    });
+    expect(first?.sent.join()).not.toContain('Use port 4000');
+    expect(a.runner.processes).toHaveLength(1);
+
+    await first?.succeed();
+
+    const build = a.runner.processes[1]?.spec;
+    expect(build?.resumeSessionId).toBeUndefined();
+    expect(build?.firstMessage).toContain('Use port 4000');
+    expect(a.runner.processes).toHaveLength(2);
   });
 
   it('keeps the session when the owner sends the spec back', async () => {
@@ -241,7 +271,10 @@ describe('sessions and events', () => {
     await a.answerDecision.execute(cardId, { decision: 'approve' });
     const build = a.runner.processes[1];
     await build?.reportSession('claude-build');
-    await a.openPr.execute(a.identity.worker(a.task(taskId)), { title: 'Add /health', body: '## What' });
+    await a.openPr.execute(a.identity.worker(a.task(taskId)), {
+      title: 'Add /health',
+      body: '## What',
+    });
     expect(a.task(taskId).stage).toBe('PR Open');
     await build?.succeed();
 

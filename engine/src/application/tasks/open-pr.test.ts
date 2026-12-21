@@ -1348,8 +1348,8 @@ describe('OpenPr — one gate per task, and the gate stops with its run', () => 
   });
 });
 
-describe('no use case but OpenPr moves a task to PR Open (ADR-0022)', () => {
-  it('finds the move in open-pr.ts only', () => {
+describe('only OpenPr opens; the watcher may only put a task back (ADR-0022)', () => {
+  it('finds the move in open-pr.ts and in the return from a CI wait', () => {
     const root = fileURLToPath(new URL('..', import.meta.url));
     const found: string[] = [];
     const walk = (dir: string): void => {
@@ -1364,7 +1364,11 @@ describe('no use case but OpenPr moves a task to PR Open (ADR-0022)', () => {
       }
     };
     walk(root);
-    expect(found).toEqual([join('tasks', 'open-pr.ts')]);
+    expect(found.sort()).toEqual([
+      // Back to the PR it left, on the same commit (amendment 2026-12-22).
+      join('code-host', 'handle-code-host-change.ts'),
+      join('tasks', 'open-pr.ts'),
+    ]);
   });
 });
 

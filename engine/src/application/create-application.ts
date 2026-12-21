@@ -1,4 +1,5 @@
 import { HandleCodeHostChange } from './code-host/handle-code-host-change.js';
+import { GetPrStatus } from './code-host/get-pr-status.js';
 import { PollPullRequests } from './code-host/poll-pull-requests.js';
 import { ListTasks } from './conversation/list-tasks.js';
 import { ListCapabilities } from './capabilities/list-capabilities.js';
@@ -175,6 +176,7 @@ export interface Application {
   /** ADR-0022: the engine runs the checks, pushes the branch and opens the draft PR. */
   readonly openPr: OpenPr;
   readonly proposeChecks: ProposeChecks;
+  readonly getPrStatus: GetPrStatus;
   readonly cancelTask: CancelTask;
   readonly retryStage: RetryStage;
   readonly setTaskTargetRepo: SetTaskTargetRepo;
@@ -358,6 +360,7 @@ export function createApplication(ports: ApplicationPorts): Application {
       ...deps,
       permissions: { request: requestPermission, await: awaitPermission },
     }),
+    getPrStatus: new GetPrStatus({ uow, codeHost: ports.codeHost }),
     cancelTask: new CancelTask(deps),
     retryStage: new RetryStage(deps),
     setTaskTargetRepo: new SetTaskTargetRepo({ ...deps, repos: ports.repos }),

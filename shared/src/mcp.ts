@@ -163,6 +163,8 @@ export const toolInputSchemas = {
       .max(20)
       .optional(),
   }),
+  /** Read-only: the task's own pull request on GitHub right now (head, state, latest checks). */
+  pr_status: z.strictObject({}),
   /**
    * Retired by ADR-0022 and no longer offered to any role. The schemas stay for one release so the
    * HTTP route can answer an old session with a redirect to `open_pr`.
@@ -273,6 +275,7 @@ export const toolsByRole = {
     'submit_spec_for_approval',
     'propose_checks',
     'open_pr',
+    'pr_status',
     'log_note',
     'post_update',
     'start_dev_server',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startRun } from '../../domain/index.js';
+import { startRun, taskEvent } from '../../domain/index.js';
 import { buildTestApp } from '../testing/build-test-app.js';
 
 describe('ResumeAfterRestart', () => {
@@ -116,6 +116,32 @@ describe('ResumeAfterRestart', () => {
     expect(lines.map((m) => m.body.text)).toEqual([
       `The worker of ${task.id} had stopped in Fixing before the restart and was not started again. Retry the stage or write to it to continue.`,
     ]);
+  });
+
+  it('starts the next run the scheduler had queued before the restart', async () => {
+    const app = buildTestApp();
+    const { task, thread } = await app.seed.task({ stage: 'Implementing' });
+    const run = startRun({
+      id: 'r-done',
+      sessionId: 's-1',
+      role: 'worker',
+      threadId: thread.id,
+      taskId: task.id,
+      at: app.clock.now(),
+    });
+    app.clock.advanceMinutes(1);
+    await app.uow.run(async (tx) => {
+      await tx.runs.save({ ...run, status: 'completed', finishedAt: app.clock.now() });
+      app.clock.advanceMinutes(1);
+      await tx.journal.append(taskEvent(task.id, 'auto_continued', app.clock.now(), 'system', {}));
+    });
+    app.clearEffects();
+
+    await app.resumeAfterRestart.execute();
+
+    expect(app.runs.calls).toContainEqual(
+      expect.objectContaining({ type: 'worker_run', taskId: task.id }),
+    );
   });
 
   it('wakes that worker when the owner wrote to it after its last run', async () => {

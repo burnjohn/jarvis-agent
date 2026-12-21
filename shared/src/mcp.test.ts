@@ -21,6 +21,7 @@ const validInputs: Record<ToolName, Record<string, unknown>> = {
   report_stage: { stage: 'Reviewing' },
   ask_owner: { question: 'Which one?', options: ['a', 'b'] },
   submit_spec_for_approval: { summary: 'spec ready' },
+  pr_status: {},
   propose_checks: {
     commands: ['cd server && npm test'],
     reason: 'npm test at the root has no package.json',

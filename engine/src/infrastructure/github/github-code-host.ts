@@ -18,6 +18,7 @@ import type {
   PullRequestReview,
   PullRequestSnapshot,
 } from '../../domain/index.js';
+import { latestByName } from '../../domain/index.js';
 import { createRedactor } from '../config/redact.js';
 import { CodeHostError } from './errors.js';
 
@@ -299,7 +300,7 @@ export class GitHubCodeHost implements CodeHost, ConnectionChecker {
         ref: headSha,
         per_page: 100,
       });
-      const failed = runs.filter(
+      const failed = latestByName(runs).filter(
         (run) => run.conclusion !== null && FAILED_CONCLUSIONS.includes(run.conclusion),
       );
       let budget = LOG_TOTAL_BYTES;

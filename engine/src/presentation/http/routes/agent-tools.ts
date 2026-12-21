@@ -102,6 +102,7 @@ export const toolCalls: Readonly<Partial<Record<ToolName, Call>>> = {
   propose_checks: tool(schemas.propose_checks, (app, identity, input) =>
     app.proposeChecks.execute(identity, input),
   ),
+  pr_status: tool(schemas.pr_status, (app, identity) => app.getPrStatus.execute(identity)),
   open_pr: tool(schemas.open_pr, (app, identity, input) => app.openPr.execute(identity, input)),
   // Migration only (ADR-0022): a session that started before `open_pr` still calls these. The
   // answer is a value, not an error, so the model reads it and changes course. Remove one release

@@ -13,7 +13,7 @@ its bullet in that commit. Nothing is written after a deploy: the commit the ser
 or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
 unless they change how people work.
 
-## 2026-12-21
+## 2026-12-22
 
 - **Added:** a research task can read Jarvis's own run statistics with two read-only tools (ADR-0034):
   `task_stats` (one task: time per stage, longest stay and its cause, runs, tokens and cost per phase,
@@ -21,6 +21,23 @@ unless they change how people work.
   (all tasks of a window: medians, the most expensive, longest and most blocked tasks, Blocked and Failed
   causes, stop reasons, failing tools). Build and ui_check runs do not see them; answers carry no owner
   messages or tool output. A red CI result now also records the names of the failed checks in the journal.
+- **Fixed:** a task that was stuck in Fixing or Blocked only because of red CI returns to PR Open by itself when
+  the same commit turns green, and its open question is closed. A PR merged or closed meanwhile ends the task.
+- **Fixed:** a fix round looks at CI again before it starts. The worker no longer hunts for the cause of a
+  failure that is already gone, and a failure replaced by a green re-run is not in its log file.
+- **Added:** `pr_status`, a read-only worker tool: the state, commit and latest checks of the task's own PR. For a
+  CI failure its code did not cause (an expired secret, a broken runner) the worker now says what is wrong and
+  leaves the task watched in PR Open instead of blocking it with a question.
+- **Fixed:** `propose_checks` works in Verifying, where a check command that cannot start leaves the task.
+- **Fixed:** check commands find tools installed in `~/.local/bin` (`uv: not found` on the server).
+- **Fixed:** an environment plan may set `AUTHOR_EMAIL` or the address of a login service
+  (`FIREBASE_AUTH_EMULATOR_HOST`); they were refused as credentials.
+- **Fixed:** a message sent right after a spec approval goes to the new session, not to the old one that is
+  still finishing its turn.
+- **Fixed:** a run the engine had queued to continue a task is no longer lost on a restart.
+
+## 2026-12-21
+
 - **Changed:** the task page shows one section at a time (Timeline, Spec & artifacts, PR · CI · Review, Runs
   & tokens, Journal) instead of all five stacked on one long page. The chips at the top are now tabs; the open
   one is in the address (`#task-runs`), so links to a section still work.

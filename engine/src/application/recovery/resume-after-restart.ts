@@ -18,8 +18,16 @@ const WORKER_STAGES: readonly TaskStage[] = [
 
 const RESTARTED = 'worker_restarted';
 const LEFT_IDLE = 'worker_left_idle';
-/** What gives a worker something new to do after its last run ended. */
-const NEW_WORK: readonly string[] = ['stage_changed', 'owner_input', 'worker_input'];
+/**
+ * What gives a worker something new to do after its last run ended. `auto_continued` is the next run the
+ * scheduler had queued: the queue is in memory, so a restart before a slot was free would lose it.
+ */
+const NEW_WORK: readonly string[] = [
+  'stage_changed',
+  'owner_input',
+  'worker_input',
+  'auto_continued',
+];
 
 /**
  * ST-04, ST-05, NFR-04: run once when the engine starts. Runs the database still calls `running`

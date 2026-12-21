@@ -93,6 +93,12 @@ export class RunScheduler implements RunCoordinator {
   private readonly deferred = new Map<string, string>();
   /** Task id -> rate-limited worker runs in a row, so a limit that keeps coming back stops for the owner. */
   private readonly rateLimitStreak = new Map<string, number>();
+  /**
+   * Tasks whose next run must start as soon as the live one exits: the task was given a new session
+   * while the process of the old one was still finishing its turn. In memory: a restart ends the old
+   * process anyway and `ResumeAfterRestart` starts the task.
+   */
+  private readonly afterExit = new Set<string>();
   private readonly startRun: StartRun;
   private readonly notifiers: Notifiers;
   private tail: Promise<unknown> = Promise.resolve();
@@ -131,7 +137,12 @@ export class RunScheduler implements RunCoordinator {
     reason: WorkerRunReason,
     quiet = false,
   ): Promise<void> {
-    if (this.positionOf(taskId) >= 0 || this.deps.liveRuns.workerOf(taskId)) return;
+    if (this.positionOf(taskId) >= 0) return;
+    const live = this.deps.liveRuns.workerOf(taskId);
+    if (live !== undefined) {
+      if (await this.isOutdated(live, taskId)) this.afterExit.add(taskId);
+      return;
+    }
     this.workerQueue.push({ taskId, reason, since: this.deps.clock.now() });
     const result = await this.fill();
     if (this.positionOf(taskId) < 0) return;
@@ -142,6 +153,12 @@ export class RunScheduler implements RunCoordinator {
     } else if (!quiet) {
       await this.postSystem(task.threadId, taskId, `Queued — ${await this.waitState(task)}`);
     }
+  }
+
+  /** The live process belongs to a session the task has left; it must not get the task's new input. */
+  private async isOutdated(live: LiveRun, taskId: string): Promise<boolean> {
+    const task = await this.deps.uow.run((tx) => tx.tasks.get(taskId));
+    return task !== null && task.workerSessionId !== live.sessionId;
   }
 
   /**
@@ -205,6 +222,11 @@ export class RunScheduler implements RunCoordinator {
         );
         return;
       }
+      if (await this.isOutdated(live, taskId)) {
+        // The message stays queued: the run of the new session reads it on the way in.
+        this.afterExit.add(taskId);
+        return;
+      }
       const { handle } = live;
       await transact(this.tx(), async (tx, outbox) => {
         for (const message of await tx.messages.queuedWorkerInput(taskId)) {
@@ -222,6 +244,7 @@ export class RunScheduler implements RunCoordinator {
     await this.exclusive(async () => {
       const at = this.positionOf(taskId);
       if (at >= 0) this.workerQueue.splice(at, 1);
+      this.afterExit.delete(taskId);
       this.forgetRateLimit(taskId);
     });
     // Outside the exclusive section: stopping ends in the run's exit handling, which uses it.
@@ -257,6 +280,10 @@ export class RunScheduler implements RunCoordinator {
       if (run.role === 'dispatcher') this.dispatcherPending.add(run.threadId);
       await this.fill();
       if (run.role === 'worker' && run.taskId !== null) {
+        if (this.afterExit.delete(run.taskId)) {
+          await this.enqueueWorker(run.taskId, 'resume', true);
+          return;
+        }
         await this.autoContinue(run.runId, run.taskId).catch((error: unknown) => {
           this.notifiers.logger.error('could not auto-continue a task', {
             taskId: run.taskId,
