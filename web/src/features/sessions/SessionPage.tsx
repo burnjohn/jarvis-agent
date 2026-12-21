@@ -1,5 +1,11 @@
 import { Link, useParams, useSearchParams } from 'react-router';
-import type { RunDto, SessionDto, SessionStatus } from '@jarvis/shared';
+import {
+  deriveRunSteps,
+  type RunDto,
+  type RunEvent,
+  type SessionDto,
+  type SessionStatus,
+} from '@jarvis/shared';
 import { useModelLabel, useRunEvents, useSession } from '../../api/queries';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorBlock } from '../../components/ErrorBlock';
@@ -45,6 +51,66 @@ function pickRun(runs: RunDto[], wanted: string | null): RunDto | undefined {
   );
 }
 
+/**
+ * The way back, the same whatever screen or address opened the console: the task's list of runs, this
+ * run's whole log, and the subagent or skill the log was opened at.
+ */
+function Breadcrumb({
+  session,
+  run,
+  step,
+  events,
+}: {
+  session: SessionDto;
+  run: RunDto | undefined;
+  step: string | null;
+  events: readonly RunEvent[];
+}) {
+  const task = session.taskId === null ? null : `/tasks/${encodeURIComponent(session.taskId)}`;
+  const runLabel =
+    run === undefined ? null : `Run ${session.runs.findIndex((item) => item.id === run.id) + 1}`;
+  const stepName =
+    step === null
+      ? null
+      : (deriveRunSteps(events, true)
+          .flatMap((root) => [root, ...root.children])
+          .find((item) => item.toolUseId === step)?.name ?? 'Subagent');
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className={styles.crumbs}>
+        {task === null ? (
+          <li>
+            <Link to={`/chat/${encodeURIComponent(session.threadId)}`}>← Chat</Link>
+          </li>
+        ) : (
+          <>
+            <li>
+              <Link to={task}>{session.taskId}</Link>
+            </li>
+            <li>
+              <Link to={`${task}#task-runs`}>All runs</Link>
+            </li>
+          </>
+        )}
+        {run === undefined ? null : (
+          <li>
+            {stepName === null ? (
+              <span aria-current="page">{runLabel}</span>
+            ) : (
+              <Link to={{ search: `?run=${encodeURIComponent(run.id)}` }}>{runLabel}</Link>
+            )}
+          </li>
+        )}
+        {stepName === null ? null : (
+          <li>
+            <span aria-current="page">{stepName}</span>
+          </li>
+        )}
+      </ol>
+    </nav>
+  );
+}
+
 function SessionView({ session }: { session: SessionDto }) {
   const [params, setParams] = useSearchParams();
   const modelLabel = useModelLabel();
@@ -54,6 +120,12 @@ function SessionView({ session }: { session: SessionDto }) {
 
   return (
     <div className={styles.page}>
+      <Breadcrumb
+        session={session}
+        run={run}
+        step={params.get('step')}
+        events={events.data ?? []}
+      />
       <header className={styles.header}>
         <h1 className={styles.title}>Session · {session.role}</h1>
         <dl className={styles.facts}>
@@ -62,13 +134,9 @@ function SessionView({ session }: { session: SessionDto }) {
             <dd>{STATUS_LABEL[session.status]}</dd>
           </div>
           <div>
-            <dt>{session.taskId ? 'Task' : 'Thread'}</dt>
+            <dt>Thread</dt>
             <dd>
-              {session.taskId ? (
-                <Link to={`/tasks/${session.taskId}`}>{session.taskId} →</Link>
-              ) : (
-                <Link to={`/chat/${session.threadId}`}>Open thread →</Link>
-              )}
+              <Link to={`/chat/${encodeURIComponent(session.threadId)}`}>Open thread →</Link>
             </dd>
           </div>
           <div>

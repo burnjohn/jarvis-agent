@@ -97,7 +97,13 @@ describe('SessionPage', () => {
     setup({ events: sampleEvents });
     expect(await screen.findByRole('heading', { name: /Session · worker/ })).toBeInTheDocument();
     expect(screen.getByText('● Running')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'T-1 →' })).toHaveAttribute('href', '/tasks/T-1');
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(crumbs.getByRole('link', { name: 'T-1' })).toHaveAttribute('href', '/tasks/T-1');
+    expect(crumbs.getByRole('link', { name: 'All runs' })).toHaveAttribute(
+      'href',
+      '/tasks/T-1#task-runs',
+    );
+    expect(crumbs.getByText('Run 1')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('cli-abc')).toBeInTheDocument();
     expect(screen.getByText('Sonnet')).toBeInTheDocument();
 
@@ -115,6 +121,30 @@ describe('SessionPage', () => {
     expect(within(log).queryByText(/waiting for decision/)).not.toBeInTheDocument();
     expect(within(log).getByText(/process started/)).toBeInTheDocument();
     expect(within(log).getByRole('alert')).toHaveTextContent('CLI crashed once');
+  });
+
+  it('leads from a subagent back to the log of the whole run', async () => {
+    setup({
+      route: '/sessions/s-1?run=run-1&step=tu-a',
+      events: [
+        ev(0, 'tool_use', {
+          toolUseId: 'tu-a',
+          name: 'Agent',
+          input: { subagent_type: 'reviewer' },
+        }),
+        ev(1, 'text', { text: 'All good' }, 'tu-a'),
+      ],
+    });
+    const log = await screen.findByRole('log', { name: 'Events' });
+    expect(within(log).getByText('subagent: reviewer')).toBeInTheDocument();
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+    expect(crumbs.getByText('reviewer')).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(crumbs.getByRole('link', { name: 'Run 1' }));
+
+    expect(crumbs.queryByText('reviewer')).not.toBeInTheDocument();
+    expect(crumbs.getByText('Run 1')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('log', { name: 'Events' })).toBeInTheDocument();
   });
 
   it('shows the tool duration from call to result and collapses the input', async () => {

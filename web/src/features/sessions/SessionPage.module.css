@@ -7,6 +7,23 @@
   overflow-y: auto;
 }
 
+.crumbs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.crumbs li + li::before {
+  margin-right: var(--space-2);
+  content: '/' / '';
+}
+
 .header {
   display: flex;
   flex: none;
