@@ -160,6 +160,13 @@ describe('period_stats (ADR-0034)', () => {
       ok: false,
       reason: 'wrong_kind',
     });
+    // The caller is checked before the window: a bad window still says wrong_kind.
+    expect(
+      await f.app.periodStats.execute(f.app.identity.worker(build), {
+        from: '2026-12-20',
+        to: '2026-12-10',
+      }),
+    ).toMatchObject({ ok: false, reason: 'wrong_kind' });
   });
 });
 

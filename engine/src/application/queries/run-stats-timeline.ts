@@ -56,7 +56,8 @@ export function timelineOf(
   const spans = stageSpans(task, journal);
   const stays: Stay[] = [];
   spans.forEach((span, i) => {
-    if (isTerminal(span.stage)) return;
+    // Only the last span ends the task: `owner_retry` brings a task back out of Failed.
+    if (isTerminal(span.stage) && i === spans.length - 1) return;
     const raw = i === 0 ? undefined : changes[i - 1];
     stays.push({
       stage: span.stage,

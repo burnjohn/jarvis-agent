@@ -74,18 +74,20 @@ export class GetPeriodStats {
     const to = Date.parse(input.to ?? now);
     const from =
       input.from === undefined ? to - PERIOD_STATS_DEFAULT_DAYS * DAY_MS : Date.parse(input.from);
-    if (!(from < to) || to - from > PERIOD_STATS_MAX_DAYS * DAY_MS) {
-      return {
-        ok: false,
-        reason: 'invalid_window',
-        detail: `\`from\` must be before \`to\`, at most ${PERIOD_STATS_MAX_DAYS} days apart.`,
-      };
-    }
-    const window = { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+    const invalid = !(from < to) || to - from > PERIOD_STATS_MAX_DAYS * DAY_MS;
 
     const loaded = await this.deps.uow.run(async (tx) => {
+      // The caller first: a worker that may not read statistics learns nothing else (AC2).
       const caller = await researchCaller(tx, identity);
       if (!caller.ok) return caller;
+      if (invalid) {
+        return {
+          ok: false,
+          reason: 'invalid_window',
+          detail: `\`from\` must be before \`to\`, at most ${PERIOD_STATS_MAX_DAYS} days apart.`,
+        } satisfies RunStatsRefusal;
+      }
+      const window = { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
       // shortcut: in-memory filter over all tasks and one runs query per task; move to SQL windows
       // when tasks reach thousands.
       const tasks = (await tx.tasks.listAll()).filter(
@@ -98,9 +100,10 @@ export class GetPeriodStats {
       const runs = new Map<string, readonly Run[]>();
       for (const task of tasks) runs.set(task.id, await tx.runs.listByTask(task.id));
       const failures = await tx.runs.toolFailures([...runs.values()].flat().map((r) => r.id));
-      return { tasks, changes, runs, failures };
+      return { window, tasks, changes, runs, failures };
     });
     if ('ok' in loaded) return loaded;
+    const { window } = loaded;
 
     const facts = loaded.tasks.map((task): TaskFacts => {
       const journal = loaded.changes.filter((e) => e.taskId === task.id);

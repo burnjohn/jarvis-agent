@@ -123,6 +123,34 @@ describe('task_stats summary (ADR-0034)', () => {
   });
 });
 
+describe('task_stats retried Failed (ADR-0034)', () => {
+  it('counts a Failed stay the owner retried and only stops the clock at the last stage', async () => {
+    const f = await statsApp();
+    const task = await f.target();
+    f.move(task, 0.1, 'Intake', 'Implementing', 'worker_started');
+    f.move(task, 5, 'Implementing', 'Failed', 'checks_exhausted', { reason: 'Checks stayed red' });
+    f.move(task, 29, 'Failed', 'Implementing', 'owner_retry', { actor: 'owner' });
+    f.move(task, 31, 'Implementing', 'Done', 'ci_green_approved');
+
+    const result = TaskStatsSummarySchema.parse(
+      await f.app.taskStats.execute(f.app.identity.worker(f.research), { task: task.id }),
+    );
+
+    expect(result.stages.find((s) => s.stage === 'Failed')).toEqual({
+      stage: 'Failed',
+      hours: 24,
+      stays: 1,
+      open: false,
+    });
+    expect(result.longestStay).toMatchObject({
+      stage: 'Failed',
+      hours: 24,
+      cause: 'checks_exhausted',
+    });
+    expect(result.task).toMatchObject({ stage: 'Done', endedAt: at(31), wallHours: 31 });
+  });
+});
+
 describe('task_stats sections (ADR-0034)', () => {
   it('lists the questions with their texts and waits (AC6)', async () => {
     const f = await statsApp();
@@ -338,6 +366,14 @@ describe('task_stats safety (ADR-0034)', () => {
     const f = await statsApp();
     const task = await t29(f);
     const { task: build } = await f.app.seed.task({ stage: 'Implementing' });
+    const { task: check } = await f.app.seed.task({
+      kind: 'ui_check',
+      stage: 'Reviewing',
+      pr: { number: 7, url: 'https://github.com/o/r/pull/7' },
+    });
+    expect(
+      await f.app.taskStats.execute(f.app.identity.worker(check), { task: task.id }),
+    ).toMatchObject({ ok: false, reason: 'wrong_kind' });
 
     expect(
       await f.app.taskStats.execute(f.app.identity.worker(build), { task: task.id }),
