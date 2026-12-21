@@ -205,6 +205,28 @@ describe('PollPullRequests: CI result', () => {
     expect(app.db.tables.journal.some((e) => e.type === 'ci_fix_round')).toBe(true);
   });
 
+  it('records the names of the failed checks on a red ci_completed, none on a green one (T-32 FR11)', async () => {
+    const app = buildTestApp();
+    const { task } = await openPr(app);
+
+    await poll(app, snapshot({ checks: [check(1, 'test', 'success'), check(2, 'lint', 'success')] }));
+    await poll(
+      app,
+      snapshot({
+        headSha: HEAD_2,
+        checks: [check(3, 'test', 'failure'), check(4, 'lint', 'success')],
+      }),
+    );
+
+    const ci = app.db.tables.journal.filter(
+      (e) => e.taskId === task.id && e.type === 'ci_completed',
+    );
+    expect(ci.map((e) => e.data)).toEqual([
+      { headSha: HEAD_1, conclusion: 'success' },
+      { headSha: HEAD_2, conclusion: 'failure', failedChecks: ['test'] },
+    ]);
+  });
+
   it('blocks with an explanation once the fix rounds are used up (CI-04)', async () => {
     const app = buildTestApp();
     const { task, thread } = await openPr(app);
