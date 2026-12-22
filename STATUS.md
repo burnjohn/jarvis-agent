@@ -22,8 +22,7 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 - **Tasks that got stuck** (2026-12-22, branch `fix/stuck-tasks`, ADR-0022 amendment): the causes found in the
   server's journal are fixed; the list is in `CHANGELOG.md`. Pushes to the owner through ntfy are in too
-  (ADR-0035); `NTFY_URL` still has to be set. Not deployed. **Not done:** a check of push access before the
-  work starts (T-27 lost a finished task to it).
+  (ADR-0035); `NTFY_URL` still has to be set. Deployed.
 - **Cost audit of the server's runs** (2026-12-20, #34–#36, deployed `d0c1167`): 27 short runs on cold sessions
   were 23% of worker cost, all from engine behaviour. Fixed: a restart no longer wakes a worker that had ended
   its turn; a merged or closed PR ends its task; a permission wait is not worker time. Also: the spec page fits

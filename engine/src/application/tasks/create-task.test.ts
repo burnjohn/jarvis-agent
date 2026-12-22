@@ -89,6 +89,27 @@ describe('CreateTask', () => {
     );
   });
 
+  it('refuses a build task in a repo it may not push to, before any work; research is fine', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+    app.repos.allow('owner/name');
+    app.codeHost.pushAccess = false;
+    const input = { title: 'Fix', description: 'd', repo: 'owner/name' };
+    await expect(app.createTask.execute(app.identity.dispatcher(thread.id), input)).rejects.toThrow(
+      /may not push to owner\/name/,
+    );
+    expect(app.worktrees.targetRepos).toEqual([]);
+    await app.createTask.execute(app.identity.dispatcher(thread.id), {
+      ...input,
+      kind: 'research',
+    });
+
+    app.codeHost.pushAccess = new Error('timeout');
+    const other = await app.seed.thread();
+    await app.createTask.execute(app.identity.dispatcher(other.id), input);
+    expect(app.worktrees.targetRepos).toEqual([{ owner: 'owner', name: 'name' }]);
+  });
+
   it('creates the worktree against an allow-listed repo and sets Task.targetRepo (ADR-0012)', async () => {
     const app = buildTestApp();
     app.repos.allow('owner/name');

@@ -283,6 +283,23 @@ export class GitHubCodeHost implements CodeHost, ConnectionChecker {
   }
 
   /**
+   * The first request of a `git push`: GitHub refuses it when the token may not push. The API's
+   * `permissions.push` is the user's role, which a fine-grained token may not have.
+   */
+  async canPush(target?: RepoTarget): Promise<boolean> {
+    const { owner, repo } = this.where(target);
+    const credential = Buffer.from(`x-access-token:${this.token}`, 'utf8').toString('base64');
+    const response = await this.fetchImpl(
+      `https://github.com/${owner}/${repo}.git/info/refs?service=git-receive-pack`,
+      { headers: { authorization: `Basic ${credential}` }, signal: AbortSignal.timeout(10_000) },
+    );
+    await response.body?.cancel();
+    if (response.ok) return true;
+    if ([401, 403, 404].includes(response.status)) return false;
+    throw new CodeHostError(`GitHub answered HTTP ${response.status}`, response.status);
+  }
+
+  /**
    * ADR-0022. The failed checks of `headSha`, with the end of their logs when they are Actions
    * jobs (their check-run id is the job id). The text is whatever a test or a dependency printed,
    * so it is untrusted; the caller wraps it. A log that cannot be fetched is `null`, not an error.
