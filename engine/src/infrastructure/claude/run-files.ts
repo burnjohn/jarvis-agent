@@ -100,6 +100,12 @@ export const playwrightToolName = (tool: string): string => `mcp__playwright__${
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost'] as const;
 
 /**
+ * Firebase's Google sign-in loads its popup script from here even against the Auth emulator; blocked, an
+ * app that signs in with Google can never be checked. The only outside origin the browser may load (ADR-0028).
+ */
+const GOOGLE_SIGN_IN_ORIGIN = 'https://apis.google.com';
+
+/**
  * The web UI (`vite preview`, web/vite.config.ts, compose.yaml) proxies the whole owner `/api`,
  * which has no login: a browser that can open it can approve its own permission cards. It is not
  * in the engine's config, so it is named here, next to the block list that needs it.
@@ -116,7 +122,9 @@ export function playwrightServer(
   // ADR-0026: the ports of the app are chosen by the plan, after this server has started, so the
   // allow-list is "this machine, any port" — and the engine's own API is taken back out of it.
   // Playwright MCP takes **semicolon**-separated lists and evaluates the block-list first.
-  const origins = LOOPBACK_HOSTS.map((host) => `http://${host}:*`).join(';');
+  const origins = [...LOOPBACK_HOSTS.map((host) => `http://${host}:*`), GOOGLE_SIGN_IN_ORIGIN].join(
+    ';',
+  );
   // The engine API, the web UI that proxies it, and Postgres: Jarvis's own services, never the app under test.
   const protectedPorts = [
     ...new Set([enginePort, String(WEB_UI_PORT), ...(ctx.protectedPorts ?? []).map(String)]),

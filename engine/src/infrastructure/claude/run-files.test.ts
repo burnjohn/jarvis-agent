@@ -130,7 +130,9 @@ describe('writeRunFiles', () => {
       expect(pairs('--output-dir')).toBe('/jarvis/tasks/T-1/screenshots');
       // ADR-0026: the app's ports come from the plan, after this server started — so any port
       // of this machine, minus the engine's own API. Semicolons are Playwright MCP's separator.
-      expect(pairs('--allowed-origins')).toBe('http://127.0.0.1:*;http://localhost:*');
+      expect(pairs('--allowed-origins')).toBe(
+        'http://127.0.0.1:*;http://localhost:*;https://apis.google.com',
+      );
       const engine = new URL(uiOn().apiUrl).port;
       expect(pairs('--blocked-origins')).toBe(
         `http://127.0.0.1:${engine};http://localhost:${engine};http://127.0.0.1:5180;http://localhost:5180`,

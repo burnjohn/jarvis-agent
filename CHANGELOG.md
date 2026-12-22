@@ -15,6 +15,8 @@ unless they change how people work.
 
 ## 2026-12-22
 
+- **Fixed:** the UI check can sign in to an app that uses Google sign-in with the Firebase Auth emulator. The
+  test browser blocked `apis.google.com`, so the checks of T-34 and T-36 never got past the sign-in page.
 - **Added:** a push on the phone and the desktop when a task waits for the owner (ADR-0035): after a minute, and
   once more after an hour. Off until `NTFY_URL` holds an ntfy topic URL. A push names only the task and what it
   waits for.
