@@ -7,13 +7,18 @@ const file = join(
   dirname(fileURLToPath(import.meta.url)),
   '../../../../agent/settings/worker.json',
 );
-const { permissions } = JSON.parse(readFileSync(file, 'utf8')) as {
+const { attribution, permissions } = JSON.parse(readFileSync(file, 'utf8')) as {
+  attribution: unknown;
   permissions: { allow: string[]; deny: string[] };
 };
 
 // ADR-0022: the worker cannot push or reach GitHub; the engine does. The deny rules are defence in
 // depth, not the boundary (the boundary is the missing token).
 describe('agent/settings/worker.json', () => {
+  it('signs neither commits nor pull requests as Claude', () => {
+    expect(attribution).toEqual({ commit: '', pr: '' });
+  });
+
   // The web is open to the worker without a prompt: it holds no token, and what it fetches is data.
   it('allows exactly the local tools, the web and read-only/commit git', () => {
     expect(permissions.allow).toEqual([
