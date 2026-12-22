@@ -1,5 +1,6 @@
 {
   "subagentPromptCacheTtl": "1h",
+  "attribution": { "commit": "", "pr": "" },
   "permissions": {
     "allow": [
       "Read",

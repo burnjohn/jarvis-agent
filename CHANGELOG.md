@@ -15,6 +15,7 @@ unless they change how people work.
 
 ## 2026-12-22
 
+- **Fixed:** the worker no longer adds Claude's signature to commits and pull requests.
 - **Added:** the engine removes task worktrees. A `create_task` that fails removes the worktree and local
   branch it made (for example a ui_check of a pull request with no merge base). Once an hour, the worktree of a
   task that ended `Done` or `Cancelled` over 7 days ago is removed, only when it has no uncommitted change
