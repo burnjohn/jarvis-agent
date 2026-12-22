@@ -20,6 +20,10 @@ and is half-provisioned, and the laptop sleeps mid-task, so the always-on run is
 
 ## Done
 
+- **Worktree cleanup** (2026-12-22, T-40): a failed `create_task` undoes its worktree and branch; an hourly
+  sweep removes worktrees of `Done`/`Cancelled` tasks 7 days after they ended, when nothing in them exists only
+  locally. **Not done:** Docker containers a worker started by itself (a later sweep by task label, same
+  retention); worktree directories that belong to no task in the database.
 - **Tasks that got stuck** (2026-12-22, branch `fix/stuck-tasks`, ADR-0022 amendment): the causes found in the
   server's journal are fixed; the list is in `CHANGELOG.md`. Pushes to the owner through ntfy are in too
   (ADR-0035); `NTFY_URL` still has to be set. Deployed.
