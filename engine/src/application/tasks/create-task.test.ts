@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenError, InvalidInputError } from '../errors.js';
 import { buildTestApp } from '../testing/build-test-app.js';
 
@@ -155,6 +155,43 @@ describe('CreateTask', () => {
     expect(app.owner.delivered).toEqual([]);
     expect(app.runs.calls).toEqual([]);
     expect(app.events.published).toEqual([]);
+  });
+
+  it('removes the worktree it made when the database step fails, and rethrows (T-40 AC1)', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+    vi.spyOn(app.uow.repositories.journal, 'append').mockRejectedValue(new Error('db down'));
+
+    await expect(app.createTask.execute(app.identity.dispatcher(thread.id), input)).rejects.toThrow(
+      'db down',
+    );
+
+    expect(app.worktrees.discarded).toEqual(app.worktrees.created);
+    expect(app.worktrees.discarded).toHaveLength(1);
+    expect(app.db.tables.tasks.size).toBe(0);
+  });
+
+  it('still rethrows the original error when the cleanup fails too (T-40 AC1)', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+    vi.spyOn(app.uow.repositories.journal, 'append').mockRejectedValue(new Error('db down'));
+    vi.spyOn(app.worktrees, 'discard').mockRejectedValue(new Error('git busy'));
+
+    await expect(app.createTask.execute(app.identity.dispatcher(thread.id), input)).rejects.toThrow(
+      'db down',
+    );
+  });
+
+  it('discards nothing when the worktree itself could not be made', async () => {
+    const app = buildTestApp();
+    const thread = await app.seed.thread();
+    app.worktrees.failNext(new Error('git failed'));
+
+    await expect(
+      app.createTask.execute(app.identity.dispatcher(thread.id), input),
+    ).rejects.toThrow();
+
+    expect(app.worktrees.discarded).toEqual([]);
   });
 });
 describe('CreateTask: research tasks (docs/specs/research-tasks.md)', () => {

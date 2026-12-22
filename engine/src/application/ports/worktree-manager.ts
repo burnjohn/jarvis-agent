@@ -1,11 +1,36 @@
 export interface Worktree {
   readonly branch: string;
   readonly path: string;
+  /** What the `create*` call that returned this made itself; absent when it only reused what existed. */
+  readonly created?: { readonly worktree: boolean; readonly branch: boolean };
 }
+
+/** What the sweep needs to know before it may remove a task's worktree (FR4, FR5, FR7). */
+export type WorktreeInspection =
+  | {
+      readonly kind: 'git';
+      readonly path: string;
+      /** The commit the worktree stands on. */
+      readonly head: string;
+      /** Changed, staged, deleted or untracked paths, without `.jarvis/` and without ignored files. */
+      readonly changes: readonly string[];
+      /** HEAD is on a branch of the remote, as fetched (with prune) just now. */
+      readonly onRemoteBranch: boolean;
+      /** The fetch failed: `onRemoteBranch` says nothing. */
+      readonly remoteError: string | null;
+    }
+  | {
+      /** A research task without a repo: a plain directory. */
+      readonly kind: 'dir';
+      readonly path: string;
+      /** Entries of the directory, without `.jarvis`. */
+      readonly entries: readonly string[];
+    };
 
 export interface WorktreeManager {
   /**
-   * Idempotent: a second call for the same task returns the existing worktree. Never deletes anything.
+   * Idempotent: a second call for the same task returns the existing worktree. A call that fails
+   * part-way removes what it made itself. Never deletes anything on the remote (SEC-02, DSP-06).
    * `targetRepo` (ADR-0012) creates the worktree against that repo (cloned on demand) instead of the
    * configured default; null/absent keeps today's behaviour.
    */
@@ -35,4 +60,13 @@ export interface WorktreeManager {
    * climbs out of the worktree is never a file of it.
    */
   hasFile(worktreePath: string, relativePath: string): Promise<boolean>;
+  /** Undo a `create*` whose task never came to be: removes only what `worktree.created` says, locally. */
+  discard(worktree: Worktree): Promise<void>;
+  /** The state of a task's worktree, or null when it has none. Fetches the remote; never throws for it. */
+  inspect(
+    taskId: string,
+    targetRepo: { owner: string; name: string } | null,
+  ): Promise<WorktreeInspection | null>;
+  /** Removes a task's worktree directory and its git entry. Keeps the local branch; touches no remote. */
+  remove(taskId: string): Promise<void>;
 }

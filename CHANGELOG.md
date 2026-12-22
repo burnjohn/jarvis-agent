@@ -15,6 +15,12 @@ unless they change how people work.
 
 ## 2026-12-22
 
+- **Added:** the engine removes task worktrees. A `create_task` that fails removes the worktree and local
+  branch it made (for example a ui_check of a pull request with no merge base). Once an hour, the worktree of a
+  task that ended `Done` or `Cancelled` over 7 days ago is removed, only when it has no uncommitted change
+  outside `.jarvis/` and its commit is on a remote branch or is the head of the task's merged PR; otherwise it
+  is kept and logged. `Failed` tasks keep theirs. Local branches and anything on the remote are never deleted.
+  Leftovers of tasks from before this change are cleaned by hand once (T-40).
 - **Added:** a build task is refused at once when Jarvis's token may not push to the repository. T-27 did all its
   work and learned it only when it opened the pull request.
 - **Fixed:** the UI check can sign in to an app that uses Google sign-in with the Firebase Auth emulator. The

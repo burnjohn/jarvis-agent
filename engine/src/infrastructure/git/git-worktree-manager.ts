@@ -1,8 +1,12 @@
 import { existsSync } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
-import { join, resolve, sep } from 'node:path';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { dirname, join, resolve, sep } from 'node:path';
 import { NonRetryableStartError } from '../../application/errors.js';
-import type { Worktree, WorktreeManager } from '../../application/ports/worktree-manager.js';
+import type {
+  Worktree,
+  WorktreeInspection,
+  WorktreeManager,
+} from '../../application/ports/worktree-manager.js';
 import type { AllowedRepoResolver } from './allowed-repo-resolver.js';
 import { RepoNotAllowedError } from './allowed-repo-resolver.js';
 import { cloneOnDemand, type CloneOnDemandOptions } from './clone-on-demand.js';
@@ -35,7 +39,10 @@ const TASK_ID = /^T-\d+$/;
 /** Where the engine leaves what it precomputed for a `ui_check` worker, inside its worktree. */
 const CHECK_DIR = '.jarvis';
 
-/** DSP-01: one branch `jarvis/<taskId>` and one worktree per task. Never deletes anything (SEC-02, DSP-06). */
+/**
+ * DSP-01: one branch `jarvis/<taskId>` and one worktree per task. Removes only local worktrees and
+ * the local branches its own failed calls made; never deletes anything on the remote (SEC-02, DSP-06).
+ */
 export class GitWorktreeManager implements WorktreeManager {
   constructor(private readonly options: GitWorktreeManagerOptions) {}
 
@@ -63,12 +70,12 @@ export class GitWorktreeManager implements WorktreeManager {
 
     if (await this.branchExists(branch, source)) {
       await runGit(['worktree', 'add', path, branch], { cwd: source.repoPath });
-      return { branch, path };
+      return { branch, path, created: { worktree: true, branch: false } };
     }
 
     const base = await this.resolveBase(source);
     await runGit(['worktree', 'add', '-b', branch, path, base], { cwd: source.repoPath });
-    return { branch, path };
+    return { branch, path, created: { worktree: true, branch: true } };
   }
 
   /** ADR-0018: stand a worktree on an existing PR's head, on a `jarvis-check/*` branch. */
@@ -104,14 +111,24 @@ export class GitWorktreeManager implements WorktreeManager {
 
     // A branch left by an earlier attempt at the same task is the same PR's head: reuse it rather
     // than force-fetching over it.
-    if (!(await this.branchExists(branch, source))) {
-      await runGit(['fetch', source.remote, `pull/${prNumber}/head:${branch}`], {
-        cwd: source.repoPath,
-      });
+    const created = { worktree: false, branch: false };
+    try {
+      if (!(await this.branchExists(branch, source))) {
+        await runGit(['fetch', source.remote, `pull/${prNumber}/head:${branch}`], {
+          cwd: source.repoPath,
+        });
+        created.branch = true;
+      }
+      await runGit(['worktree', 'add', path, branch], { cwd: source.repoPath });
+      created.worktree = true;
+      // Fails on a pull request with no merge base with the base branch.
+      await this.writeDiffForCheck(path, source);
+    } catch (error) {
+      // Best effort: the caller needs the reason the checkout failed, not a cleanup error.
+      await this.undo(path, branch, created, source.repoPath).catch(() => undefined);
+      throw error;
     }
-    await runGit(['worktree', 'add', path, branch], { cwd: source.repoPath });
-    await this.writeDiffForCheck(path, source);
-    return { branch, path };
+    return { branch, path, created };
   }
 
   /** docs/specs/research-tasks.md: a detached worktree on the base branch, or an empty directory. */
@@ -127,15 +144,98 @@ export class GitWorktreeManager implements WorktreeManager {
     const branch = targetRepo === null ? '' : this.options.baseBranch;
     if (existsSync(path)) return { branch, path };
 
+    const created = { worktree: true, branch: false };
     if (targetRepo === null) {
       await mkdir(path, { recursive: true });
-      return { branch, path };
+      return { branch, path, created };
     }
     await mkdir(worktreesDir, { recursive: true });
     const source = await this.resolveSourceRepo(targetRepo);
     const base = await this.resolveBase(source);
     await runGit(['worktree', 'add', '--detach', path, base], { cwd: source.repoPath });
-    return { branch, path };
+    return { branch, path, created };
+  }
+
+  async discard(worktree: Worktree): Promise<void> {
+    const { created } = worktree;
+    if (created === undefined || !created.worktree) return;
+    const repoPath = await this.mainRepoOf(worktree.path);
+    await this.undo(worktree.path, worktree.branch, created, repoPath);
+  }
+
+  async inspect(
+    taskId: string,
+    targetRepo: { owner: string; name: string } | null,
+  ): Promise<WorktreeInspection | null> {
+    const path = this.pathOf(taskId);
+    if (!existsSync(path)) return null;
+    if (!existsSync(join(path, '.git'))) {
+      const entries = (await readdir(path)).filter((entry) => entry !== CHECK_DIR);
+      return { kind: 'dir', path, entries };
+    }
+    const head = (await runGit(['rev-parse', 'HEAD'], { cwd: path })).trim();
+    // Untracked files are listed, ignored ones (dependencies, build output) are not.
+    const changes = (await runGit(['status', '--porcelain'], { cwd: path }))
+      .split('\n')
+      .filter((line) => line.length > 0)
+      .map((line) => line.slice(3))
+      .filter((file) => file !== CHECK_DIR && !file.startsWith(`${CHECK_DIR}/`));
+    // Same remote as `resolveSourceRepo`: the configured one for the default repo, `origin` for a clone.
+    const remote = targetRepo === null ? this.options.remote : 'origin';
+    try {
+      // --prune: a branch deleted on the remote since the last fetch no longer counts.
+      await runGit(['fetch', '--prune', remote], { cwd: path });
+    } catch (error) {
+      const remoteError = error instanceof Error ? error.message : String(error);
+      return { kind: 'git', path, head, changes, onRemoteBranch: false, remoteError };
+    }
+    const containing = await runGit(['branch', '-r', '--contains', head, '--format=%(refname)'], {
+      cwd: path,
+    });
+    const onRemoteBranch = containing
+      .split('\n')
+      .some((ref) => ref.startsWith(`refs/remotes/${remote}/`));
+    return { kind: 'git', path, head, changes, onRemoteBranch, remoteError: null };
+  }
+
+  async remove(taskId: string): Promise<void> {
+    const path = this.pathOf(taskId);
+    if (!existsSync(path)) return;
+    await this.undo(path, '', { worktree: true, branch: false }, await this.mainRepoOf(path));
+  }
+
+  private pathOf(taskId: string): string {
+    if (!TASK_ID.test(taskId)) throw new Error(`Invalid task id: ${JSON.stringify(taskId)}`);
+    return join(this.options.worktreesDir, taskId);
+  }
+
+  /** The repository a git worktree belongs to; null for a plain directory. */
+  private async mainRepoOf(path: string): Promise<string | null> {
+    if (!existsSync(join(path, '.git'))) return null;
+    const common = await runGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+      cwd: path,
+    });
+    return dirname(common.trim());
+  }
+
+  /** Local only: the worktree (or plain directory) and, when this engine made it, the branch. */
+  private async undo(
+    path: string,
+    branch: string,
+    created: { readonly worktree: boolean; readonly branch: boolean },
+    repoPath: string | null,
+  ): Promise<void> {
+    if (created.worktree) {
+      if (repoPath === null) {
+        await rm(path, { recursive: true, force: true });
+      } else {
+        // --force: `.jarvis/` and the files the check already judged are untracked.
+        await runGit(['worktree', 'remove', '--force', path], { cwd: repoPath });
+      }
+    }
+    if (created.branch && repoPath !== null) {
+      await runGit(['branch', '-D', branch], { cwd: repoPath });
+    }
   }
 
   /** ADR-0021: a cited file counts only if it is a regular file inside the worktree. */

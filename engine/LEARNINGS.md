@@ -134,6 +134,19 @@ come from the CLI's `result.modelUsage`, and the usage report's "by model" group
   `mergeSubscriptionLimits` keeps a window a newer event leaves out, so a 5-hour window from the old plan
   stays stored after its reset; the meter hides it by plan, not by deleting it.
 
+### 2026-12-22 — removing a task worktree safely: what git tells you and what it does not
+
+- `git branch -r --contains HEAD` reads the remote-tracking refs as last fetched. Fetch with `--prune` first,
+  or a branch deleted on GitHub (the usual state after a merge with "delete branch") still counts as "on the
+  remote". After a squash merge the task's commits are on no branch at all: only the PR's `headSha` and
+  `state: 'merged'` say they are safe (`SweepWorktrees.mergedAt`).
+- `git worktree remove` refuses with untracked files, and the engine's own `.jarvis/` is untracked, so it needs
+  `--force`; decide safety *before* (`git status --porcelain` minus `.jarvis/`), never through git's refusal.
+- Run `git worktree remove` from the main repository, found with
+  `git rev-parse --path-format=absolute --git-common-dir` in the worktree. That works the same for the
+  default repo and for clones under `reposRoot`. A research directory without a repo has no `.git` entry, so
+  `rev-parse` there would climb to whatever repository encloses it; test for `.git` first.
+
 ## Recurring Errors & Fixes
 
 ### 2026-12-20 — a short run on a long session is the expensive one; look for them first

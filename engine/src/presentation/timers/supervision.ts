@@ -5,6 +5,8 @@ import { IntervalJob, type TimerApi } from './interval-job.js';
 
 export const SUPERVISION_INTERVAL_MS = 10_000;
 export const RESUME_INTERVAL_MS = 60_000;
+/** T-40: each pass fetches every ended task's remote, so it runs hourly, not with the 10 s loop. */
+export const WORKTREE_SWEEP_INTERVAL_MS = 3600_000;
 
 export interface SupervisionDeps {
   readonly app: Pick<
@@ -15,6 +17,7 @@ export interface SupervisionDeps {
     | 'enforceTaskTimeouts'
     | 'expireOrphanedPermissions'
     | 'sweepAttachments'
+    | 'sweepWorktrees'
   > & { readonly scheduler: Pick<Application['scheduler'], 'resumeQueued'> };
   /** Subscribes to config changes; returns the unsubscribe function. */
   readonly onConfigChange: (listener: () => void) => () => void;
@@ -27,7 +30,7 @@ export interface Supervision {
   stop(): Promise<void>;
 }
 
-/** Every 10 s the three supervisors, one after another; every 60 s and on a config change, the queue resume. */
+/** Every 10 s the supervisors, one after another; every 60 s and on a config change, the queue resume; hourly the worktree sweep. */
 export function createSupervision(deps: SupervisionDeps): Supervision {
   const { app, logger } = deps;
   const timers = deps.timers === undefined ? {} : { timers: deps.timers };
@@ -67,17 +70,28 @@ export function createSupervision(deps: SupervisionDeps): Supervision {
     ...timers,
   });
 
+  const sweepWorktrees = new IntervalJob({
+    name: 'sweep worktrees',
+    run: async () => {
+      await app.sweepWorktrees.execute();
+    },
+    intervalMs: WORKTREE_SWEEP_INTERVAL_MS,
+    logger,
+    ...timers,
+  });
+
   let unsubscribe: (() => void) | undefined;
   return {
     start() {
       supervise.start();
       resume.start();
+      sweepWorktrees.start();
       unsubscribe = deps.onConfigChange(() => resume.trigger());
     },
     async stop() {
       unsubscribe?.();
       unsubscribe = undefined;
-      await Promise.all([supervise.stop(), resume.stop()]);
+      await Promise.all([supervise.stop(), resume.stop(), sweepWorktrees.stop()]);
     },
   };
 }

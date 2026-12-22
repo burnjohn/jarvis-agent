@@ -39,7 +39,11 @@ import type { ProfileEdit, ProfileMutateOptions, ProfileStore } from '../ports/p
 import type { OwnerChannel } from '../ports/owner-channel.js';
 import type { RepoResolver } from '../ports/repo-resolver.js';
 import type { QueuedWorkerRun, RunCoordinator, WorkerRunReason } from '../ports/run-coordinator.js';
-import type { Worktree, WorktreeManager } from '../ports/worktree-manager.js';
+import type {
+  Worktree,
+  WorktreeInspection,
+  WorktreeManager,
+} from '../ports/worktree-manager.js';
 import { InvalidInputError, NotFoundError } from '../errors.js';
 
 export class FakeClock implements Clock {
@@ -187,6 +191,27 @@ export class FakeWorktreeManager implements WorktreeManager {
 
   async hasFile(worktreePath: string, relativePath: string): Promise<boolean> {
     return this.files.has(`${worktreePath}/${relativePath}`);
+  }
+
+  /** T-40: every `discard` call, in order. */
+  readonly discarded: Worktree[] = [];
+  /** T-40: what `inspect` answers per task id (null when absent); a thrown error per task id. */
+  readonly inspections = new Map<string, WorktreeInspection | Error>();
+  /** T-40: task ids passed to `remove`, in order. */
+  readonly removed: string[] = [];
+
+  async discard(worktree: Worktree): Promise<void> {
+    this.discarded.push(worktree);
+  }
+
+  async inspect(taskId: string): Promise<WorktreeInspection | null> {
+    const answer = this.inspections.get(taskId);
+    if (answer instanceof Error) throw answer;
+    return answer ?? null;
+  }
+
+  async remove(taskId: string): Promise<void> {
+    this.removed.push(taskId);
   }
 }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FakeTimers } from './testing/fake-timers.js';
-import { createSupervision, RESUME_INTERVAL_MS, SUPERVISION_INTERVAL_MS } from './supervision.js';
+import {
+  createSupervision,
+  RESUME_INTERVAL_MS,
+  SUPERVISION_INTERVAL_MS,
+  WORKTREE_SWEEP_INTERVAL_MS,
+} from './supervision.js';
 
 type Deps = Parameters<typeof createSupervision>[0];
 
@@ -10,6 +15,7 @@ function setup() {
     enforceTaskTimeouts: { execute: vi.fn().mockResolvedValue(undefined) },
     expireOrphanedPermissions: { execute: vi.fn().mockResolvedValue(0) },
     scheduler: { resumeQueued: vi.fn().mockResolvedValue(undefined) },
+    sweepWorktrees: { execute: vi.fn().mockResolvedValue({ removed: 0 }) },
   };
   let listener: (() => void) | undefined;
   const unsubscribe = vi.fn();
@@ -28,10 +34,14 @@ function setup() {
 }
 
 describe('supervision', () => {
-  it('schedules the 10 s supervisors and the 60 s queue resume', async () => {
+  it('schedules the 10 s supervisors, the 60 s queue resume and the hourly worktree sweep', async () => {
     const { timers, supervision } = setup();
     supervision.start();
-    expect(timers.delays).toEqual([SUPERVISION_INTERVAL_MS, RESUME_INTERVAL_MS]);
+    expect(timers.delays).toEqual([
+      SUPERVISION_INTERVAL_MS,
+      RESUME_INTERVAL_MS,
+      WORKTREE_SWEEP_INTERVAL_MS,
+    ]);
     await supervision.stop();
   });
 
@@ -54,6 +64,16 @@ describe('supervision', () => {
     timers.fire(RESUME_INTERVAL_MS);
     await supervision.stop();
     expect(app.scheduler.resumeQueued).toHaveBeenCalledTimes(1);
+  });
+
+  it('sweeps worktrees hourly and not with the 10 s supervisors (T-40)', async () => {
+    const { app, timers, supervision } = setup();
+    supervision.start();
+    timers.fire(SUPERVISION_INTERVAL_MS);
+    expect(app.sweepWorktrees.execute).not.toHaveBeenCalled();
+    timers.fire(WORKTREE_SWEEP_INTERVAL_MS);
+    await supervision.stop();
+    expect(app.sweepWorktrees.execute).toHaveBeenCalledTimes(1);
   });
 
   it('resumes queued runs on a config change and stops listening on stop', async () => {

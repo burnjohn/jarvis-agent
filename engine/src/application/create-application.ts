@@ -68,6 +68,7 @@ import {
   SweepAttachments,
   UploadAttachment,
 } from './attachments/attachment-use-cases.js';
+import { SweepWorktrees } from './tasks/sweep-worktrees.js';
 import type { BranchPublisher } from './ports/branch-publisher.js';
 import type { CapabilityCatalog, OwnerPluginStore } from './ports/capabilities.js';
 import type { CheckRunner } from './ports/check-runner.js';
@@ -191,6 +192,8 @@ export interface Application {
   readonly uploadAttachment: UploadAttachment;
   readonly openAttachment: OpenAttachment;
   readonly sweepAttachments: SweepAttachments;
+  /** T-40: removes worktrees of tasks that ended Done/Cancelled over a week ago, when safe. */
+  readonly sweepWorktrees: SweepWorktrees;
   readonly archiveThread: ArchiveThread;
   readonly deleteThread: DeleteThread;
   readonly deleteMessage: DeleteMessage;
@@ -383,6 +386,7 @@ export function createApplication(ports: ApplicationPorts): Application {
     uploadAttachment: new UploadAttachment({ attachments, config }),
     openAttachment: new OpenAttachment({ ...deps, attachments }),
     sweepAttachments,
+    sweepWorktrees: new SweepWorktrees({ ...deps, worktrees, codeHost: ports.codeHost }),
     archiveThread: new ArchiveThread({ ...deps, sweepAttachments }),
     deleteMessage: new DeleteMessage({ ...deps, attachments }),
     deleteThread: new DeleteThread({ ...deps, artifacts, attachments }),
