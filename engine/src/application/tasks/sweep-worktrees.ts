@@ -28,10 +28,21 @@ export class SweepWorktrees {
     const cutoff = new Date(
       Date.parse(this.deps.clock.now()) - WORKTREE_RETENTION_DAYS * 24 * 3600_000,
     ).toISOString();
-    const tasks = await transact(this.deps, (tx) => tx.tasks.listAll());
+    const now = this.deps.clock.now();
+    const due = await transact(this.deps, async (tx) => {
+      const found: Task[] = [];
+      for (const task of await tx.tasks.listAll()) {
+        if (!SWEPT_STAGES.includes(task.stage) || task.updatedAt >= cutoff) continue;
+        // A `Done` research task still takes follow-ups, and their runs leave `updatedAt` alone:
+        // the 7 days count from the last run too, and a running one counts as now.
+        const runs = await tx.runs.listByTask(task.id);
+        if (runs.some((run) => (run.finishedAt ?? now) >= cutoff)) continue;
+        found.push(task);
+      }
+      return found;
+    });
     let removed = 0;
-    for (const task of tasks) {
-      if (!SWEPT_STAGES.includes(task.stage) || task.updatedAt >= cutoff) continue;
+    for (const task of due) {
       try {
         if (await this.sweep(task)) removed += 1;
       } catch (error) {
@@ -50,15 +61,28 @@ export class SweepWorktrees {
         return this.keep(task, found.path, `holds files: ${found.entries.slice(0, 5).join(', ')}`);
       }
     } else if (found.changes.length > 0) {
-      return this.keep(task, found.path, `uncommitted changes: ${found.changes.slice(0, 5).join(', ')}`);
-    } else if (!found.onRemoteBranch && !(await this.mergedAt(task, found.head))) {
       return this.keep(
         task,
         found.path,
-        found.remoteError === null
-          ? `commit ${found.head} is on no remote branch and no merged pull request`
-          : `the remote could not be fetched: ${found.remoteError}`,
+        `uncommitted changes: ${found.changes.slice(0, 5).join(', ')}`,
       );
+    } else if (!found.onRemoteBranch) {
+      let merged: boolean;
+      try {
+        merged = await this.mergedAt(task, found.head);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return this.keep(task, found.path, `the code host could not be asked: ${message}`);
+      }
+      if (!merged) {
+        return this.keep(
+          task,
+          found.path,
+          found.remoteError === null
+            ? `commit ${found.head} is on no remote branch and no merged pull request`
+            : `the remote could not be fetched: ${found.remoteError}`,
+        );
+      }
     }
     await this.deps.worktrees.remove(task.id);
     this.deps.notifiers.logger.info('removed the worktree of an ended task', {
@@ -69,7 +93,7 @@ export class SweepWorktrees {
     return true;
   }
 
-  /** Is `head` the head of the task's pull request, and is that merged? A host error says no. */
+  /** Is `head` the head of the task's pull request, and is that merged? */
   private async mergedAt(task: Task, head: string): Promise<boolean> {
     if (task.pr === null) return false;
     const pr = await this.deps.codeHost.snapshot(task.pr.number, task.targetRepo ?? undefined);

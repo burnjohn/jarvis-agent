@@ -187,7 +187,9 @@ describe('CreateTask', () => {
     const thread = await app.seed.thread();
     app.worktrees.failNext(new Error('git failed'));
 
-    await expect(app.createTask.execute(app.identity.dispatcher(thread.id), input)).rejects.toThrow();
+    await expect(
+      app.createTask.execute(app.identity.dispatcher(thread.id), input),
+    ).rejects.toThrow();
 
     expect(app.worktrees.discarded).toEqual([]);
   });

@@ -1,5 +1,6 @@
 import type { TaskStage } from '@jarvis/shared';
 import { describe, expect, it } from 'vitest';
+import { finishRun, startRun } from '../../domain/index.js';
 import type { WorktreeInspection } from '../ports/worktree-manager.js';
 import { buildTestApp, type TestApp } from '../testing/build-test-app.js';
 import { WORKTREE_RETENTION_DAYS } from './sweep-worktrees.js';
@@ -11,7 +12,10 @@ async function ended(
   app: TestApp,
   stage: TaskStage,
   daysAgo: number,
-  options: { pr?: { number: number; url: string }; targetRepo?: { owner: string; name: string } } = {},
+  options: {
+    pr?: { number: number; url: string };
+    targetRepo?: { owner: string; name: string };
+  } = {},
 ): Promise<string> {
   const { task } = await app.seed.task({ targetRepo: options.targetRepo ?? null });
   const updatedAt = new Date(Date.parse(app.clock.now()) - daysAgo * DAY_MS).toISOString();
@@ -19,7 +23,9 @@ async function ended(
   return task.id;
 }
 
-const clean = (overrides: Partial<WorktreeInspection & { kind: 'git' }> = {}): WorktreeInspection => ({
+const clean = (
+  overrides: Partial<WorktreeInspection & { kind: 'git' }> = {},
+): WorktreeInspection => ({
   kind: 'git',
   path: '/jarvis/worktrees/T-1',
   head: 'abc123',
@@ -136,16 +142,27 @@ describe('SweepWorktrees (T-40)', () => {
     const app = buildTestApp();
     const unfetched = await ended(app, 'Done', 8);
     const hostDown = await ended(app, 'Done', 8, { pr: pr(5) });
-    app.worktrees.inspections.set(unfetched, clean({ onRemoteBranch: false, remoteError: 'timeout' }));
+    app.worktrees.inspections.set(
+      unfetched,
+      clean({ onRemoteBranch: false, remoteError: 'timeout' }),
+    );
     app.worktrees.inspections.set(hostDown, clean({ onRemoteBranch: false }));
     app.codeHost.set(5, new Error('502'));
 
     await app.sweepWorktrees.execute();
 
     expect(app.worktrees.removed).toEqual([]);
-    expect(warnings(app).map((entry) => entry.context['reason'])).toEqual([
-      'the remote could not be fetched: timeout',
-      '502',
+    expect(warnings(app).map((entry) => entry.context)).toEqual([
+      {
+        taskId: unfetched,
+        path: '/jarvis/worktrees/T-1',
+        reason: 'the remote could not be fetched: timeout',
+      },
+      {
+        taskId: hostDown,
+        path: '/jarvis/worktrees/T-1',
+        reason: 'the code host could not be asked: 502',
+      },
     ]);
   });
 
@@ -159,7 +176,9 @@ describe('SweepWorktrees (T-40)', () => {
     await app.sweepWorktrees.execute();
 
     expect(app.worktrees.removed).toEqual([empty]);
-    expect(warnings(app).map((entry) => entry.context['reason'])).toEqual(['holds files: notes.md']);
+    expect(warnings(app).map((entry) => entry.context['reason'])).toEqual([
+      'holds files: notes.md',
+    ]);
   });
 
   it('skips a task with no worktree, and goes on after one fails (AC12)', async () => {
@@ -174,5 +193,34 @@ describe('SweepWorktrees (T-40)', () => {
 
     expect(app.worktrees.removed).toEqual([fine]);
     expect(warnings(app).map((entry) => entry.context['taskId'])).toEqual([broken]);
+  });
+
+  it('keeps the worktree of a Done research task that ran a follow-up within 7 days or runs now', async () => {
+    const app = buildTestApp();
+    const running = await ended(app, 'Done', 30);
+    const recent = await ended(app, 'Done', 30);
+    const quiet = await ended(app, 'Done', 30);
+    const at = (daysAgo: number) =>
+      new Date(Date.parse(app.clock.now()) - daysAgo * DAY_MS).toISOString();
+    const run = (id: string, taskId: string, startedDaysAgo: number) =>
+      startRun({
+        id,
+        sessionId: `s-${id}`,
+        role: 'worker',
+        threadId: app.task(taskId).threadId,
+        taskId,
+        at: at(startedDaysAgo),
+      });
+    await app.uow.run(async (tx) => {
+      await tx.runs.save(run('r-1', running, 9));
+      await tx.runs.save(finishRun(run('r-2', recent, 3), { type: 'stopped' }, at(2)));
+      await tx.runs.save(finishRun(run('r-3', quiet, 12), { type: 'stopped' }, at(10)));
+    });
+    for (const id of [running, recent, quiet])
+      app.worktrees.inspections.set(id, { kind: 'dir', path: `/w/${id}`, entries: [] });
+
+    await app.sweepWorktrees.execute();
+
+    expect(app.worktrees.removed).toEqual([quiet]);
   });
 });

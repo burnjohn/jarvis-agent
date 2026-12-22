@@ -345,7 +345,16 @@ describe('GitWorktreeManager', () => {
       const wt = await manager().create(taskId);
       writeFileSync(join(wt.path, 'work.txt'), 'work');
       git(wt.path, 'add', '.');
-      git(wt.path, '-c', 'user.email=t@example.com', '-c', 'user.name=Test', 'commit', '-m', 'work');
+      git(
+        wt.path,
+        '-c',
+        'user.email=t@example.com',
+        '-c',
+        'user.name=Test',
+        'commit',
+        '-m',
+        'work',
+      );
       git(wt.path, 'push', 'origin', wt.branch);
       return wt;
     };
@@ -374,7 +383,16 @@ describe('GitWorktreeManager', () => {
 
       writeFileSync(join(wt.path, '.gitignore'), 'node_modules/\n');
       git(wt.path, 'add', '.gitignore');
-      git(wt.path, '-c', 'user.email=t@example.com', '-c', 'user.name=Test', 'commit', '-m', 'ignore');
+      git(
+        wt.path,
+        '-c',
+        'user.email=t@example.com',
+        '-c',
+        'user.name=Test',
+        'commit',
+        '-m',
+        'ignore',
+      );
       git(wt.path, 'push', 'origin', wt.branch);
       mkdirSync(join(wt.path, 'node_modules'));
       writeFileSync(join(wt.path, 'node_modules', 'dep.js'), '');
@@ -391,7 +409,17 @@ describe('GitWorktreeManager', () => {
 
     it('reports a commit on no remote branch, also after its branch is deleted on the remote (AC8)', async () => {
       const wt = await pushedTask();
-      git(wt.path, '-c', 'user.email=t@example.com', '-c', 'user.name=Test', 'commit', '--allow-empty', '-m', 'local');
+      git(
+        wt.path,
+        '-c',
+        'user.email=t@example.com',
+        '-c',
+        'user.name=Test',
+        'commit',
+        '--allow-empty',
+        '-m',
+        'local',
+      );
       expect(await manager().inspect('T-1', null)).toMatchObject({ onRemoteBranch: false });
 
       git(wt.path, 'push', 'origin', wt.branch);

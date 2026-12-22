@@ -189,10 +189,9 @@ export class GitWorktreeManager implements WorktreeManager {
       const remoteError = error instanceof Error ? error.message : String(error);
       return { kind: 'git', path, head, changes, onRemoteBranch: false, remoteError };
     }
-    const containing = await runGit(
-      ['branch', '-r', '--contains', head, '--format=%(refname)'],
-      { cwd: path },
-    );
+    const containing = await runGit(['branch', '-r', '--contains', head, '--format=%(refname)'], {
+      cwd: path,
+    });
     const onRemoteBranch = containing
       .split('\n')
       .some((ref) => ref.startsWith(`refs/remotes/${remote}/`));

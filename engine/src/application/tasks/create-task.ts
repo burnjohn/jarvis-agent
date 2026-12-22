@@ -73,10 +73,13 @@ export class CreateTask {
     try {
       await this.deps.worktrees.discard(worktree);
     } catch (error) {
-      this.deps.notifiers.logger.warn('could not remove the worktree of a task that was not created', {
-        path: worktree.path,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      this.deps.notifiers.logger.warn(
+        'could not remove the worktree of a task that was not created',
+        {
+          path: worktree.path,
+          error: error instanceof Error ? error.message : String(error),
+        },
+      );
     }
   }
 
