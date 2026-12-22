@@ -6,7 +6,7 @@ import type { CodeHost } from '../ports/code-host.js';
 import type { ConfigProvider } from '../ports/config-provider.js';
 import type { IdGenerator } from '../ports/id-generator.js';
 import type { RepoResolver } from '../ports/repo-resolver.js';
-import type { WorktreeManager } from '../ports/worktree-manager.js';
+import type { Worktree, WorktreeManager } from '../ports/worktree-manager.js';
 import type { RunIdentity } from '../run-identity.js';
 import type { TaskDeps } from './deps.js';
 import { requireDispatcher } from './guards.js';
@@ -56,6 +56,38 @@ export class CreateTask {
     const repoName = requested?.repo ?? input.repo;
     const targetRepo = repoName === undefined ? null : await this.resolve(repoName);
     if (kind === 'build' && targetRepo !== null) await this.requirePushAccess(targetRepo);
+    // T-40: the worktree is made inside the transaction; if the task never comes to be, undo it.
+    const made: { worktree?: Worktree } = {};
+    try {
+      return await this.createInTransaction(identity, input, kind, requested, targetRepo, (w) => {
+        made.worktree = w;
+      });
+    } catch (error) {
+      if (made.worktree !== undefined) await this.discard(made.worktree);
+      throw error;
+    }
+  }
+
+  /** Best effort: the caller needs the reason the task was refused, not a cleanup error. */
+  private async discard(worktree: Worktree): Promise<void> {
+    try {
+      await this.deps.worktrees.discard(worktree);
+    } catch (error) {
+      this.deps.notifiers.logger.warn('could not remove the worktree of a task that was not created', {
+        path: worktree.path,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private createInTransaction(
+    identity: RunIdentity,
+    input: CreateTaskInput,
+    kind: TaskKind,
+    requested: RequestedPullRequest | null,
+    targetRepo: { owner: string; name: string } | null,
+    onWorktree: (worktree: Worktree) => void,
+  ): Promise<CreatedTask> {
     return transact(this.deps, async (tx, outbox) => {
       const thread = await tx.threads.get(identity.threadId);
       if (thread === null) throw new NotFoundError('thread', identity.threadId);
@@ -82,6 +114,7 @@ export class CreateTask {
           : pr === null
             ? await this.deps.worktrees.create(id, targetRepo)
             : await this.checkoutPullRequest(id, targetRepo, pr.number);
+      onWorktree(worktree);
       const task = createTask({
         id,
         threadId: thread.id,
@@ -158,7 +191,7 @@ export class CreateTask {
     taskId: string,
     targetRepo: { owner: string; name: string } | null,
     prNumber: number,
-  ): Promise<{ branch: string; path: string }> {
+  ): Promise<Worktree> {
     try {
       return await this.deps.worktrees.createForPullRequest(taskId, targetRepo, prNumber);
     } catch (error) {
