@@ -156,6 +156,7 @@ const unconfiguredCodeHost: CodeHost = {
   editComment: () => Promise.resolve({ ok: false, reason: notConfigured().message }),
   createPullRequest: () => Promise.resolve({ ok: false, reason: notConfigured().message }),
   hasCiWorkflow: () => Promise.reject(notConfigured()),
+  canPush: () => Promise.reject(notConfigured()),
   failedCheckLogs: () => Promise.reject(notConfigured()),
 };
 

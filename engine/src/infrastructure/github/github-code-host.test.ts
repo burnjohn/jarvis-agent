@@ -696,3 +696,21 @@ describe('GitHubCodeHost.hasCiWorkflow (ADR-0022)', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('canPush', () => {
+  it.each([
+    [200, true],
+    [403, false],
+    [404, false],
+  ])('answers from the first request of a push: %i', async (status, expected) => {
+    const { host: github } = host({ 'GET /a/b.git/info/refs': { status, body: '' } });
+    await expect(github.canPush({ owner: 'a', name: 'b' })).resolves.toBe(expected);
+  });
+
+  it('rejects when GitHub has a bad day, without the token', async () => {
+    const { host: github } = host({ 'GET /a/b.git/info/refs': { status: 503, body: '' } });
+    await expect(github.canPush({ owner: 'a', name: 'b' })).rejects.toThrow(
+      /^GitHub answered HTTP 503$/,
+    );
+  });
+});
