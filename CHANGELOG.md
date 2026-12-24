@@ -13,6 +13,12 @@ its bullet in that commit. Nothing is written after a deploy: the commit the ser
 or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
 unless they change how people work.
 
+## 2026-12-24
+
+- **Changed:** the reviewer also looks for five kinds of bugs that passed its review on quick-blog #45: a value
+  that means something else on the screen, answers that arrive in another order, lost filters and pages, missing
+  data shown as zero, and queries without an index. It tries to refute each finding before reporting it.
+
 ## 2026-12-22
 
 - **Fixed:** the worker no longer adds Claude's signature to commits and pull requests.

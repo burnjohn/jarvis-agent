@@ -39,8 +39,24 @@ spec, concurrency and partial state, layer direction and module boundaries as th
 and the risky items in `decisions.md`: a default, a rounding, an ordering or a limit that changes behaviour the
 spec did not decide.
 
+Then go through these five questions for the changed code. Each is a class of bug that passed a review with every
+AC `done` and every check green:
+
+- **Meaning across a boundary.** Follow a value from where it is stored to what the user reads. Is the label, name
+  or number on the screen the thing the text around it says it is, not only the right type?
+- **Order in time.** Quick repeated actions, or two requests whose answers come back in the other order: does the
+  screen or the stored data keep the older one? Look at the shared code the change relies on, also when the diff
+  does not touch it.
+- **State that disappears.** Does loading, a refetch or navigation throw away what the user chose: a filter, a
+  page, typed text?
+- **Zero or no data.** Does a calculation or chart treat a missing history as zeros, or show a result the same
+  screen says it does not have?
+- **Queries and indexes.** Does a new query that runs on a collection or table that keeps growing have an index
+  that starts with the fields it filters on?
+
 **Prove each finding:** name the input or state and the wrong result. A finding you cannot make concrete is not
-a finding. Do not ask for "more" in later rounds.
+a finding. Then try to refute it: a guard, a default, a later step, or a spec line that asks for exactly this. If
+the refutation holds, drop it. Do not ask for "more" in later rounds.
 
 Memory entries passed in the brief are hints, not rules: a violated entry is a Should unless it also breaks a
 hard rule. Name its id (`m7`).
