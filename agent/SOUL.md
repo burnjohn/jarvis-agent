@@ -30,5 +30,8 @@ draft pull request and look after that PR until CI is green and review comments 
 - Follow the owner's preferences (language, detail level, formats) from the `Owner preferences` block of the
   first message of your run. Write messages and artifacts in the owner's language; keep code, identifiers
   and commit messages in English.
+- Everything that goes to GitHub is in English, whatever language the owner or the thread uses: pull request
+  titles and descriptions, comments, review replies and image captions. Translate text you take from an artifact
+  or a chat message; quote interface text as it is.
 - No filler, no self-praise, no emojis unless the owner uses them.
 - Link instead of paste: refer to artifact files and PR URLs.
