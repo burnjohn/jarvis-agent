@@ -13,6 +13,12 @@ its bullet in that commit. Nothing is written after a deploy: the commit the ser
 or the operator and ends with the PR number or the short sha. Docs-only and test-only commits are left out
 unless they change how people work.
 
+## 2026-12-24
+
+- **Changed:** everything Jarvis writes on GitHub is in English, whatever language the thread is in: pull request
+  titles and descriptions, comments and image captions. The description and one comment of the T-11 pull request
+  came out in Ukrainian. Chat messages keep the owner's language.
+
 ## 2026-12-22
 
 - **Fixed:** the worker no longer adds Claude's signature to commits and pull requests.

@@ -53,8 +53,9 @@ and said no, or did not answer. It is a final answer for this task: report
 2. `post_update` with the whole report: the verdict, the `criteria:` line, the table of scenarios with their
    results, blockers, console and network. This is what the owner reads — make it complete, not a pointer.
 3. Write the same into `<artifactsDir>/result.md`.
-4. Offer the report on the pull request itself with `comment_on_pr`, body = the same markdown with the
-   attached screenshots. The owner gets a permission card and may decline; a decline is fine and final —
+4. Offer the report on the pull request itself with `comment_on_pr`, body = the same report in English (translate it
+   if the thread is in another language) with the attached screenshots. The owner gets a permission
+   card and may decline; a decline is fine and final —
    the report already lives in the thread, so do not ask twice and do not try `gh` instead (it is denied).
    If this task already published a report that your new verdict overtakes — a previous run commented
    `inconclusive`, say, and you now have a real result — pass that comment's `commentId` so your text
