@@ -15,6 +15,9 @@ unless they change how people work.
 
 ## 2026-12-24
 
+- **Changed:** the reviewer also looks for five kinds of bugs that passed its review on quick-blog #45: a value
+  that means something else on the screen, answers that arrive in another order, lost filters and pages, missing
+  data shown as zero, and queries without an index. It tries to refute each finding before reporting it.
 - **Changed:** everything Jarvis writes on GitHub is in English, whatever language the thread is in: pull request
   titles and descriptions, comments and image captions. The description and one comment of the T-11 pull request
   came out in Ukrainian. Chat messages keep the owner's language.
